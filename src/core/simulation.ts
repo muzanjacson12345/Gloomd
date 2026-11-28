@@ -1,4 +1,5 @@
 import { createRandom } from "./random";
+import { getSeasonForTick, TICKS_PER_SEASON } from "./calendar";
 import { advanceFarmPlots, canPrepareFarmPlot, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
 import { isResourceHarvestable, takeResource } from "./resources";
 import { depositToStockpile, withdrawMaterialBundle } from "./stockpile";
@@ -1279,6 +1280,12 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
 
   for (let index = 0; index < ticks; index += 1) {
     world.tick += 1;
+
+    if (world.tick > 0 && world.tick % TICKS_PER_SEASON === 0) {
+      const season = getSeasonForTick(world.tick);
+      emit(world, emitted, null, "season_changed",
+        `The season has turned to ${season}. Crop growth conditions have changed.`);
+    }
 
     const spoiledStock = spoilExpiredFood(world.stockpile, world.tick);
     if (spoiledStock.food > 0 || spoiledStock.fish > 0) {

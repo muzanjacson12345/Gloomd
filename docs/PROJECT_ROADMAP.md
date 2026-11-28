@@ -205,6 +205,7 @@ Still not implemented:
    - [x] Fish-patch recovery now scales with the number of adjacent freshwater tiles.
    - [ ] Replace independent fish patches with connected populations, movement, reproduction and collapse/recovery across whole lakes; add wildlife herds.
 6. [ ] Seasonal/weather influence and local resource depletion tests.
+   - [x] Added a repeating 30-day spring/summer/autumn/winter calendar, seasonal crop-growth multipliers, a dry-summer growth penalty, season-change events and a HUD season indicator.
 7. [ ] Tune survival and resource rates against actual population scenarios.
 
 **Acceptance:** controlled tests prove that empty settlements deteriorate, agents can die for understandable reasons, overharvesting affects local resources, and natural regeneration is slow and habitat-dependent rather than a fixed global timer.
@@ -218,7 +219,8 @@ Still not implemented:
 3. [x] Periodic workforce reviews reassign available villagers according to food reserves and shelter needs; tenure prevents constant job switching.
 4. [x] Initial experience growth and work-skill scoring for foraging, fishing, hauling and building.
 5. [x] Add the first autonomous farming loop with finite seeds, prepared grassland plots, moisture-weighted crop growth, periodic tending, real harvest inventory and recycled seed.
-6. [ ] Expand farms with seasonal crops, irrigation, soil fertility, crop failures and more than one crop variety.
+6. [ ] Expand farms with irrigation, dynamic soil fertility, crop failures and more than one crop variety.
+   - [x] Crop maturation now spans several simulated days and responds to the four-season calendar and local soil moisture.
 7. [ ] Hunting and wildlife-based food production.
 8. [ ] Food storage, cooking, spoilage and preservation.
    - [x] Freshness follows meals carried by inhabitants and stored in the communal stockpile; older rations are used first and spoiled food is discarded.

@@ -1,4 +1,5 @@
 import { CROP_FOOD_YIELD, CROP_GROWTH_TICKS } from "../core/farming";
+import { getSeasonForTick, getSeasonGrowthMultiplier } from "../core/calendar";
 import { getTileKnowledgeState } from "../core/exploration";
 import { isResourceHarvestable } from "../core/resources";
 import { foodExpiringWithin } from "../core/food";
@@ -95,7 +96,12 @@ function describeFarmPlot(plot: FarmPlot, world: WorldState, target: HTMLElement
       : Math.round(Math.min(1, plot.growthProgress / CROP_GROWTH_TICKS) * 100);
   target.append(createRow("WORKSITE", "Farm plot"));
   target.append(createRow("CROP STAGE", plot.stage.toUpperCase()));
+  const season = getSeasonForTick(world.tick);
+  const tileMoisture = world.tiles[plot.y]?.[plot.x]?.moisture ?? 0;
+  const seasonRate = getSeasonGrowthMultiplier(season);
   target.append(createRow("GROWTH", progress + "%"));
+  target.append(createRow("SEASON", season.toUpperCase() + " · " + seasonRate.toFixed(2) + "×"));
+  target.append(createRow("SOIL MOISTURE", Math.round(tileMoisture * 100) + "%"));
   target.append(createRow("HARVEST", plot.stage === "ready" ? CROP_FOOD_YIELD + " food units ready" : "Not ready"));
   target.append(createRow("SEED BANK", String(world.farmSeedBank ?? 0)));
   appendReservation(target, world, "farm_plot", plot.id);

@@ -1,9 +1,10 @@
 import type { FarmPlot, GridPoint, WorldState } from "./types";
+import { getSeasonForTick, getSeasonGrowthMultiplier } from "./calendar";
 
 export const INITIAL_FARM_SEEDS = 6;
 export const MAX_FARM_SEEDS = 24;
 export const MAX_FARM_PLOTS = 8;
-export const CROP_GROWTH_TICKS = 360;
+export const CROP_GROWTH_TICKS = 8_640;
 export const CROP_FOOD_YIELD = 4;
 export const FARM_TEND_INTERVAL_TICKS = 90;
 export const FARM_TEND_GROWTH_BONUS = 24;
@@ -62,7 +63,14 @@ export function advanceFarmPlots(world: WorldState): FarmPlot[] {
   for (const plot of getFarmPlots(world)) {
     if (plot.stage !== "growing") continue;
     const moisture = Math.max(0, Math.min(1, world.tiles[plot.y]?.[plot.x]?.moisture ?? 0.4));
-    plot.growthProgress = Math.min(CROP_GROWTH_TICKS, plot.growthProgress + 0.65 + moisture * 0.7);
+    const season = getSeasonForTick(world.tick);
+    const seasonalGrowth = getSeasonGrowthMultiplier(season);
+    const drySummerPenalty = season === "summer" && moisture < 0.3 ? 0.65 : 1;
+    const moistureGrowth = 0.65 + moisture * 0.7;
+    plot.growthProgress = Math.min(
+      CROP_GROWTH_TICKS,
+      plot.growthProgress + moistureGrowth * seasonalGrowth * drySummerPenalty
+    );
     if (plot.growthProgress >= CROP_GROWTH_TICKS) {
       plot.stage = "ready";
       newlyReady.push(plot);

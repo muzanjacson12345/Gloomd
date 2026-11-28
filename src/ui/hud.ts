@@ -1,4 +1,5 @@
 import type { WorldState } from "../core/types";
+import { getSeasonForTick } from "../core/calendar";
 import type { AppShell } from "./app-shell";
 
 function formatWorldTime(tick: number): string {
@@ -23,7 +24,7 @@ export function updateHud(shell: AppShell, world: WorldState, playing: boolean, 
     },
     { wild_food: 0, fish: 0, wood: 0, stone: 0 }
   );
-  shell.worldTime.textContent = formatWorldTime(world.tick);
+  shell.worldTime.textContent = formatWorldTime(world.tick) + " · " + getSeasonForTick(world.tick).toUpperCase();
   shell.population.textContent = population.toString().padStart(2, "0");
   shell.deathCount.textContent = deaths.toString().padStart(2, "0");
   shell.homeCount.textContent = completedHomes.toString().padStart(2, "0");

@@ -12,6 +12,7 @@ import {
   tendFarmPlot
 } from "../../src/core/farming";
 import type { Agent } from "../../src/core/types";
+import { TICKS_PER_SEASON } from "../../src/core/calendar";
 
 function makeFarmWorld() {
   const world = createWorld(321, { width: 32, height: 32 });
@@ -194,4 +195,47 @@ describe("real crop farming", () => {
     expect(world.events.some((event) => event.kind === "crop_harvested")).toBe(true);
     expect(getFarmPlots(world)).toHaveLength(1);
   });
+
+  it("grows crops at different rates through spring, summer, autumn and winter", () => {
+    const growthAt = (tick: number, moisture = 0.5): number => {
+      const world = makeFarmWorld();
+      const plot = prepareFarmPlot(world, { x: 4, y: 4 });
+      if (!plot) throw new Error("Could not prepare seasonal test plot");
+      expect(plantFarmPlot(world, plot.id)).toBe(true);
+      world.tiles[4]![4]!.moisture = moisture;
+      world.tick = tick;
+      advanceFarmPlots(world);
+      return plot.growthProgress;
+    };
+
+    const spring = growthAt(0);
+    const summer = growthAt(TICKS_PER_SEASON);
+    const autumn = growthAt(TICKS_PER_SEASON * 2);
+    const winter = growthAt(TICKS_PER_SEASON * 3);
+
+    expect(spring).toBeGreaterThan(summer);
+    expect(summer).toBeGreaterThan(autumn);
+    expect(autumn).toBeGreaterThan(winter);
+  });
+
+  it("penalizes dry summer fields more than moist summer fields", () => {
+    const wetSummer = makeFarmWorld();
+    const drySummer = makeFarmWorld();
+    for (const world of [wetSummer, drySummer]) {
+      const plot = prepareFarmPlot(world, { x: 5, y: 5 });
+      if (!plot) throw new Error("Could not prepare summer test plot");
+      expect(plantFarmPlot(world, plot.id)).toBe(true);
+      world.tick = TICKS_PER_SEASON;
+    }
+    wetSummer.tiles[5]![5]!.moisture = 0.65;
+    drySummer.tiles[5]![5]!.moisture = 0.2;
+    const wet = advanceFarmPlots(wetSummer)[0];
+    const dry = advanceFarmPlots(drySummer)[0];
+    expect(wetSummer.farmPlots?.[0]?.growthProgress).toBeGreaterThan(
+      drySummer.farmPlots?.[0]?.growthProgress ?? 0
+    );
+    expect(wet).toBeUndefined();
+    expect(dry).toBeUndefined();
+  });
+
 });

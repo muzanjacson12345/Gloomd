@@ -1,5 +1,6 @@
 import type { Agent, AgentSkills, FarmPlot, GridPoint, ResourceNode, Tile, WorldState } from "../core/types";
 import { FISH_SHELF_LIFE_TICKS, FOOD_SHELF_LIFE_TICKS } from "../core/food";
+import { CROP_GROWTH_TICKS } from "../core/farming";
 
 export const WORLD_SAVE_FORMAT = "gloomd-world-save" as const;
 export const WORLD_SAVE_VERSION = 4 as const;
@@ -156,7 +157,7 @@ function isFarmPlot(value: unknown, width: number, height: number): value is Far
     isInteger(value.x) && value.x >= 0 && value.x < width &&
     isInteger(value.y) && value.y >= 0 && value.y < height &&
     ["prepared", "growing", "ready"].includes(String(value.stage)) &&
-    isFiniteNumber(value.growthProgress) && value.growthProgress >= 0 && value.growthProgress <= 360 &&
+    isFiniteNumber(value.growthProgress) && value.growthProgress >= 0 && value.growthProgress <= CROP_GROWTH_TICKS &&
     isInteger(value.lastTendedTick) && value.lastTendedTick >= 0;
 }
 
