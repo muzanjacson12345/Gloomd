@@ -199,7 +199,7 @@ Still not implemented:
 2. [x] Death events identify starvation or dehydration; carried inventory is dropped at the death location.
 3. [x] Food patches recover slowly after harvest; timber recovers on a multi-day schedule; stone is finite.
 4. [ ] Full per-agent daily nutrition/water budgets, illness, shelter exposure and recovery.
-   - [x] Completed shelters now act as shared rest refuges: exhausted inhabitants travel to an accessible shelter and recover energy and health faster there.
+   - [x] Completed shelters act as shared rest refuges: exhausted inhabitants travel to an accessible shelter, recover energy faster there, and regain health more quickly while sheltered.
 5. [ ] Full forest biomass, fish populations, wildlife herds, carrying capacity and habitat.
    - [x] Individual timber stands now progress through clearcut → protected sapling → harvestable forest.
    - [x] Fish-patch recovery now scales with the number of adjacent freshwater tiles.
