@@ -93,7 +93,7 @@ export function advanceFarmPlots(world: WorldState): FarmAdvanceResult {
   const season = getSeasonForTick(world.tick);
 
   for (const plot of getFarmPlots(world)) {
-    if (plot.stage !== "growing") continue;
+    if (plot.stage !== "growing" && plot.stage !== "prepared") continue;
 
     const tile = world.tiles[plot.y]?.[plot.x];
     const freshwaterNeighbours = adjacentFreshwaterCount(world, plot);
@@ -105,6 +105,12 @@ export function advanceFarmPlots(world: WorldState): FarmAdvanceResult {
       freshwaterNeighbours * FRESHWATER_RECHARGE_PER_NEIGHBOR;
     const moisture = Math.max(0, Math.min(1, startingMoisture + moistureChange));
     plot.soilMoisture = moisture;
+
+    // Prepared ground can recover between failed planting attempts.
+    if (plot.stage === "prepared") {
+      plot.dryStressTicks = 0;
+      continue;
+    }
 
     const previousDryStress = Math.max(0, Math.floor(plot.dryStressTicks ?? 0));
     plot.dryStressTicks = moisture < SOIL_DROUGHT_THRESHOLD && freshwaterNeighbours === 0

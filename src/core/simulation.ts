@@ -706,6 +706,8 @@ function nearestFarmPlot(world: WorldState, agent: Agent, stage: FarmPlot["stage
   let best: (Target & { farmPlot: FarmPlot }) | null = null;
   for (const farmPlot of getFarmPlots(world)) {
     if (farmPlot.stage !== stage || isWorksiteReserved(world, "farm_plot", farmPlot.id, agent.id)) continue;
+    if (stage === "prepared" &&
+        (farmPlot.soilMoisture ?? world.tiles[farmPlot.y]?.[farmPlot.x]?.moisture ?? 0.4) < 0.25) continue;
     if (tendingOnly && world.tick - farmPlot.lastTendedTick < FARM_TEND_INTERVAL_TICKS) continue;
     const point = { x: farmPlot.x, y: farmPlot.y };
     // Fields are shared settlement assets, not privately owned by their first farmer.

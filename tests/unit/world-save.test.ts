@@ -121,7 +121,9 @@ describe("versioned world saves", () => {
       y: start.y,
       stage: "growing",
       growthProgress: 123,
-      lastTendedTick: 456
+      lastTendedTick: 456,
+      soilMoisture: world.tiles[start.y]?.[start.x]?.moisture ?? 0.4,
+      dryStressTicks: 0
     }];
     world.farmSeedBank = 5;
 
