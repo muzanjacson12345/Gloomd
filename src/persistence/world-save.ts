@@ -28,7 +28,7 @@ function isPoint(value: unknown): value is GridPoint {
   return isRecord(value) && isInteger(value.x) && isInteger(value.y);
 }
 
-function isStockpileInventory(value: unknown): boolean {
+function isStockpileInventory(value: unknown): value is Record<string, unknown> {
   return isRecord(value) &&
     isFiniteNumber(value.wood) && value.wood >= 0 &&
     isFiniteNumber(value.stone) && value.stone >= 0 &&

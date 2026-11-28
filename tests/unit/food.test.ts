@@ -41,6 +41,7 @@ describe("perishable food and fish", () => {
     addFood(person, "fish", 2, 100);
     addFood(person, "fish", 1, 250);
     const firstExpiry = person.foodFreshness.fish[0];
+    if (firstExpiry === undefined) throw new Error("The fish batch has no expiry time");
     expect(transferFood(person, stockpile, "fish", 1, 300, 120)).toBe(1);
     expect(person.inventory.fish).toBe(2);
     expect(stockpile.inventory.fish).toBe(1);
