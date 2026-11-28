@@ -51,7 +51,7 @@ export interface Stockpile {
   capacityPerResource: number;
 }
 
-export type FarmPlotStage = "prepared" | "growing" | "ready";
+export type FarmPlotStage = "prepared" | "growing" | "ready" | "withered";
 
 export type WorkReservationKind = "resource" | "farm_plot" | "farm_site";
 
@@ -71,6 +71,10 @@ export interface FarmPlot {
   stage: FarmPlotStage;
   growthProgress: number;
   lastTendedTick: number;
+  /** Local soil moisture evolves independently of base terrain moisture. */
+  soilMoisture?: number;
+  /** Consecutive dry world ticks; prolonged drought destroys the planted seed. */
+  dryStressTicks?: number;
 }
 
 export interface Building {
@@ -108,6 +112,7 @@ export type AgentGoal =
   | "plant_crop"
   | "tend_crop"
   | "harvest_crop"
+  | "clear_failed_field"
   | "wait_for_crops"
   | "wait";
 

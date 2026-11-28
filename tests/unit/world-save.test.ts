@@ -31,7 +31,7 @@ describe("versioned world saves", () => {
     const save = createWorldSave(world, start, 1000);
     const restored = parseWorldSave(serializeWorldSave(save));
 
-    expect(restored.schemaVersion).toBe(4);
+    expect(restored.schemaVersion).toBe(5);
     expect(restored.savedAt).toBe(1000);
     expect(restored.startingPoint).toEqual(start);
     expect(restored.world).toEqual(world);
@@ -243,13 +243,42 @@ describe("versioned world saves", () => {
 
     const restored = parseWorldSave(JSON.stringify(versionTwo));
     const migratedStand = restored.world.resources.find((resource) => resource.id === "old-forest-stand");
-    expect(restored.schemaVersion).toBe(4);
+    expect(restored.schemaVersion).toBe(5);
     expect(restored.world.stockpile.foodFreshness?.food).toHaveLength(2);
     expect(restored.world.stockpile.foodFreshness?.fish).toHaveLength(1);
     expect(migratedStand).toMatchObject({
       forestRegrowth: true,
       forestGrowthStage: "clearcut",
       quantity: 0
+    });
+  });
+
+
+  it("migrates v4 fields into a local soil-moisture baseline", () => {
+    const { world, start } = makeSavedWorld();
+    world.farmPlots = [{
+      id: "legacy-farm",
+      x: start.x,
+      y: start.y,
+      stage: "growing",
+      growthProgress: 200,
+      lastTendedTick: world.tick
+    }];
+    const versionFour = JSON.parse(serializeWorldSave(createWorldSave(world, start, 1000))) as {
+      schemaVersion: number;
+      world: WorldState;
+    };
+    versionFour.schemaVersion = 4;
+    delete versionFour.world.farmPlots?.[0]?.soilMoisture;
+    delete versionFour.world.farmPlots?.[0]?.dryStressTicks;
+
+    const expectedMoisture = world.tiles[start.y]?.[start.x]?.moisture ?? 0.4;
+    const restored = parseWorldSave(JSON.stringify(versionFour));
+    expect(restored.schemaVersion).toBe(5);
+    expect(restored.world.farmPlots?.[0]).toMatchObject({
+      id: "legacy-farm",
+      soilMoisture: expectedMoisture,
+      dryStressTicks: 0
     });
   });
 

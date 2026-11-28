@@ -3,7 +3,7 @@ import { FISH_SHELF_LIFE_TICKS, FOOD_SHELF_LIFE_TICKS } from "../core/food";
 import { CROP_GROWTH_TICKS } from "../core/farming";
 
 export const WORLD_SAVE_FORMAT = "gloomd-world-save" as const;
-export const WORLD_SAVE_VERSION = 4 as const;
+export const WORLD_SAVE_VERSION = 5 as const;
 
 export interface WorldSave {
   format: typeof WORLD_SAVE_FORMAT;
@@ -156,9 +156,13 @@ function isFarmPlot(value: unknown, width: number, height: number): value is Far
   return typeof value.id === "string" &&
     isInteger(value.x) && value.x >= 0 && value.x < width &&
     isInteger(value.y) && value.y >= 0 && value.y < height &&
-    ["prepared", "growing", "ready"].includes(String(value.stage)) &&
+    ["prepared", "growing", "ready", "withered"].includes(String(value.stage)) &&
     isFiniteNumber(value.growthProgress) && value.growthProgress >= 0 && value.growthProgress <= CROP_GROWTH_TICKS &&
-    isInteger(value.lastTendedTick) && value.lastTendedTick >= 0;
+    isInteger(value.lastTendedTick) && value.lastTendedTick >= 0 &&
+    (value.soilMoisture === undefined ||
+      (isFiniteNumber(value.soilMoisture) && value.soilMoisture >= 0 && value.soilMoisture <= 1)) &&
+    (value.dryStressTicks === undefined ||
+      (isInteger(value.dryStressTicks) && value.dryStressTicks >= 0));
 }
 
 function isWorldState(value: unknown): value is WorldState {
@@ -274,6 +278,21 @@ function migrateWorldSave(parsed: unknown): unknown {
   if (!isInteger(migrated.world.farmSeedBank) || migrated.world.farmSeedBank < 0) migrated.world.farmSeedBank = 6;
   if (!Array.isArray(migrated.world.exploredTiles)) migrated.world.exploredTiles = [];
 
+  // Older saves did not track local field moisture or cumulative drought stress.
+  if (Array.isArray(migrated.world.farmPlots) && Array.isArray(migrated.world.tiles)) {
+    for (const plot of migrated.world.farmPlots) {
+      if (!isRecord(plot)) continue;
+      const row = Number.isInteger(plot.y) && Array.isArray(migrated.world.tiles[plot.y as number])
+        ? migrated.world.tiles[plot.y as number] as unknown[]
+        : [];
+      const tile = Number.isInteger(plot.x) ? row[plot.x as number] : undefined;
+      if (!isFiniteNumber(plot.soilMoisture)) {
+        plot.soilMoisture = isRecord(tile) && isFiniteNumber(tile.moisture) ? tile.moisture : 0.4;
+      }
+      if (!isInteger(plot.dryStressTicks) || plot.dryStressTicks < 0) plot.dryStressTicks = 0;
+    }
+  }
+
   // Version-one and version-two worlds stored timber quantities but not the forest recovery stage.
   if (Array.isArray(migrated.world.resources) && Array.isArray(migrated.world.tiles)) {
     for (const resource of migrated.world.resources) {
@@ -363,7 +382,8 @@ export function parseWorldSave(serialized: string): WorldSave {
     throw new TypeError("This file is not a GLOOMD world save.");
   }
   if (parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 &&
-      parsed.schemaVersion !== 3 && parsed.schemaVersion !== WORLD_SAVE_VERSION) {
+      parsed.schemaVersion !== 3 && parsed.schemaVersion !== 4 &&
+      parsed.schemaVersion !== WORLD_SAVE_VERSION) {
     throw new Error(`Unsupported GLOOMD save version: ${String(parsed.schemaVersion)}.`);
   }
 

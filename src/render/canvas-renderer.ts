@@ -520,7 +520,9 @@ function drawFarmPlots(
     if (!isInsideBounds(plot.x, plot.y, bounds)) continue;
     const x = plot.x, y = plot.y;
     if (zoom < 4) {
-      context.fillStyle = plot.stage === "ready" ? "#c5a45f" : plot.stage === "growing" ? "#77966b" : "#806d50";
+      context.fillStyle = plot.stage === "ready" ? "#c5a45f"
+        : plot.stage === "growing" ? "#77966b"
+          : plot.stage === "withered" ? "#65513e" : "#806d50";
       context.globalAlpha = 0.85;
       context.fillRect(x + 0.22, y + 0.22, 0.56, 0.56);
       context.globalAlpha = 1;
@@ -540,8 +542,9 @@ function drawFarmPlots(
     }
     if (plot.stage !== "prepared") {
       const ready = plot.stage === "ready";
-      context.strokeStyle = ready ? "#d6b65f" : "#83a76f";
-      context.fillStyle = ready ? "#d8bd70" : "#789c68";
+      const withered = plot.stage === "withered";
+      context.strokeStyle = withered ? "#84694e" : ready ? "#d6b65f" : "#83a76f";
+      context.fillStyle = withered ? "#8b7353" : ready ? "#d8bd70" : "#789c68";
       context.lineWidth = 0.065;
       for (let row = 0; row < 3; row += 1) {
         for (let column = 0; column < 3; column += 1) {
@@ -549,9 +552,9 @@ function drawFarmPlots(
           const stemY = y + 0.24 + row * 0.22;
           context.beginPath();
           context.moveTo(stemX, stemY + 0.1);
-          context.lineTo(stemX - 0.035, stemY - (ready ? 0.13 : 0.07));
+          context.lineTo(stemX - 0.035, stemY - (ready ? 0.13 : withered ? 0.015 : 0.07));
           context.moveTo(stemX, stemY + 0.04);
-          context.lineTo(stemX + 0.06, stemY - 0.015);
+          context.lineTo(stemX + (withered ? -0.04 : 0.06), stemY - (withered ? 0.04 : 0.015));
           context.stroke();
           if (ready) {
             context.beginPath();

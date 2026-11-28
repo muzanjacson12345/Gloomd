@@ -92,17 +92,21 @@ function describeResource(resource: ResourceNode, world: WorldState, target: HTM
 
 function describeFarmPlot(plot: FarmPlot, world: WorldState, target: HTMLElement): void {
   const progress = plot.stage === "ready" ? 100
-    : plot.stage === "prepared" ? 0
+    : plot.stage === "prepared" || plot.stage === "withered" ? 0
       : Math.round(Math.min(1, plot.growthProgress / CROP_GROWTH_TICKS) * 100);
   target.append(createRow("WORKSITE", "Farm plot"));
   target.append(createRow("CROP STAGE", plot.stage.toUpperCase()));
   const season = getSeasonForTick(world.tick);
-  const tileMoisture = world.tiles[plot.y]?.[plot.x]?.moisture ?? 0;
+  const soilMoisture = plot.soilMoisture ?? world.tiles[plot.y]?.[plot.x]?.moisture ?? 0;
   const seasonRate = getSeasonGrowthMultiplier(season);
   target.append(createRow("GROWTH", progress + "%"));
   target.append(createRow("SEASON", season.toUpperCase() + " · " + seasonRate.toFixed(2) + "×"));
-  target.append(createRow("SOIL MOISTURE", Math.round(tileMoisture * 100) + "%"));
-  target.append(createRow("HARVEST", plot.stage === "ready" ? CROP_FOOD_YIELD + " food units ready" : "Not ready"));
+  target.append(createRow("SOIL MOISTURE", Math.round(soilMoisture * 100) + "%"));
+  if (plot.stage === "growing" || plot.stage === "withered") {
+    target.append(createRow("DROUGHT STRESS", Math.ceil((plot.dryStressTicks ?? 0) / 60) + " / 12 WORLD HOURS"));
+  }
+  target.append(createRow("HARVEST", plot.stage === "ready" ? CROP_FOOD_YIELD + " food units ready"
+    : plot.stage === "withered" ? "FAILED · SEED LOST" : "Not ready"));
   target.append(createRow("SEED BANK", String(world.farmSeedBank ?? 0)));
   appendReservation(target, world, "farm_plot", plot.id);
 }

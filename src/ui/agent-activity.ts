@@ -26,6 +26,7 @@ const GOAL_LABELS: Record<AgentGoal, string> = {
   plant_crop: "Planting crops",
   tend_crop: "Tending crops",
   harvest_crop: "Harvesting crops",
+  clear_failed_field: "Clearing a failed field",
   wait_for_crops: "Waiting for crops to grow",
   wait: "Waiting — nearby land is already explored"
 };

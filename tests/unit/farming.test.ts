@@ -4,6 +4,8 @@ import { createWorld } from "../../src/core/world-generation";
 import {
   advanceFarmPlots,
   canPrepareFarmPlot,
+  clearWitheredFarmPlot,
+  FARM_CROP_DROUGHT_TICKS,
   CROP_GROWTH_TICKS,
   getFarmPlots,
   harvestFarmPlot,
@@ -92,13 +94,16 @@ describe("real crop farming", () => {
     expect(plantFarmPlot(world, plot!.id)).toBe(true);
     expect(world.farmSeedBank).toBe(1);
     expect(plot?.stage).toBe("growing");
-    // At the test's 50% soil moisture, spring grows at 1.25 progress per tick.
-    const springTicksToMature = Math.ceil(CROP_GROWTH_TICKS / 1.25);
-    for (let tick = 0; tick < springTicksToMature - 1; tick += 1) {
-      expect(advanceFarmPlots(world)).toHaveLength(0);
+    for (let tick = 0; tick < 120; tick += 1) {
+      expect(advanceFarmPlots(world).newlyReady).toHaveLength(0);
     }
     expect(plot?.stage).toBe("growing");
-    expect(advanceFarmPlots(world)).toEqual([plot]);
+    let newlyReady = [] as ReturnType<typeof getFarmPlots>;
+    for (let tick = 0; tick < CROP_GROWTH_TICKS * 2 && plot?.stage === "growing"; tick += 1) {
+      newlyReady = advanceFarmPlots(world).newlyReady;
+    }
+    expect(plot?.stage).toBe("ready");
+    expect(newlyReady).toContain(plot);
     expect(plot?.stage).toBe("ready");
   });
 
@@ -204,7 +209,11 @@ describe("real crop farming", () => {
       const plot = prepareFarmPlot(world, { x: 4, y: 4 });
       if (!plot) throw new Error("Could not prepare seasonal test plot");
       expect(plantFarmPlot(world, plot.id)).toBe(true);
-      world.tiles[4]![4]!.moisture = moisture;
+      plot.soilMoisture = moisture;
+      for (const neighbor of [
+        world.tiles[3]?.[4], world.tiles[5]?.[4],
+        world.tiles[4]?.[3], world.tiles[4]?.[5]
+      ]) if (neighbor) neighbor.waterKind = null;
       world.tick = tick;
       advanceFarmPlots(world);
       return plot.growthProgress;
@@ -229,15 +238,61 @@ describe("real crop farming", () => {
       expect(plantFarmPlot(world, plot.id)).toBe(true);
       world.tick = TICKS_PER_SEASON;
     }
-    wetSummer.tiles[5]![5]!.moisture = 0.65;
-    drySummer.tiles[5]![5]!.moisture = 0.2;
-    const wet = advanceFarmPlots(wetSummer)[0];
-    const dry = advanceFarmPlots(drySummer)[0];
+    wetSummer.farmPlots![0]!.soilMoisture = 0.65;
+    drySummer.farmPlots![0]!.soilMoisture = 0.2;
+    const wet = advanceFarmPlots(wetSummer).newlyReady[0];
+    const dry = advanceFarmPlots(drySummer).newlyReady[0];
     expect(wetSummer.farmPlots?.[0]?.growthProgress).toBeGreaterThan(
       drySummer.farmPlots?.[0]?.growthProgress ?? 0
     );
     expect(wet).toBeUndefined();
     expect(dry).toBeUndefined();
+  });
+
+
+  it("withers a crop after twelve hours of severe drought and does not refund its seed", () => {
+    const world = makeFarmWorld();
+    const plot = prepareFarmPlot(world, { x: 10, y: 10 });
+    if (!plot) throw new Error("Could not prepare drought test field");
+    expect(plantFarmPlot(world, plot.id)).toBe(true);
+    plot.soilMoisture = 0.1;
+    plot.dryStressTicks = FARM_CROP_DROUGHT_TICKS - 1;
+    world.tick = TICKS_PER_SEASON;
+    for (const neighbor of [
+      world.tiles[9]?.[10], world.tiles[11]?.[10],
+      world.tiles[10]?.[9], world.tiles[10]?.[11]
+    ]) if (neighbor) neighbor.waterKind = null;
+
+    const result = advanceFarmPlots(world);
+    expect(result.newlyWithered).toEqual([plot]);
+    expect(result.newlyReady).toHaveLength(0);
+    expect(plot.stage).toBe("withered");
+    expect(world.farmSeedBank).toBe(1);
+
+    expect(clearWitheredFarmPlot(world, plot.id)).toBe(true);
+    expect(plot.stage).toBe("prepared");
+    expect(plot.dryStressTicks).toBe(0);
+    expect(world.farmSeedBank).toBe(1);
+  });
+
+  it("recharges a field beside freshwater and relieves accumulated drought stress", () => {
+    const world = makeFarmWorld();
+    const plot = prepareFarmPlot(world, { x: 12, y: 12 });
+    if (!plot) throw new Error("Could not prepare freshwater test field");
+    expect(plantFarmPlot(world, plot.id)).toBe(true);
+    plot.soilMoisture = 0.1;
+    plot.dryStressTicks = 100;
+    world.tick = TICKS_PER_SEASON;
+    world.tiles[11]![12]!.waterKind = "freshwater";
+    world.tiles[13]![12]!.waterKind = "freshwater";
+    world.tiles[12]![11]!.waterKind = "freshwater";
+    world.tiles[12]![13]!.waterKind = "freshwater";
+
+    const result = advanceFarmPlots(world);
+    expect(result.newlyWithered).toHaveLength(0);
+    expect(plot.soilMoisture).toBeGreaterThan(0.1);
+    expect(plot.dryStressTicks).toBe(98);
+    expect(plot.stage).toBe("growing");
   });
 
 });

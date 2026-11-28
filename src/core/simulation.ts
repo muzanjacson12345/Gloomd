@@ -1,6 +1,6 @@
 import { createRandom } from "./random";
 import { getSeasonForTick, TICKS_PER_SEASON } from "./calendar";
-import { advanceFarmPlots, canPrepareFarmPlot, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
+import { advanceFarmPlots, canPrepareFarmPlot, clearWitheredFarmPlot, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
 import { isResourceHarvestable, takeResource } from "./resources";
 import { depositToStockpile, withdrawMaterialBundle } from "./stockpile";
 import {
@@ -745,6 +745,19 @@ function nearestFarmableTile(world: WorldState, agent: Agent): Target | null {
 }
 
 function workOnFarm(world: WorldState, agent: Agent, emitted: WorldEvent[]): void {
+  const withered = nearestFarmPlot(world, agent, "withered");
+  if (withered) {
+    agent.currentGoal = "clear_failed_field";
+    if (!reserveWorksite(world, agent.id, "farm_plot", withered.farmPlot.id, withered.point.x, withered.point.y)) return;
+    if (!moveToward(world, agent, withered)) return;
+    if (clearWitheredFarmPlot(world, withered.farmPlot.id)) {
+      emit(world, emitted, agent, "field_cleared",
+        `${agent.name} cleared a withered field. The drought destroyed the planted seed.`);
+    }
+    releaseWorksite(world, agent.id, "farm_plot", withered.farmPlot.id);
+    return;
+  }
+
   const foodNeeded = committedFoodUnits(world) < sharedFoodReserveTarget(world);
   const ready = foodNeeded ? nearestFarmPlot(world, agent, "ready") : null;
   if (ready) {
@@ -1365,7 +1378,12 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
       }
     }
 
-    for (const plot of advanceFarmPlots(world)) {
+    const farmAdvance = advanceFarmPlots(world);
+    for (const plot of farmAdvance.newlyWithered) {
+      emit(world, emitted, null, "crop_failed",
+        `A crop at ${plot.x + 1}, ${plot.y + 1} withered after prolonged drought. Its seed was lost.`);
+    }
+    for (const plot of farmAdvance.newlyReady) {
       emit(world, emitted, null, "crop_ready", `A field at ${plot.x + 1}, ${plot.y + 1} is ready to harvest.`);
     }
 

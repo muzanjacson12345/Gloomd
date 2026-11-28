@@ -8,6 +8,9 @@ export const CROP_GROWTH_TICKS = 8_640;
 export const CROP_FOOD_YIELD = 4;
 export const FARM_TEND_INTERVAL_TICKS = 90;
 export const FARM_TEND_GROWTH_BONUS = 24;
+export const FARM_CROP_DROUGHT_TICKS = 720;
+const SOIL_DROUGHT_THRESHOLD = 0.12;
+const FRESHWATER_RECHARGE_PER_NEIGHBOR = 0.00002;
 
 export function getFarmPlots(world: WorldState): FarmPlot[] {
   if (!world.farmPlots) world.farmPlots = [];
@@ -42,7 +45,9 @@ export function prepareFarmPlot(world: WorldState, point: GridPoint, workingAgen
     y: point.y,
     stage: "prepared",
     growthProgress: 0,
-    lastTendedTick: world.tick
+    lastTendedTick: world.tick,
+    soilMoisture: Math.max(0, Math.min(1, world.tiles[point.y]?.[point.x]?.moisture ?? 0.4)),
+    dryStressTicks: 0
   };
   getFarmPlots(world).push(plot);
   return plot;
@@ -50,7 +55,8 @@ export function prepareFarmPlot(world: WorldState, point: GridPoint, workingAgen
 
 export function plantFarmPlot(world: WorldState, plotId: string): boolean {
   const plot = getFarmPlots(world).find((p) => p.id === plotId);
-  if (!plot || plot.stage !== "prepared" || getFarmSeedBank(world) < 1) return false;
+  if (!plot || plot.stage !== "prepared" || getFarmSeedBank(world) < 1 ||
+      (plot.soilMoisture ?? world.tiles[plot.y]?.[plot.x]?.moisture ?? 0.4) < 0.25) return false;
   world.farmSeedBank = getFarmSeedBank(world) - 1;
   plot.stage = "growing";
   plot.growthProgress = 0;
@@ -58,12 +64,60 @@ export function plantFarmPlot(world: WorldState, plotId: string): boolean {
   return true;
 }
 
-export function advanceFarmPlots(world: WorldState): FarmPlot[] {
+export interface FarmAdvanceResult {
+  newlyReady: FarmPlot[];
+  newlyWithered: FarmPlot[];
+}
+
+function adjacentFreshwaterCount(world: WorldState, plot: FarmPlot): number {
+  return [
+    world.tiles[plot.y - 1]?.[plot.x],
+    world.tiles[plot.y + 1]?.[plot.x],
+    world.tiles[plot.y]?.[plot.x - 1],
+    world.tiles[plot.y]?.[plot.x + 1]
+  ].filter((tile) => tile?.waterKind === "freshwater").length;
+}
+
+function seasonalSoilWaterChange(season: ReturnType<typeof getSeasonForTick>): number {
+  switch (season) {
+    case "spring": return 0.000025;
+    case "summer": return -0.000035;
+    case "autumn": return 0.000018;
+    case "winter": return -0.000008;
+  }
+}
+
+export function advanceFarmPlots(world: WorldState): FarmAdvanceResult {
   const newlyReady: FarmPlot[] = [];
+  const newlyWithered: FarmPlot[] = [];
+  const season = getSeasonForTick(world.tick);
+
   for (const plot of getFarmPlots(world)) {
     if (plot.stage !== "growing") continue;
-    const moisture = Math.max(0, Math.min(1, world.tiles[plot.y]?.[plot.x]?.moisture ?? 0.4));
-    const season = getSeasonForTick(world.tick);
+
+    const tile = world.tiles[plot.y]?.[plot.x];
+    const freshwaterNeighbours = adjacentFreshwaterCount(world, plot);
+    const startingMoisture = Math.max(0, Math.min(
+      1,
+      plot.soilMoisture ?? tile?.moisture ?? 0.4
+    ));
+    const moistureChange = seasonalSoilWaterChange(season) +
+      freshwaterNeighbours * FRESHWATER_RECHARGE_PER_NEIGHBOR;
+    const moisture = Math.max(0, Math.min(1, startingMoisture + moistureChange));
+    plot.soilMoisture = moisture;
+
+    const previousDryStress = Math.max(0, Math.floor(plot.dryStressTicks ?? 0));
+    plot.dryStressTicks = moisture < SOIL_DROUGHT_THRESHOLD && freshwaterNeighbours === 0
+      ? previousDryStress + 1
+      : Math.max(0, previousDryStress - 2);
+
+    if (plot.dryStressTicks >= FARM_CROP_DROUGHT_TICKS) {
+      plot.stage = "withered";
+      plot.growthProgress = 0;
+      newlyWithered.push(plot);
+      continue;
+    }
+
     const seasonalGrowth = getSeasonGrowthMultiplier(season);
     const drySummerPenalty = season === "summer" && moisture < 0.3 ? 0.65 : 1;
     const moistureGrowth = 0.65 + moisture * 0.7;
@@ -76,7 +130,18 @@ export function advanceFarmPlots(world: WorldState): FarmPlot[] {
       newlyReady.push(plot);
     }
   }
-  return newlyReady;
+
+  return { newlyReady, newlyWithered };
+}
+
+export function clearWitheredFarmPlot(world: WorldState, plotId: string): boolean {
+  const plot = getFarmPlots(world).find((candidate) => candidate.id === plotId);
+  if (!plot || plot.stage !== "withered") return false;
+  plot.stage = "prepared";
+  plot.growthProgress = 0;
+  plot.dryStressTicks = 0;
+  plot.lastTendedTick = world.tick;
+  return true;
 }
 
 export function tendFarmPlot(world: WorldState, plotId: string): boolean {
@@ -95,6 +160,7 @@ export function harvestFarmPlot(world: WorldState, plotId: string): number {
   plot.stage = "prepared";
   plot.growthProgress = 0;
   plot.lastTendedTick = world.tick;
+  plot.dryStressTicks = 0;
   world.farmSeedBank = Math.min(MAX_FARM_SEEDS, getFarmSeedBank(world) + 1);
   return CROP_FOOD_YIELD;
 }
