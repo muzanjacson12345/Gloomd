@@ -92,7 +92,9 @@ describe("real crop farming", () => {
     expect(plantFarmPlot(world, plot!.id)).toBe(true);
     expect(world.farmSeedBank).toBe(1);
     expect(plot?.stage).toBe("growing");
-    for (let tick = 0; tick < CROP_GROWTH_TICKS - 1; tick += 1) {
+    // At the test's 50% soil moisture, spring grows at 1.25 progress per tick.
+    const springTicksToMature = Math.ceil(CROP_GROWTH_TICKS / 1.25);
+    for (let tick = 0; tick < springTicksToMature - 1; tick += 1) {
       expect(advanceFarmPlots(world)).toHaveLength(0);
     }
     expect(plot?.stage).toBe("growing");
