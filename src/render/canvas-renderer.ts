@@ -900,6 +900,7 @@ const ACTIVITY_COLOURS: Record<AgentGoal, string> = {
   plant_crop: "#86a96d",
   tend_crop: "#9bb77a",
   harvest_crop: "#d1b05f",
+  clear_failed_field: "#806b53",
   wait_for_crops: "#9b9d83",
   wait: "#9b9d83"
 };

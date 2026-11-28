@@ -213,7 +213,7 @@ describe("real crop farming", () => {
       for (const neighbor of [
         world.tiles[3]?.[4], world.tiles[5]?.[4],
         world.tiles[4]?.[3], world.tiles[4]?.[5]
-      ]) if (neighbor) neighbor.waterKind = null;
+      ]) if (neighbor) neighbor.waterKind = "none";
       world.tick = tick;
       advanceFarmPlots(world);
       return plot.growthProgress;
@@ -261,7 +261,7 @@ describe("real crop farming", () => {
     for (const neighbor of [
       world.tiles[9]?.[10], world.tiles[11]?.[10],
       world.tiles[10]?.[9], world.tiles[10]?.[11]
-    ]) if (neighbor) neighbor.waterKind = null;
+    ]) if (neighbor) neighbor.waterKind = "none";
 
     const result = advanceFarmPlots(world);
     expect(result.newlyWithered).toEqual([plot]);
