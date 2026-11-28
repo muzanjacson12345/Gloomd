@@ -1,7 +1,15 @@
 import { createRandom } from "./random";
 import { advanceFarmPlots, canPrepareFarmPlot, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
 import { isResourceHarvestable, takeResource } from "./resources";
-import { depositFoodToStockpile, depositToStockpile, withdrawFoodFromStockpile, withdrawMaterialBundle } from "./stockpile";
+import { depositToStockpile, withdrawMaterialBundle } from "./stockpile";
+import {
+  addFood,
+  consumeOldestMeal,
+  oldestFoodKind,
+  removeFoodBatches,
+  spoilExpiredFood,
+  transferFood
+} from "./food";
 import { findPath, isWalkableTile } from "./pathfinding";
 import { findNearestUnexploredRoute, hasExploredTile, publishAgentExploration, recordAgentExploration } from "./exploration";
 import { isWorksiteReserved, pruneWorksiteReservations, releaseAgentWorksites, releaseWorksite, reserveWorksite } from "./reservations";
@@ -101,14 +109,12 @@ function updateCriticalNeedTimers(agent: Agent): void {
 }
 
 function dropInventoryAtDeath(world: WorldState, agent: Agent): void {
-  const drops: readonly { kind: ResourceKind; quantity: number }[] = [
-    { kind: "wild_food", quantity: agent.inventory.food },
-    { kind: "fish", quantity: agent.inventory.fish },
+  const materialDrops: readonly { kind: "wood" | "stone"; quantity: number }[] = [
     { kind: "wood", quantity: agent.inventory.wood },
     { kind: "stone", quantity: agent.inventory.stone }
   ];
 
-  for (const drop of drops) {
+  for (const drop of materialDrops) {
     if (drop.quantity <= 0) continue;
     world.resources.push({
       id: `dropped-${agent.id}-${drop.kind}-${world.tick}`,
@@ -121,8 +127,25 @@ function dropInventoryAtDeath(world: WorldState, agent: Agent): void {
     });
   }
 
-  agent.inventory.food = 0;
-  agent.inventory.fish = 0;
+  for (const [storedKind, resourceKind] of [
+    ["food", "wild_food"],
+    ["fish", "fish"]
+  ] as const) {
+    const batches = removeFoodBatches(agent, storedKind, world.tick);
+    batches.forEach((batch, index) => {
+      world.resources.push({
+        id: `dropped-${agent.id}-${resourceKind}-${world.tick}-${index}`,
+        kind: resourceKind,
+        x: agent.x,
+        y: agent.y,
+        quantity: batch.quantity,
+        maxQuantity: batch.quantity,
+        regrowEveryTicks: null,
+        expiresAtTick: batch.expiresAtTick
+      });
+    });
+  }
+
   agent.inventory.wood = 0;
   agent.inventory.stone = 0;
 }
@@ -602,11 +625,11 @@ function gatherMealUnit(
 
   increaseSkill(agent, caughtFish ? "fishing" : "foraging", 0.25);
   if (caughtFish) {
-    agent.inventory.fish += gathered;
+    addFood(agent, "fish", gathered, world.tick, target.resource.expiresAtTick ?? undefined);
     agent.currentGoal = "fish";
     emit(world, emitted, agent, "fish", agent.name + " caught " + gathered + " fish for the settlement.");
   } else {
-    agent.inventory.food += gathered;
+    addFood(agent, "food", gathered, world.tick, target.resource.expiresAtTick ?? undefined);
     agent.currentGoal = "gather";
     emit(world, emitted, agent, "gather_food", agent.name + " gathered " + gathered + " wild food for the settlement.");
   }
@@ -639,10 +662,14 @@ function deliverCarriedFood(world: WorldState, agent: Agent, emitted: WorldEvent
   agent.currentGoal = "deliver_food";
   if (!moveToward(world, agent, target)) return;
 
-  const food = depositFoodToStockpile(world, "food", agent.inventory.food);
-  const fish = depositFoodToStockpile(world, "fish", agent.inventory.fish);
-  agent.inventory.food -= food;
-  agent.inventory.fish -= fish;
+  const food = transferFood(
+    agent, world.stockpile, "food", agent.inventory.food, world.tick,
+    world.stockpile.capacityPerResource
+  );
+  const fish = transferFood(
+    agent, world.stockpile, "fish", agent.inventory.fish, world.tick,
+    world.stockpile.capacityPerResource
+  );
 
   if (food > 0 || fish > 0) {
     increaseSkill(agent, "hauling", 0.15);
@@ -663,15 +690,10 @@ function collectSharedRation(world: WorldState, agent: Agent, emitted: WorldEven
   agent.currentGoal = "seek_shared_food";
   if (!moveToward(world, agent, target)) return true;
 
-  let kind: "food" | "fish" = "food";
-  let collected = withdrawFoodFromStockpile(world, kind, 1);
-  if (collected === 0) {
-    kind = "fish";
-    collected = withdrawFoodFromStockpile(world, kind, 1);
-  }
+  const kind = oldestFoodKind(world.stockpile, world.tick);
+  if (!kind) return false;
+  const collected = transferFood(world.stockpile, agent, kind, 1, world.tick);
   if (collected <= 0) return false;
-
-  agent.inventory[kind] += collected;
   agent.currentGoal = "collect_ration";
   agent.destination = null;
   agent.plannedPath = [];
@@ -731,7 +753,7 @@ function workOnFarm(world: WorldState, agent: Agent, emitted: WorldEvent[]): voi
     const harvested = harvestFarmPlot(world, ready.farmPlot.id);
     releaseWorksite(world, agent.id, "farm_plot", ready.farmPlot.id);
     if (harvested > 0) {
-      agent.inventory.food += harvested;
+      addFood(agent, "food", harvested, world.tick);
       increaseSkill(agent, "farming", 0.5);
       emit(world, emitted, agent, "crop_harvested",
         `${agent.name} harvested ${harvested} meals from the field and saved a seed for the next planting.`);
@@ -1106,12 +1128,13 @@ function stepAgent(
     agent.currentGoal = "eat";
     agent.destination = null;
     agent.plannedPath = [];
-    if (agent.inventory.food > 0) {
-      agent.inventory.food -= 1;
+    const mealKind = consumeOldestMeal(agent, world.tick);
+    if (mealKind === "food") {
       emit(world, emitted, agent, "eat", `${agent.name} ate gathered food.`);
-    } else {
-      agent.inventory.fish -= 1;
+    } else if (mealKind === "fish") {
       emit(world, emitted, agent, "eat_fish", `${agent.name} ate a fish.`);
+    } else {
+      return;
     }
     agent.needs.hunger = Math.max(0, agent.needs.hunger - FOOD_RESTORE);
     agent.starvationTicks = 0;
@@ -1256,10 +1279,39 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
 
   for (let index = 0; index < ticks; index += 1) {
     world.tick += 1;
+
+    const spoiledStock = spoilExpiredFood(world.stockpile, world.tick);
+    if (spoiledStock.food > 0 || spoiledStock.fish > 0) {
+      const details = [
+        ...(spoiledStock.food > 0 ? [spoiledStock.food + " food"] : []),
+        ...(spoiledStock.fish > 0 ? [spoiledStock.fish + " fish"] : [])
+      ].join(" and ");
+      emit(world, emitted, null, "stockpile_food_spoiled",
+        details + " spoiled in the communal stockpile and had to be discarded.");
+    }
+    for (const agent of world.agents) {
+      const spoiled = spoilExpiredFood(agent, world.tick);
+      if (spoiled.food > 0 || spoiled.fish > 0) {
+        const details = [
+          ...(spoiled.food > 0 ? [spoiled.food + " food"] : []),
+          ...(spoiled.fish > 0 ? [spoiled.fish + " fish"] : [])
+        ].join(" and ");
+        emit(world, emitted, agent, "food_spoiled",
+          agent.name + " lost " + details + " after it spoiled while being carried.");
+      }
+    }
     reviewWorkforce(world, emitted);
     pruneWorksiteReservations(world);
 
     for (const resource of world.resources) {
+      if (resource.quantity > 0 && resource.expiresAtTick !== undefined &&
+          resource.expiresAtTick !== null && world.tick >= resource.expiresAtTick) {
+        resource.quantity = 0;
+        emit(world, emitted, null, "food_spoiled",
+          "Food dropped on the ground spoiled before anyone recovered it.");
+        continue;
+      }
+
       if (
         resource.regrowEveryTicks === null ||
         resource.regrowEveryTicks <= 0 ||

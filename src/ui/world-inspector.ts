@@ -1,6 +1,7 @@
 import { CROP_FOOD_YIELD, CROP_GROWTH_TICKS } from "../core/farming";
 import { getTileKnowledgeState } from "../core/exploration";
 import { isResourceHarvestable } from "../core/resources";
+import { foodExpiringWithin } from "../core/food";
 import { getWorkReservation } from "../core/reservations";
 import type { Building, FarmPlot, ResourceNode, WorldState } from "../core/types";
 import type { AppShell } from "./app-shell";
@@ -59,6 +60,12 @@ function describeResource(resource: ResourceNode, world: WorldState, target: HTM
       ? "DEPLETED · FINITE"
       : "DEPLETED · RECOVERING";
   target.append(createRow("STATUS", status));
+  if (resource.expiresAtTick !== undefined && resource.expiresAtTick !== null) {
+    const remaining = resource.expiresAtTick - world.tick;
+    target.append(createRow("SPOILS IN", remaining > 0
+      ? Math.ceil(remaining / 60) + " WORLD HOURS"
+      : "SPOILED"));
+  }
   if (resource.kind === "wood" && resource.forestRegrowth === true) {
     const stage = resource.forestGrowthStage ?? "mature";
     target.append(createRow("FOREST GROWTH", stage.toUpperCase()));
@@ -109,6 +116,10 @@ function describeStockpile(world: WorldState, target: HTMLElement): void {
   appendSection(target, "STORED RESOURCES");
   for (const kind of ["food", "fish", "wood", "stone"] as const) {
     target.append(createRow(kind.toUpperCase(), world.stockpile.inventory[kind] + " / " + world.stockpile.capacityPerResource));
+    if (kind === "food" || kind === "fish") {
+      const expiring = foodExpiringWithin(world.stockpile, kind, world.tick);
+      target.append(createRow(kind.toUpperCase() + " EXPIRING <24H", expiring > 0 ? String(expiring) : "NONE"));
+    }
   }
 }
 

@@ -589,6 +589,7 @@ function createStockpile(
     x: selected.x,
     y: selected.y,
     inventory: { wood: 0, stone: 0, food: 0, fish: 0 },
+    foodFreshness: { food: [], fish: [] },
     capacityPerResource: STOCKPILE_CAPACITY_PER_RESOURCE
   };
 }

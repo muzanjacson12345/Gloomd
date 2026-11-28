@@ -1,7 +1,8 @@
 import type { Agent, AgentSkills, FarmPlot, GridPoint, ResourceNode, Tile, WorldState } from "../core/types";
+import { FISH_SHELF_LIFE_TICKS, FOOD_SHELF_LIFE_TICKS } from "../core/food";
 
 export const WORLD_SAVE_FORMAT = "gloomd-world-save" as const;
-export const WORLD_SAVE_VERSION = 3 as const;
+export const WORLD_SAVE_VERSION = 4 as const;
 
 export interface WorldSave {
   format: typeof WORLD_SAVE_FORMAT;
@@ -35,6 +36,33 @@ function isStockpileInventory(value: unknown): boolean {
     isFiniteNumber(value.fish) && value.fish >= 0;
 }
 
+function isFoodFreshness(value: unknown, inventory: Record<string, unknown>): boolean {
+  if (value === undefined) return true;
+  if (!isRecord(value)) return false;
+  return (["food", "fish"] as const).every((kind) =>
+    Array.isArray(value[kind]) &&
+    value[kind].length === Math.max(0, Math.floor(Number(inventory[kind]) || 0)) &&
+    value[kind].every((expiry) => isInteger(expiry) && expiry >= 0)
+  );
+}
+
+function migrateFoodFreshness(holder: unknown, currentTick: number): void {
+  if (!isRecord(holder) || !isRecord(holder.inventory)) return;
+  const previous = isRecord(holder.foodFreshness) ? holder.foodFreshness : {};
+  const next: { food: number[]; fish: number[] } = { food: [], fish: [] };
+  for (const kind of ["food", "fish"] as const) {
+    const life = kind === "food" ? FOOD_SHELF_LIFE_TICKS : FISH_SHELF_LIFE_TICKS;
+    const count = Math.max(0, Math.floor(Number(holder.inventory[kind]) || 0));
+    const stored = Array.isArray(previous[kind])
+      ? previous[kind].filter((expiry): expiry is number => isInteger(expiry) && expiry >= 0)
+      : [];
+    while (stored.length < count) stored.push(currentTick + life);
+    stored.sort((a, b) => a - b);
+    next[kind] = stored.slice(0, count);
+  }
+  holder.foodFreshness = next;
+}
+
 function isTile(value: unknown): value is Tile {
   if (!isRecord(value)) return false;
   const terrain = ["water", "beach", "grassland", "forest", "hill", "mountain", "river"];
@@ -57,6 +85,8 @@ function isResource(value: unknown, width: number, height: number): value is Res
       (isFiniteNumber(value.regrowEveryTicks) && value.regrowEveryTicks > 0)) &&
     (value.nextRegrowTick === undefined || value.nextRegrowTick === null ||
       (isInteger(value.nextRegrowTick) && value.nextRegrowTick >= 0)) &&
+    (value.expiresAtTick === undefined || value.expiresAtTick === null ||
+      (isInteger(value.expiresAtTick) && value.expiresAtTick >= 0)) &&
     (value.forestRegrowth === undefined || typeof value.forestRegrowth === "boolean") &&
     (value.forestGrowthStage === undefined ||
       ["clearcut", "sapling", "mature"].includes(String(value.forestGrowthStage))) &&
@@ -84,6 +114,7 @@ function isAgent(value: unknown, width: number, height: number): value is Agent 
     isInteger(value.y) && value.y >= 0 && value.y < height &&
     needNames.every((name) => isFiniteNumber(needs[name]) && needs[name] >= 0 && needs[name] <= 100) &&
     inventoryNames.every((name) => isFiniteNumber(inventory[name]) && inventory[name] >= 0) &&
+    isFoodFreshness(value.foodFreshness, inventory) &&
     traitNames.every((name) => isFiniteNumber(traits[name]) && traits[name] >= 0 && traits[name] <= 1) &&
     isRecord(skills) && skillNames.every((name) => isFiniteNumber(skills[name]) && skills[name] >= 0 && skills[name] <= 100) &&
     (value.roleChangedTick === undefined || (isInteger(value.roleChangedTick) && value.roleChangedTick >= 0)) &&
@@ -172,6 +203,7 @@ function isWorldState(value: unknown): value is WorldState {
       !isInteger(value.stockpile.x) || value.stockpile.x < 0 || value.stockpile.x >= width ||
       !isInteger(value.stockpile.y) || value.stockpile.y < 0 || value.stockpile.y >= height ||
       !isStockpileInventory(value.stockpile.inventory) ||
+      !isFoodFreshness(value.stockpile.foodFreshness, value.stockpile.inventory) ||
       !isFiniteNumber(value.stockpile.capacityPerResource) ||
       value.stockpile.capacityPerResource <= 0) return false;
 
@@ -266,9 +298,11 @@ function migrateWorldSave(parsed: unknown): unknown {
   }
 
   const stockpile = migrated.world.stockpile;
+  const currentTick = isInteger(migrated.world.tick) ? migrated.world.tick : 0;
   if (isRecord(stockpile) && isRecord(stockpile.inventory)) {
     if (stockpile.inventory.food === undefined) stockpile.inventory.food = 0;
     if (stockpile.inventory.fish === undefined) stockpile.inventory.fish = 0;
+    migrateFoodFreshness(stockpile, currentTick);
   }
 
   if (Array.isArray(migrated.world.agents)) {
@@ -307,6 +341,7 @@ function migrateWorldSave(parsed: unknown): unknown {
         agent.explorationPhase = "idle";
       }
       if (!isInteger(agent.roleChangedTick) || agent.roleChangedTick < 0) agent.roleChangedTick = 0;
+      migrateFoodFreshness(agent, currentTick);
     }
   }
 
@@ -327,7 +362,7 @@ export function parseWorldSave(serialized: string): WorldSave {
     throw new TypeError("This file is not a GLOOMD world save.");
   }
   if (parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 &&
-      parsed.schemaVersion !== WORLD_SAVE_VERSION) {
+      parsed.schemaVersion !== 3 && parsed.schemaVersion !== WORLD_SAVE_VERSION) {
     throw new Error(`Unsupported GLOOMD save version: ${String(parsed.schemaVersion)}.`);
   }
 

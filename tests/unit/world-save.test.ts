@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createWorld } from "../../src/core/world-generation";
 import { createStarterAgents } from "../../src/core/agents";
 import type { WorldState } from "../../src/core/types";
+import { addFood } from "../../src/core/food";
 import {
   createWorldSave,
   parseWorldSave,
@@ -30,7 +31,7 @@ describe("versioned world saves", () => {
     const save = createWorldSave(world, start, 1000);
     const restored = parseWorldSave(serializeWorldSave(save));
 
-    expect(restored.schemaVersion).toBe(3);
+    expect(restored.schemaVersion).toBe(4);
     expect(restored.savedAt).toBe(1000);
     expect(restored.startingPoint).toEqual(start);
     expect(restored.world).toEqual(world);
@@ -135,7 +136,7 @@ describe("versioned world saves", () => {
     const fisher = world.agents[0];
     if (!fisher) throw new Error("Test fisher was not created");
     fisher.role = "fisher";
-    fisher.inventory.fish = 2;
+    addFood(fisher, "fish", 2, world.tick);
     world.resources.push({
       id: "save-fish",
       kind: "fish",
@@ -168,7 +169,9 @@ describe("versioned world saves", () => {
     legacy.schemaVersion = 1;
     for (const agent of legacy.world.agents) {
       delete (agent.inventory as Partial<typeof agent.inventory>).fish;
+      delete agent.foodFreshness;
     }
+    delete legacy.world.stockpile.foodFreshness;
     for (const resource of legacy.world.resources) {
       delete resource.forestRegrowth;
       delete resource.forestGrowthStage;
@@ -191,6 +194,11 @@ describe("versioned world saves", () => {
     expect(restored.world.agents.every((agent) => agent.inventory.fish === 0)).toBe(true);
     expect(restored.world.stockpile.inventory.food).toBe(0);
     expect(restored.world.stockpile.inventory.fish).toBe(0);
+    expect(restored.world.stockpile.foodFreshness).toMatchObject({ food: [], fish: [] });
+    expect(restored.world.agents.every((agent) =>
+      agent.foodFreshness?.food.length === agent.inventory.food &&
+      agent.foodFreshness?.fish.length === agent.inventory.fish
+    )).toBe(true);
     expect(restored.world.farmPlots).toEqual([]);
     expect(restored.world.farmSeedBank).toBe(6);
     expect(restored.world.agents.every((agent) => agent.skills?.farming === 0)).toBe(true);
@@ -228,10 +236,16 @@ describe("versioned world saves", () => {
       delete resource.forestRegrowth;
       delete resource.forestGrowthStage;
     }
+    versionTwo.world.stockpile.inventory.food = 2;
+    versionTwo.world.stockpile.inventory.fish = 1;
+    delete versionTwo.world.stockpile.foodFreshness;
+    for (const agent of versionTwo.world.agents) delete agent.foodFreshness;
 
     const restored = parseWorldSave(JSON.stringify(versionTwo));
     const migratedStand = restored.world.resources.find((resource) => resource.id === "old-forest-stand");
-    expect(restored.schemaVersion).toBe(3);
+    expect(restored.schemaVersion).toBe(4);
+    expect(restored.world.stockpile.foodFreshness?.food).toHaveLength(2);
+    expect(restored.world.stockpile.foodFreshness?.fish).toHaveLength(1);
     expect(migratedStand).toMatchObject({
       forestRegrowth: true,
       forestGrowthStage: "clearcut",

@@ -211,7 +211,7 @@ Still not implemented:
 
 ### Stage 4 — jobs, logistics and production chains
 
-**Progress:** fishing, first adaptive worker/skill systems and the initial autonomous farming cycle are implemented in source on 2026-11-28; fresh build/browser verification pending.
+**Progress:** fishing, first adaptive worker/skill systems, the initial autonomous farming cycle, freshness-preserving food transport and perishable communal stores are implemented in source on 2026-11-28; fresh build/browser verification pending.
 
 1. [x] Freshwater-bank fish patches with limited quantities and local recovery.
 2. [x] Fisher role; agents can travel, catch fish, carry them and eat them.
@@ -221,6 +221,8 @@ Still not implemented:
 6. [ ] Expand farms with seasonal crops, irrigation, soil fertility, crop failures and more than one crop variety.
 7. [ ] Hunting and wildlife-based food production.
 8. [ ] Food storage, cooking, spoilage and preservation.
+   - [x] Freshness follows meals carried by inhabitants and stored in the communal stockpile; older rations are used first and spoiled food is discarded.
+   - [ ] Cooking, drying/smoking/salting, sealed storage and larger-scale preservation.
 9. [ ] Crafting and tool durability.
 10. [ ] Multiple stockpiles, transport routes and storage capacity.
 

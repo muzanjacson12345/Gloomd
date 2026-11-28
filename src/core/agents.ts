@@ -103,6 +103,7 @@ export function createStarterAgents(
       },
       needs: { hunger: 20, thirst: 20, energy: 100, health: 100 },
       inventory: { food: 0, fish: 0, wood: 0, stone: 0 },
+      foodFreshness: { food: [], fish: [] },
       role,
       skills,
       roleChangedTick: 0,

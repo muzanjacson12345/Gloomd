@@ -36,11 +36,18 @@ export interface StockpileInventory extends MaterialBundle {
   fish: number;
 }
 
+export interface FoodFreshness {
+  /** Absolute world ticks when each carried/stored meal becomes spoiled. */
+  food: number[];
+  fish: number[];
+}
+
 export interface Stockpile {
   id: string;
   x: number;
   y: number;
   inventory: StockpileInventory;
+  foodFreshness?: FoodFreshness;
   capacityPerResource: number;
 }
 
@@ -127,6 +134,8 @@ export interface ResourceNode {
   regrowEveryTicks: number | null;
   /** Next local recovery time; null means no recovery is currently scheduled. */
   nextRegrowTick?: number | null;
+  /** Dropped food can spoil at its original carrying expiry time. */
+  expiresAtTick?: number | null;
   /** True when this wood node represents a living forest stand rather than fallback timber. */
   forestRegrowth?: boolean;
   /** A cut stand stays protected as a sapling until enough biomass has returned. */
@@ -156,6 +165,8 @@ export interface Agent {
     wood: number;
     stone: number;
   };
+  /** Per-unit freshness timers follow food as it is carried, stored and eaten. */
+  foodFreshness?: FoodFreshness;
   role: AgentRole;
   /** Learned work skills; absent only in legacy or hand-built test agents. */
   skills?: AgentSkills;
