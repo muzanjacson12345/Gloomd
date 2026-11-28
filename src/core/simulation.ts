@@ -1,6 +1,6 @@
 import { createRandom } from "./random";
 import { advanceFarmPlots, canPrepareFarmPlot, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
-import { takeResource } from "./resources";
+import { isResourceHarvestable, takeResource } from "./resources";
 import { depositFoodToStockpile, depositToStockpile, withdrawFoodFromStockpile, withdrawMaterialBundle } from "./stockpile";
 import { findPath, isWalkableTile } from "./pathfinding";
 import { findNearestUnexploredRoute, hasExploredTile, publishAgentExploration, recordAgentExploration } from "./exploration";
@@ -181,7 +181,8 @@ function nearestResource(
   let best: Target | null = null;
 
   for (const resource of world.resources) {
-    if (resource.kind !== kind || resource.quantity <= 0 || isWorksiteReserved(world, "resource", resource.id, agent.id)) continue;
+    if (resource.kind !== kind || !isResourceHarvestable(resource) ||
+        isWorksiteReserved(world, "resource", resource.id, agent.id)) continue;
 
     const point = { x: resource.x, y: resource.y };
     if (distance(agent, point) > agent.perceptionRadius) continue;
@@ -1232,23 +1233,31 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
 
       if (world.tick >= resource.nextRegrowTick) {
         const wasEmpty = resource.quantity === 0;
+        const previousForestStage = resource.forestGrowthStage;
         resource.quantity = Math.min(resource.maxQuantity, resource.quantity + 1);
         resource.nextRegrowTick = resource.quantity < resource.maxQuantity
           ? world.tick + resource.regrowEveryTicks
           : null;
-        if (wasEmpty && resource.quantity > 0) {
-          const resourceLabel = resource.kind === "wild_food"
-            ? "wild food"
-            : resource.kind === "wood"
-              ? "forest timber"
-              : "stone";
-          emit(
-            world,
-            emitted,
-            null,
-            "resource_regrown",
-            `A ${resourceLabel} patch has begun to recover.`
-          );
+        if (resource.kind === "wood" && resource.forestRegrowth === true) {
+          const matureAt = resource.maxQuantity <= 1 ? 1 : Math.max(2, Math.ceil(resource.maxQuantity * 0.6));
+          if (resource.quantity >= matureAt) {
+            resource.forestGrowthStage = "mature";
+            if (previousForestStage !== "mature") {
+              emit(world, emitted, null, "forest_regrown",
+                "A cut forest stand has grown back enough to be harvested again.");
+            }
+          } else {
+            resource.forestGrowthStage = "sapling";
+            if (wasEmpty || previousForestStage === "clearcut") {
+              emit(world, emitted, null, "forest_sapling",
+                "A sapling has appeared in a harvested forest clearing; it is protected while it grows.");
+            }
+          }
+        } else if (wasEmpty && resource.quantity > 0) {
+          const resourceLabel = resource.kind === "wild_food" ? "wild food"
+            : resource.kind === "fish" ? "local fish" : "stone";
+          emit(world, emitted, null, "resource_regrown",
+            `A ${resourceLabel} patch has begun to recover.`);
         }
       }
     }

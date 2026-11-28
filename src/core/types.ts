@@ -127,6 +127,10 @@ export interface ResourceNode {
   regrowEveryTicks: number | null;
   /** Next local recovery time; null means no recovery is currently scheduled. */
   nextRegrowTick?: number | null;
+  /** True when this wood node represents a living forest stand rather than fallback timber. */
+  forestRegrowth?: boolean;
+  /** A cut stand stays protected as a sapling until enough biomass has returned. */
+  forestGrowthStage?: "clearcut" | "sapling" | "mature";
 }
 
 export interface Agent {

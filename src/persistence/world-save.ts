@@ -1,7 +1,7 @@
 import type { Agent, AgentSkills, FarmPlot, GridPoint, ResourceNode, Tile, WorldState } from "../core/types";
 
 export const WORLD_SAVE_FORMAT = "gloomd-world-save" as const;
-export const WORLD_SAVE_VERSION = 2 as const;
+export const WORLD_SAVE_VERSION = 3 as const;
 
 export interface WorldSave {
   format: typeof WORLD_SAVE_FORMAT;
@@ -56,7 +56,12 @@ function isResource(value: unknown, width: number, height: number): value is Res
     (value.regrowEveryTicks === null ||
       (isFiniteNumber(value.regrowEveryTicks) && value.regrowEveryTicks > 0)) &&
     (value.nextRegrowTick === undefined || value.nextRegrowTick === null ||
-      (isInteger(value.nextRegrowTick) && value.nextRegrowTick >= 0));
+      (isInteger(value.nextRegrowTick) && value.nextRegrowTick >= 0)) &&
+    (value.forestRegrowth === undefined || typeof value.forestRegrowth === "boolean") &&
+    (value.forestGrowthStage === undefined ||
+      ["clearcut", "sapling", "mature"].includes(String(value.forestGrowthStage))) &&
+    (value.forestGrowthStage === undefined ||
+      (value.kind === "wood" && value.forestRegrowth === true));
 }
 
 function isAgent(value: unknown, width: number, height: number): value is Agent {
@@ -236,6 +241,30 @@ function migrateWorldSave(parsed: unknown): unknown {
   if (!isInteger(migrated.world.farmSeedBank) || migrated.world.farmSeedBank < 0) migrated.world.farmSeedBank = 6;
   if (!Array.isArray(migrated.world.exploredTiles)) migrated.world.exploredTiles = [];
 
+  // Version-one and version-two worlds stored timber quantities but not the forest recovery stage.
+  if (Array.isArray(migrated.world.resources) && Array.isArray(migrated.world.tiles)) {
+    for (const resource of migrated.world.resources) {
+      if (!isRecord(resource) || resource.kind !== "wood") continue;
+      const y = resource.y;
+      const x = resource.x;
+      const row = Number.isInteger(y) && Array.isArray(migrated.world.tiles[y as number])
+        ? migrated.world.tiles[y as number] as unknown[]
+        : [];
+      const tile = Number.isInteger(x) ? row[x as number] : undefined;
+      if (resource.forestRegrowth === undefined) {
+        resource.forestRegrowth = isRecord(tile) && tile.terrain === "forest";
+      }
+      if (resource.forestRegrowth === true) {
+        if (!["clearcut", "sapling", "mature"].includes(String(resource.forestGrowthStage))) {
+          resource.forestGrowthStage =
+            typeof resource.quantity === "number" && resource.quantity <= 0 ? "clearcut" : "mature";
+        }
+      } else {
+        delete resource.forestGrowthStage;
+      }
+    }
+  }
+
   const stockpile = migrated.world.stockpile;
   if (isRecord(stockpile) && isRecord(stockpile.inventory)) {
     if (stockpile.inventory.food === undefined) stockpile.inventory.food = 0;
@@ -297,7 +326,8 @@ export function parseWorldSave(serialized: string): WorldSave {
   if (!isRecord(parsed) || parsed.format !== WORLD_SAVE_FORMAT) {
     throw new TypeError("This file is not a GLOOMD world save.");
   }
-  if (parsed.schemaVersion !== 1 && parsed.schemaVersion !== WORLD_SAVE_VERSION) {
+  if (parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 &&
+      parsed.schemaVersion !== WORLD_SAVE_VERSION) {
     throw new Error(`Unsupported GLOOMD save version: ${String(parsed.schemaVersion)}.`);
   }
 

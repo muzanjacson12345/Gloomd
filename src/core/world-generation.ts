@@ -24,6 +24,14 @@ export const RESOURCE_FOOD_REGROW_TICKS = 240;
 export const RESOURCE_WOOD_REGROW_TICKS = 7_200;
 export const RESOURCE_FISH_REGROW_TICKS = 720;
 
+/** Small freshwater patches recover more slowly than well-watered banks. */
+export function fishRegrowthTicksForHabitat(freshwaterNeighbourCount: number): number {
+  const neighbours = Number.isFinite(freshwaterNeighbourCount)
+    ? Math.max(1, Math.min(4, Math.floor(freshwaterNeighbourCount)))
+    : 1;
+  return RESOURCE_FISH_REGROW_TICKS * (5 - neighbours);
+}
+
 function clamp(value: number, min = 0, max = 1): number {
   return Math.max(min, Math.min(max, value));
 }
@@ -440,6 +448,7 @@ function createResources(
     quantity: number,
     regrowEveryTicks: number | null
   ): void => {
+    const forestRegrowth = kind === "wood" && tiles[y]?.[x]?.terrain === "forest";
     resources.push({
       id: `resource-${nextId}`,
       kind,
@@ -447,7 +456,11 @@ function createResources(
       y,
       quantity,
       maxQuantity: quantity,
-      regrowEveryTicks
+      regrowEveryTicks,
+      ...(kind === "wood" ? {
+        forestRegrowth,
+        ...(forestRegrowth ? { forestGrowthStage: "mature" as const } : {})
+      } : {})
     });
     nextId += 1;
   };
@@ -478,14 +491,14 @@ function createResources(
         addResource("stone", x, y, random.int(3, 8), null);
       }
 
-      const freshwaterBank = [
+      const freshwaterNeighbours = [
         tiles[y - 1]?.[x],
         tiles[y + 1]?.[x],
         tiles[y]?.[x - 1],
         tiles[y]?.[x + 1]
-      ].some((neighbor) => neighbor?.waterKind === "freshwater");
-      if (freshwaterBank && random.next() < 0.075) {
-        addResource("fish", x, y, random.int(3, 6), RESOURCE_FISH_REGROW_TICKS);
+      ].filter((neighbor) => neighbor?.waterKind === "freshwater").length;
+      if (freshwaterNeighbours > 0 && random.next() < 0.075) {
+        addResource("fish", x, y, random.int(3, 6), fishRegrowthTicksForHabitat(freshwaterNeighbours));
       }
     }
   }
@@ -502,13 +515,13 @@ function createResources(
         if (!tile) continue;
 
         if (kind === "fish") {
-          const freshwaterBank = [
+          const freshwaterNeighbours = [
             tiles[y - 1]?.[x],
             tiles[y + 1]?.[x],
             tiles[y]?.[x - 1],
             tiles[y]?.[x + 1]
-          ].some((neighbor) => neighbor?.waterKind === "freshwater");
-          if (!tile.walkable || !freshwaterBank) continue;
+          ].filter((neighbor) => neighbor?.waterKind === "freshwater").length;
+          if (!tile.walkable || freshwaterNeighbours === 0) continue;
         } else if (!resourceEligible(kind, tile)) {
           continue;
         }
@@ -519,7 +532,10 @@ function createResources(
           : kind === "wood"
             ? RESOURCE_WOOD_REGROW_TICKS
             : kind === "fish"
-              ? RESOURCE_FISH_REGROW_TICKS
+              ? fishRegrowthTicksForHabitat([
+                  tiles[y - 1]?.[x], tiles[y + 1]?.[x],
+                  tiles[y]?.[x - 1], tiles[y]?.[x + 1]
+                ].filter((neighbor) => neighbor?.waterKind === "freshwater").length)
               : null;
         addResource(kind, x, y, quantity, regrow);
         return;

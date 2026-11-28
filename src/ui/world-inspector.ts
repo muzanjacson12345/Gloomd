@@ -1,5 +1,6 @@
 import { CROP_FOOD_YIELD, CROP_GROWTH_TICKS } from "../core/farming";
 import { getTileKnowledgeState } from "../core/exploration";
+import { isResourceHarvestable } from "../core/resources";
 import { getWorkReservation } from "../core/reservations";
 import type { Building, FarmPlot, ResourceNode, WorldState } from "../core/types";
 import type { AppShell } from "./app-shell";
@@ -53,11 +54,21 @@ function describeResource(resource: ResourceNode, world: WorldState, target: HTM
   target.append(createRow("RESOURCE", RESOURCE_NAMES[resource.kind]));
   target.append(createRow("REMAINING", resource.quantity + " / " + resource.maxQuantity));
   const status = resource.quantity > 0
-    ? "AVAILABLE"
+    ? isResourceHarvestable(resource) ? "AVAILABLE" : "GROWING · PROTECTED"
     : resource.regrowEveryTicks === null
       ? "DEPLETED · FINITE"
       : "DEPLETED · RECOVERING";
   target.append(createRow("STATUS", status));
+  if (resource.kind === "wood" && resource.forestRegrowth === true) {
+    const stage = resource.forestGrowthStage ?? "mature";
+    target.append(createRow("FOREST GROWTH", stage.toUpperCase()));
+    if (stage === "sapling") target.append(createRow("HARVEST", "PROTECTED UNTIL MATURE"));
+  }
+  if (resource.kind === "fish" && resource.regrowEveryTicks !== null) {
+    const cycleHours = Math.round(resource.regrowEveryTicks / 60);
+    const habitat = cycleHours <= 12 ? "GOOD" : cycleHours <= 24 ? "LIMITED" : "FRAGILE";
+    target.append(createRow("WATER HABITAT", habitat + " · " + cycleHours + "H PER FISH"));
+  }
   if (resource.regrowEveryTicks !== null) {
     const timeRemaining = resource.nextRegrowTick !== undefined && resource.nextRegrowTick !== null
       ? Math.max(0, resource.nextRegrowTick - world.tick)

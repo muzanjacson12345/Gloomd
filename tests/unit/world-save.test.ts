@@ -30,7 +30,7 @@ describe("versioned world saves", () => {
     const save = createWorldSave(world, start, 1000);
     const restored = parseWorldSave(serializeWorldSave(save));
 
-    expect(restored.schemaVersion).toBe(2);
+    expect(restored.schemaVersion).toBe(3);
     expect(restored.savedAt).toBe(1000);
     expect(restored.startingPoint).toEqual(start);
     expect(restored.world).toEqual(world);
@@ -169,6 +169,10 @@ describe("versioned world saves", () => {
     for (const agent of legacy.world.agents) {
       delete (agent.inventory as Partial<typeof agent.inventory>).fish;
     }
+    for (const resource of legacy.world.resources) {
+      delete resource.forestRegrowth;
+      delete resource.forestGrowthStage;
+    }
     delete (legacy.world.stockpile.inventory as Partial<typeof legacy.world.stockpile.inventory>).food;
     delete (legacy.world.stockpile.inventory as Partial<typeof legacy.world.stockpile.inventory>).fish;
     delete legacy.world.farmPlots;
@@ -197,6 +201,42 @@ describe("versioned world saves", () => {
     expect(restored.world.agents.every((agent) => agent.explorationPublishedCount === 0)).toBe(true);
     expect(restored.world.agents.every((agent) => agent.explorationPhase === "idle")).toBe(true);
     expect(restored.world.exploredTiles).toEqual([]);
+  });
+
+
+  it("migrates version-two wood nodes into persistent forest growth stages", () => {
+    const { world, start } = makeSavedWorld();
+    const tile = world.tiles[start.y]?.[start.x];
+    if (!tile) throw new Error("Save test tile missing");
+    tile.terrain = "forest";
+    world.resources.push({
+      id: "old-forest-stand",
+      kind: "wood",
+      x: start.x,
+      y: start.y,
+      quantity: 0,
+      maxQuantity: 4,
+      regrowEveryTicks: 7_200,
+      nextRegrowTick: 7_300
+    });
+    const versionTwo = JSON.parse(serializeWorldSave(createWorldSave(world, start, 1000))) as {
+      schemaVersion: number;
+      world: WorldState;
+    };
+    versionTwo.schemaVersion = 2;
+    for (const resource of versionTwo.world.resources) {
+      delete resource.forestRegrowth;
+      delete resource.forestGrowthStage;
+    }
+
+    const restored = parseWorldSave(JSON.stringify(versionTwo));
+    const migratedStand = restored.world.resources.find((resource) => resource.id === "old-forest-stand");
+    expect(restored.schemaVersion).toBe(3);
+    expect(migratedStand).toMatchObject({
+      forestRegrowth: true,
+      forestGrowthStage: "clearcut",
+      quantity: 0
+    });
   });
 
 });

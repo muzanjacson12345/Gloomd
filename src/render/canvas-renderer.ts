@@ -98,6 +98,10 @@ function drawForestTile(
   stock: number | undefined
 ): void {
   if (stock === 0) {
+    context.fillStyle = "#756b4c";
+    context.beginPath();
+    context.ellipse(x + 0.5, y + 0.69, 0.43, 0.23, -0.12, 0, Math.PI * 2);
+    context.fill();
     context.fillStyle = "#665641";
     context.fillRect(x + 0.17, y + 0.73, 0.66, 0.13);
     context.fillStyle = "#927b56";
@@ -401,7 +405,31 @@ function drawResources(
   if (zoom < 4) return;
 
   for (const resource of resources) {
-    if (resource.quantity <= 0 || !isInsideBounds(resource.x, resource.y, bounds)) continue;
+    if (!isInsideBounds(resource.x, resource.y, bounds)) continue;
+    if (resource.kind === "wood" && resource.forestRegrowth === true &&
+        resource.forestGrowthStage !== undefined && resource.forestGrowthStage !== "mature") {
+      if (zoom < 11.5) {
+        context.save();
+        context.fillStyle = resource.forestGrowthStage === "clearcut" ? "#756b4c" : "#6e704b";
+        context.beginPath();
+        context.ellipse(resource.x + 0.5, resource.y + 0.75, 0.36, 0.16, 0, 0, Math.PI * 2);
+        context.fill();
+        if (resource.forestGrowthStage === "clearcut") {
+          context.fillStyle = "#927b56";
+          context.fillRect(resource.x + 0.39, resource.y + 0.57, 0.22, 0.17);
+        } else {
+          context.fillStyle = "#8b7958";
+          context.fillRect(resource.x + 0.47, resource.y + 0.56, 0.06, 0.2);
+          context.fillStyle = "#64824e";
+          context.beginPath();
+          context.arc(resource.x + 0.5, resource.y + 0.54, 0.13, 0, Math.PI * 2);
+          context.fill();
+        }
+        context.restore();
+      }
+      if (resource.forestGrowthStage === "sapling") continue;
+    }
+    if (resource.quantity <= 0) continue;
 
     switch (resource.kind) {
       case "wild_food":

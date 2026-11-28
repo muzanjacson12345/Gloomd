@@ -143,7 +143,7 @@ Still not implemented:
 - work/activity-area overlays, resource density view, settlement boundaries and territory overlays;
 - named save slots, save history and schema migrations beyond version 1; the PWA offline cache is in source but still needs browser verification;
 - ageing, birth and population growth;
-- full forest ecology with visible tree/sapling populations and wildlife herds; fish are currently represented as local fish patches, not full animal populations;
+- full forest ecology with visible tree/sapling populations and wildlife herds; individual timber stands now show clearcut → protected sapling → harvestable stages, but forest-wide biomass is not yet modelled. Fish are still local patches (with recovery scaled by adjacent freshwater), not full animal populations;
 - hunting, farming, cooking, crafting, food preservation/spoilage and multi-stage production;
 - deeper skill specialisation, personal life-event memories, reflection, relationships, families, communication or social learning. Spatial map discovery is implemented, but agents do not yet remember conversations or form ideas;
 - multiple settlements, stockpiles, migration/splitting, trade, governance, conflict, technology or culture.
@@ -193,13 +193,16 @@ Still not implemented:
 
 ### Stage 3 — survival pressure and resource ecology
 
-**Progress:** first survival consequences and patch-local recovery timers added to source on 2026-11-27; fresh build/browser verification pending.
+**Progress:** hunger/thirst damage, starvation/dehydration deaths and local recovery timers already existed. This pass adds visible forest clearcuts, protected sapling growth before timber becomes harvestable again, and freshwater-habitat-scaled fish patch recovery. Full biological populations and survival balancing remain outstanding; this change still requires fresh CI verification.
 
 1. [x] Critical hunger/thirst tracking, grace periods and health damage.
 2. [x] Death events identify starvation or dehydration; carried inventory is dropped at the death location.
 3. [x] Food patches recover slowly after harvest; timber recovers on a multi-day schedule; stone is finite.
 4. [ ] Full per-agent daily nutrition/water budgets, illness, shelter exposure and recovery.
-5. [ ] Forest biomass and sapling regrowth, fish populations, wildlife herds, carrying capacity and habitat.
+5. [ ] Full forest biomass, fish populations, wildlife herds, carrying capacity and habitat.
+   - [x] Individual timber stands now progress through clearcut → protected sapling → harvestable forest.
+   - [x] Fish-patch recovery now scales with the number of adjacent freshwater tiles.
+   - [ ] Replace independent fish patches with connected populations, movement, reproduction and collapse/recovery across whole lakes; add wildlife herds.
 6. [ ] Seasonal/weather influence and local resource depletion tests.
 7. [ ] Tune survival and resource rates against actual population scenarios.
 
