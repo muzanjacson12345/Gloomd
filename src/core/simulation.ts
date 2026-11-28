@@ -29,7 +29,8 @@ const STARVATION_DAMAGE_PER_TICK = 1;
 const DEHYDRATION_DAMAGE_PER_TICK = 1.5;
 const FOOD_RESTORE = 35;
 const WATER_RESTORE = 45;
-const RESTORE_ENERGY = 20;
+const OUTDOOR_REST_RECOVERY = 2;
+const SHELTER_REST_RECOVERY = 4;
 const SHELTER_MATERIALS = { wood: 5, stone: 2 } as const;
 const SHELTER_WORK_TICKS = 12;
 const HAULER_LOAD_CAPACITY = 3;
@@ -72,7 +73,7 @@ function emit(
   }
 }
 
-function recoverHealth(agent: Agent): void {
+function recoverHealth(agent: Agent, sheltered: boolean): void {
   if (
     agent.alive &&
     agent.needs.health > 0 &&
@@ -80,9 +81,8 @@ function recoverHealth(agent: Agent): void {
     agent.needs.thirst < 55 &&
     agent.needs.energy > 35
   ) {
-    // Recovery is intentionally gradual: surviving a shortage is possible,
-    // but a damaged inhabitant needs sustained food, water and rest to heal.
-    agent.needs.health = Math.min(100, agent.needs.health + 0.25);
+    // Shelter provides a safer place to recover once food, water and rest are adequate.
+    agent.needs.health = Math.min(100, agent.needs.health + (sheltered ? 0.4 : 0.25));
   }
 }
 
@@ -303,6 +303,33 @@ function nearestFreshwaterBank(world: WorldState, agent: Agent): Target | null {
     point: path.at(-1) ?? { x: agent.x, y: agent.y },
     path
   };
+}
+
+function isSheltered(world: WorldState, agent: Agent): boolean {
+  return world.buildings.some((building) =>
+    building.status === "complete" && distance(agent, building) <= 1
+  );
+}
+
+function nearestShelterRestTarget(world: WorldState, agent: Agent): Target | null {
+  const approaches = [
+    { x: 0, y: -1 },
+    { x: 1, y: 0 },
+    { x: 0, y: 1 },
+    { x: -1, y: 0 }
+  ];
+  let best: Target | null = null;
+  for (const shelter of world.buildings) {
+    if (shelter.status !== "complete") continue;
+    for (const offset of approaches) {
+      const point = { x: shelter.x + offset.x, y: shelter.y + offset.y };
+      if (!isWalkableTile(world, point)) continue;
+      const path = findPath(world, agent, point);
+      if (path === null || path.length === 0) continue;
+      if (!best || path.length < best.path.length) best = { point, path };
+    }
+  }
+  return best;
 }
 
 function moveToward(world: WorldState, agent: Agent, target: Target): boolean {
@@ -1027,6 +1054,7 @@ function stepAgent(
   emitted: WorldEvent[]
 ): void {
   if (!agent.alive) return;
+  const sheltered = isSheltered(world, agent);
   recordAgentExploration(world, agent);
   if (distance(agent, world.stockpile) <= 1) {
     const published = publishAgentExploration(world, agent);
@@ -1044,7 +1072,7 @@ function stepAgent(
   agent.needs.hunger = Math.min(100, agent.needs.hunger + HUNGER_PER_MINUTE);
   agent.needs.thirst = Math.min(100, agent.needs.thirst + THIRST_PER_MINUTE);
   updateCriticalNeedTimers(agent);
-  recoverHealth(agent);
+  recoverHealth(agent, sheltered);
 
   // Survival always outranks resource work and construction. Deprivation
   // damages health only after a grace period and only when no usable reserve
@@ -1107,12 +1135,28 @@ function stepAgent(
   if (agent.needs.energy <= 20) {
     releaseAgentWorksites(world, agent.id);
     agent.currentGoal = "rest";
+    if (!sheltered) {
+      const shelterTarget = nearestShelterRestTarget(world, agent);
+      if (shelterTarget) {
+        moveToward(world, agent, shelterTarget);
+        return;
+      }
+    }
     agent.destination = null;
     agent.plannedPath = [];
     const before = agent.needs.energy;
-    agent.needs.energy = Math.min(100, agent.needs.energy + RESTORE_ENERGY);
+    const recovery = sheltered ? SHELTER_REST_RECOVERY : OUTDOOR_REST_RECOVERY;
+    agent.needs.energy = Math.min(100, agent.needs.energy + recovery);
     if (agent.needs.energy > before) {
-      emit(world, emitted, agent, "rest", `${agent.name} rested and recovered energy.`);
+      emit(
+        world,
+        emitted,
+        agent,
+        "rest",
+        sheltered
+          ? `${agent.name} rested under shelter and recovered energy.`
+          : `${agent.name} rested outdoors and slowly recovered energy.`
+      );
     }
     return;
   }
