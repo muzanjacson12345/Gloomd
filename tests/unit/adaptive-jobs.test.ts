@@ -52,6 +52,8 @@ describe("adaptive work allocation", () => {
     const first = makeWorker("worker-a", "generalist", "home-a");
     const second = makeWorker("worker-b", "generalist", "home-b");
     world.agents.push(first, second);
+    world.stockpile.inventory.wood = 5;
+    world.stockpile.inventory.stone = 2;
     world.resources.push({
       id: "local-meals",
       kind: "wild_food",
@@ -83,7 +85,7 @@ describe("adaptive work allocation", () => {
 
     stepWorld(world);
     expect(worker.role).toBe("hauler");
-    expect(world.events.some((event) => event.kind === "job_changed" && event.message.includes("wood or stone"))).toBe(true);
+    expect(world.events.some((event) => event.kind === "job_changed" && event.message.includes("reserve"))).toBe(true);
 
     world.stockpile.inventory.wood = 5;
     world.stockpile.inventory.stone = 2;

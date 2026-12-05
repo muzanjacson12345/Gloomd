@@ -1135,8 +1135,9 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
     (agent) => nearestFish(world, agent) !== null);
   fillRole("farmer", farmerWorkers, "the settlement has seeds and suitable land for growing food");
   fillRole("forager", Math.max(0, foodWorkers - fisherWorkers), "the communal meal reserve is below its target");
-  fillRole("hauler", haulerWorkers, "the communal wood and stone reserve needs replenishing");
+  // Finish or adopt an already funded shelter before staffing background hauling.
   fillRole("builder", builderWorkers, "stored materials and unhoused residents make shelter building possible");
+  fillRole("hauler", haulerWorkers, "the communal wood and stone reserve needs replenishing");
 
   for (const agent of remaining) {
     assignRole(world, agent, "generalist", "the current food and construction needs are covered", emitted);

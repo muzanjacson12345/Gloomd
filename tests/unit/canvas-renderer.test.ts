@@ -413,7 +413,7 @@ describe("Canvas world renderer", () => {
       const calls = { stroke: 0, strokeRect: 0 };
       const context = {
         canvas: { width: 96, height: 96 },
-        save() {}, restore() {}, setTransform() {}, translate() {}, scale() {},
+        save() {}, restore() {}, setTransform() {}, translate() {}, rotate() {}, scale() {},
         clearRect() {}, fillRect() {}, beginPath() {}, closePath() {},
         moveTo() {}, lineTo() {}, arc() {}, ellipse() {}, fill() {},
         stroke() { calls.stroke += 1; },
