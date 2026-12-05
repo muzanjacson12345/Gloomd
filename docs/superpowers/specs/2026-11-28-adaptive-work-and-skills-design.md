@@ -31,11 +31,11 @@ Survival decisions stay above job allocation. Thirst, urgent hunger and exhausti
 - Keep builders assigned to active construction until the building is complete or the project becomes impossible.
 - When the food reserve is low, allocate enough healthy available workers to forage/fish. Fishers are chosen only when reachable fish patches exist; others forage.
 - When food is adequately stocked but shelters are still needed, release excess food workers and allocate haulers/builders according to real material and construction deficits.
-- When required shelter materials are already committed, stop sending additional haulers for that recipe.
+- Keep a modest communal wood/stone reserve of one complete shelter recipe per ten living inhabitants, counting stockpile and carried goods. Hauling remains a useful real task even after current residents have homes; stop assigning additional haulers once the reserve target or storage capacity is reached.
 - When a worker's primary role has no actionable reachable target, it should try other existing real settlement tasks (food or shelter materials) before taking a bounded scouting trip. A role is a priority, not a permanent lock that strands the worker.
 - Maintain a bounded scout party of roughly one outbound scout per five living inhabitants, capped at eight, with distinct frontier claims. Returning scouts do not occupy an outbound slot. Do not send every inhabitant wandering, but do not restrict exploration to one permanently selected resident. A frontier claimed by another scout is not evidence that the whole reachable map is complete.
 - When no meaningful job shortage or other task exists, workers may help with existing prepared/growing farm plots (planting, tending, clearing failed fields, or harvesting when food is short) before taking bounded exploration or waiting. Only assigned farmers prepare additional plots, so fallback help cannot expand the farm without limit.
-- When no meaningful task exists, workers can take bounded exploration or wait when the outbound scout limit is occupied / all reachable ground is known; do not invent fake work.
+- When no meaningful task exists, workers can take bounded exploration or wait when the outbound scout limit is occupied / all reachable ground is known; a locally explored starting area is not the same as the whole reachable world being known. Do not invent fake work.
 - A critically hungry or thirsty inhabitant with no known meal or freshwater target may initiate emergency bounded scouting even when the ordinary scout limit is full. Known remote food, material and freshwater targets may be followed only where the agent/settlement has mapped the location and a path is reachable.
 - Builders should take over an unfinished shelter if its original builder is no longer alive/assigned, and builder staffing must reflect actual stored complete recipes plus active construction and outstanding housing need.
 - Choose workers using skill fit, diligence and accessibility, while preserving assignments when candidates are similarly suitable.
@@ -71,7 +71,7 @@ Starter roles receive a small, deterministic head start in their initial special
 
 1. In a controlled food shortage, available workers move from non-urgent work into gathering/delivery.
 2. When food reserves recover and shelter materials are missing, some workers change to hauling/building.
-3. When the shelter recipe is satisfied, redundant haulers stop gathering materials.
+3. When the population-scaled wood/stone reserve is satisfied, redundant haulers stop gathering materials; if the reserve drops, the workforce can assign haulers again.
 4. Skills rise only from completed actions and make later assignments measurably more appropriate.
 5. No job change makes resources appear, disappear or move without a real agent action.
 6. Jobs do not flap continuously, and urgent survival behavior always takes precedence.

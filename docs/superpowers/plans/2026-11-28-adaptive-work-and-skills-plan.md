@@ -50,6 +50,11 @@ Completed on `main` without adding new jobs or gameplay systems:
 - [x] Let farmers use other existing work while current crops mature.
 - [x] Let non-farmers help with existing field tasks when idle, while keeping new-field preparation assigned to farmers.
 - [x] Increase the bounded scout party to roughly one outbound scout per five living inhabitants (maximum eight); returning scouts no longer block new outbound trips.
+- [x] Replace the 14-tile home-radius cutoff with a 640-new-tile expedition budget so scouts publish discoveries and keep expanding across the full reachable map.
+- [x] Maintain a population-scaled wood/stone reserve (one shelter-material bundle per ten inhabitants) even when everyone is already housed, and staff haulers against that real reserve demand.
+- [x] Replace the 14-tile home-radius cutoff with a 640-new-tile expedition budget so scouts publish discoveries and keep expanding across the full reachable map.
+- [x] Maintain a population-scaled wood/stone reserve (one shelter-material bundle per ten inhabitants) even when everyone is already housed, and staff haulers against that real reserve demand.
+- [x] Make ordinary job reviews and tenure checks more responsive while retaining a cooldown to prevent assignment flapping.
 - [x] Added regression coverage for idle fallback, scout rotation/frontier claims, resource shortages, builder capacity/recovery and urgent survival search.
 - [x] Verified tests, type-check, production build and GitHub Pages publishing on the latest maintenance commit.
 
