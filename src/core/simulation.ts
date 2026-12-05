@@ -247,7 +247,8 @@ function nearestFish(world: WorldState, agent: Agent, includeKnownRemote = false
 export function findNearestFreshwaterBank(
   world: WorldState,
   start: GridPoint,
-  perceptionRadius: number
+  perceptionRadius: number,
+  agent?: Agent
 ): GridPoint[] | null {
   if (
     !Number.isFinite(perceptionRadius) ||
@@ -281,8 +282,10 @@ export function findNearestFreshwaterBank(
       const waterDistance =
         Math.abs(waterX - start.x) + Math.abs(waterY - start.y);
 
+      const waterIndex = waterY * world.width + waterX;
+      const waterIsKnown = agent !== undefined && hasExploredTile(agent, waterIndex, world);
       if (
-        waterDistance <= perceptionRadius &&
+        (waterDistance <= perceptionRadius || waterIsKnown) &&
         world.tiles[waterY]?.[waterX]?.waterKind === "freshwater"
       ) {
         const path: GridPoint[] = [];
@@ -305,14 +308,11 @@ export function findNearestFreshwaterBank(
 
     for (const direction of directions) {
       const point = { x: x + direction.x, y: y + direction.y };
-      if (
-        distance(point, start) > perceptionRadius ||
-        !isWalkableTile(world, point)
-      ) {
-        continue;
-      }
+      if (!isWalkableTile(world, point)) continue;
 
       const nextIndex = point.y * world.width + point.x;
+      const isLocal = distance(point, start) <= perceptionRadius;
+      if (!isLocal && (!agent || !hasExploredTile(agent, nextIndex, world))) continue;
       if (parents.has(nextIndex)) continue;
 
       parents.set(nextIndex, currentIndex);
@@ -324,7 +324,7 @@ export function findNearestFreshwaterBank(
 }
 
 function nearestFreshwaterBank(world: WorldState, agent: Agent): Target | null {
-  const path = findNearestFreshwaterBank(world, agent, agent.perceptionRadius);
+  const path = findNearestFreshwaterBank(world, agent, agent.perceptionRadius, agent);
   if (path === null) return null;
 
   return {
@@ -395,7 +395,12 @@ function moveAlongExplorationRoute(world: WorldState, agent: Agent): boolean {
 }
 
 /** A small number of inhabitants scout in bounded trips and publish discoveries on return. */
-function runSettlementScout(world: WorldState, agent: Agent, emitted: WorldEvent[]): boolean {
+function runSettlementScout(
+  world: WorldState,
+  agent: Agent,
+  emitted: WorldEvent[],
+  urgent = false
+): boolean {
   const alreadyOnTrip = agent.explorationPhase === "outbound" || agent.explorationPhase === "returning";
   const livingPopulation = world.agents.filter((candidate) => candidate.alive).length;
   const scoutLimit = Math.min(4, Math.max(1, Math.ceil(livingPopulation / 10)));
@@ -404,7 +409,7 @@ function runSettlementScout(world: WorldState, agent: Agent, emitted: WorldEvent
     (candidate.explorationPhase === "outbound" || candidate.explorationPhase === "returning")
   ).length;
 
-  if (!alreadyOnTrip && activeScouts >= scoutLimit) {
+  if (!urgent && !alreadyOnTrip && activeScouts >= scoutLimit) {
     agent.currentGoal = "wait";
     agent.destination = null;
     agent.plannedPath = [];
@@ -1074,7 +1079,7 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
     Math.floor(world.stockpile.inventory.stone / SHELTER_MATERIALS.stone)
   );
   const builderWorkers = Math.min(
-    remainingHousingDemand,
+    unhoused,
     activeProjects + availableShelterBundles
   );
 
@@ -1245,7 +1250,9 @@ function stepAgent(
     const target = nearestFreshwaterBank(world, agent);
 
     if (!target) {
-      agent.currentGoal = "seek_water";
+      // No water is visible nearby: use an emergency, bounded scouting trip
+      // to reveal another reachable area instead of standing still.
+      runSettlementScout(world, agent, emitted, true);
       applySurvivalDamage(world, agent, emitted);
       return;
     }
@@ -1290,9 +1297,9 @@ function stepAgent(
       return;
     }
     if (!gatherMealUnit(world, agent, emitted)) {
-      agent.currentGoal = "wait";
-      agent.destination = null;
-      agent.plannedPath = [];
+      // A hungry inhabitant with no known meal source must search for one,
+      // while still taking the normal starvation consequences during the trip.
+      runSettlementScout(world, agent, emitted, true);
       applySurvivalDamage(world, agent, emitted);
       return;
     }
@@ -1352,13 +1359,27 @@ function stepAgent(
       agent.buildingId = null;
     }
 
-    if (agent.homeId === null && hasShelterMaterials(world)) {
-      if (!startShelter(world, agent, emitted)) {
-        agent.currentGoal = "find_build_site";
-        agent.destination = null;
-        agent.plannedPath = [];
+    if (agent.homeId === null) {
+      const abandonedProject = world.buildings.find((building) =>
+        building.status === "under_construction" &&
+        !world.agents.some((other) => other.alive && other.buildingId === building.id)
+      );
+      if (abandonedProject) {
+        abandonedProject.builderId = agent.id;
+        agent.buildingId = abandonedProject.id;
+        workOnShelter(world, agent, abandonedProject, emitted);
+        return;
       }
-      return;
+
+      if (hasShelterMaterials(world)) {
+        if (!startShelter(world, agent, emitted)) {
+          agent.currentGoal = "find_build_site";
+          agent.destination = null;
+          agent.plannedPath = [];
+          runSettlementScout(world, agent, emitted);
+        }
+        return;
+      }
     }
     runFlexibleWork(world, agent, emitted);
     return;

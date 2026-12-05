@@ -960,4 +960,79 @@ describe("autonomous agents and consequential actions", () => {
     expect(agent.alive).toBe(true);
   });
 
+  it("sends a critically hungry inhabitant to scout when no known food remains", () => {
+    const world = makeWorld();
+    world.stockpile.x = 0;
+    world.stockpile.y = 0;
+    const agent = makeAgent({
+      x: 1,
+      y: 1,
+      needs: { hunger: 100, thirst: 0, energy: 100, health: 100 },
+      starvationTicks: 31
+    });
+    world.agents.push(agent);
+
+    stepWorld(world);
+
+    expect(agent.currentGoal).toBe("explore");
+    expect(agent.explorationTarget).not.toBeNull();
+    expect(agent.x !== 1 || agent.y !== 1).toBe(true);
+    expect(agent.needs.health).toBe(99);
+  });
+
+  it("sends a critically thirsty inhabitant to scout when no known freshwater bank exists", () => {
+    const world = makeWorld();
+    world.stockpile.x = 0;
+    world.stockpile.y = 0;
+    const agent = makeAgent({
+      x: 1,
+      y: 1,
+      needs: { hunger: 0, thirst: 100, energy: 100, health: 100 },
+      dehydrationTicks: 21
+    });
+    world.agents.push(agent);
+
+    stepWorld(world);
+
+    expect(agent.currentGoal).toBe("explore");
+    expect(agent.explorationTarget).not.toBeNull();
+    expect(agent.x !== 1 || agent.y !== 1).toBe(true);
+    expect(agent.needs.health).toBe(98.5);
+  });
+
+  it("lets a replacement builder resume an unfinished shelter after the original builder dies", () => {
+    const world = makeWorld();
+    world.stockpile.inventory.food = 1;
+
+    const original = makeBuilder();
+    original.id = "builder-who-died";
+    original.alive = false;
+    original.buildingId = "abandoned-shelter";
+
+    const replacement = makeAgent({
+      id: "replacement-builder",
+      role: "generalist",
+      currentGoal: "wait",
+      needs: { hunger: 0, thirst: 0, energy: 100, health: 100 }
+    });
+    world.buildings.push({
+      id: "abandoned-shelter",
+      kind: "shelter",
+      x: 4,
+      y: 4,
+      status: "under_construction",
+      workDone: 4,
+      workRequired: 12,
+      builderId: original.id
+    });
+    world.agents.push(original, replacement);
+    world.tick = 119;
+
+    stepWorld(world);
+
+    expect(replacement.role).toBe("builder");
+    expect(replacement.buildingId).toBe("abandoned-shelter");
+    expect(world.buildings[0]?.builderId).toBe(replacement.id);
+  });
+
 });

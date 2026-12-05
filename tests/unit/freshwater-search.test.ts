@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createWorld } from "../../src/core/world-generation";
+import type { Agent } from "../../src/core/types";
 import { findNearestFreshwaterBank } from "../../src/core/simulation";
 
 function openWorld() {
@@ -78,6 +79,23 @@ describe("bounded freshwater search", () => {
     });
 
     expect(findNearestFreshwaterBank(world, { x: 1, y: 1 }, 8)).toBeNull();
+  });
+
+  it("can follow a mapped route to freshwater beyond immediate perception", () => {
+    const world = openWorld();
+    addFreshwater(world, 10, 1);
+    world.exploredTiles = Array.from({ length: 10 }, (_, x) => world.width + x + 1);
+    const agent = {
+      id: "mapped-scout",
+      x: 1,
+      y: 1,
+      exploredTiles: []
+    } as Agent;
+
+    expect(findNearestFreshwaterBank(world, agent, 4)).toBeNull();
+    expect(findNearestFreshwaterBank(world, agent, 4, agent)).toEqual(
+      Array.from({ length: 8 }, (_, index) => ({ x: index + 2, y: 1 }))
+    );
   });
 
 });
