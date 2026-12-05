@@ -37,3 +37,18 @@
 3. Implement data/migration and experience.
 4. Implement role review and events.
 5. Verify on GitHub Actions before browser testing.
+
+## Maintenance follow-up — 2026-12-05
+
+Completed on `main` without adding new jobs or gameplay systems:
+
+- [x] Replaced the single permanently selected scout with a bounded population-scaled scout party and distinct frontier claims.
+- [x] Added fallback between existing food/material work and bounded exploration when a villager's primary role has no actionable target.
+- [x] Allowed mapped remote resources/freshwater to be used through reachable known routes; emergency hunger/thirst can start a bounded search when no known supply exists.
+- [x] Matched builder staffing and material demand to actual recipes, active projects and remaining housing need.
+- [x] Allowed an available builder to resume a shelter whose original builder is no longer alive/assigned.
+- [x] Let farmers use other existing work while current crops mature.
+- [x] Added regression coverage for idle fallback, scout rotation/frontier claims, resource shortages, builder capacity/recovery and urgent survival search.
+- [x] Verified tests, type-check, production build and GitHub Pages publishing on the latest maintenance commit.
+
+The wait state remains deliberate only when no actionable existing task is available, reachable unclaimed ground is exhausted, or the bounded scout party is currently occupied. Real-hardware performance and live-browser behaviour remain separate verification tasks.

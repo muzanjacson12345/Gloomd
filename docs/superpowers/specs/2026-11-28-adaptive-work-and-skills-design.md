@@ -32,7 +32,11 @@ Survival decisions stay above job allocation. Thirst, urgent hunger and exhausti
 - When the food reserve is low, allocate enough healthy available workers to forage/fish. Fishers are chosen only when reachable fish patches exist; others forage.
 - When food is adequately stocked but shelters are still needed, release excess food workers and allocate haulers/builders according to real material and construction deficits.
 - When required shelter materials are already committed, stop sending additional haulers for that recipe.
-- When there is no meaningful job shortage, workers can explore/rest rather than perform fake work.
+- When a worker's primary role has no actionable reachable target, it should try other existing real settlement tasks (food or shelter materials) before taking a bounded scouting trip. A role is a priority, not a permanent lock that strands the worker.
+- Maintain a small population-scaled scout party, with distinct frontier claims. Do not send every inhabitant wandering, but do not restrict exploration to one permanently selected resident. A frontier claimed by another scout is not evidence that the whole reachable map is complete.
+- When no meaningful job shortage or other task exists, workers can take bounded exploration or wait when the scout limit is occupied / all reachable ground is known; do not invent fake work.
+- A critically hungry or thirsty inhabitant with no known meal or freshwater target may initiate emergency bounded scouting even when the ordinary scout limit is full. Known remote food, material and freshwater targets may be followed only where the agent/settlement has mapped the location and a path is reachable.
+- Builders should take over an unfinished shelter if its original builder is no longer alive/assigned, and builder staffing must reflect actual stored complete recipes plus active construction and outstanding housing need.
 - Choose workers using skill fit, diligence and accessibility, while preserving assignments when candidates are similarly suitable.
 - Emit a clear job-change event with the reason so the user can understand why a villager changed occupation.
 
@@ -71,3 +75,6 @@ Starter roles receive a small, deterministic head start in their initial special
 5. No job change makes resources appear, disappear or move without a real agent action.
 6. Jobs do not flap continuously, and urgent survival behavior always takes precedence.
 7. Save/load preserves skills and assignments; previous saves migrate safely.
+8. Workers whose primary role has no available task can help with another existing real task or bounded scouting; they do not remain parked solely because of their role.
+9. Multiple scouts take different reachable frontiers; a temporarily claimed frontier does not falsely mark exploration complete.
+10. Emergency hunger/thirst searches, mapped remote food/water routes and abandoned shelter recovery behave deterministically without duplicating resources or construction materials.

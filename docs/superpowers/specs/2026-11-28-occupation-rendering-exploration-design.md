@@ -5,16 +5,16 @@
 
 ## Goals
 
-- Make an inhabitant's current occupation immediately visible without opening the inspector.
+- Keep an inhabitant's current occupation and task visible in the People roster/profile while keeping individual sprites and clusters visually restrained.
 - Reduce terrain-layer cost on ordinary desktop hardware.
 - Stop repeated idle redraw work while the simulation is paused.
 - Place map controls and information panels in non-overlapping desktop regions.
 - Let any active farmer work any field in the shared settlement.
-- Replace random exploration steps with persistent spatial discovery and purposeful frontier scouting.
+- Replace random exploration steps with persistent spatial discovery, a bounded population-scaled scout party and distinct frontier claims.
 
 ## Occupation language
 
-`src/core/role-visuals.ts` is the single role palette. Individual sprites use the role colour for clothing and a letter badge; low-zoom population clusters show role-coloured segments; the roster role chip and occupation section of MAP KEY use the same mapping.
+`src/core/role-visuals.ts` supplies occupation labels for the People roster and selected-person profile. Sprites and zoomed-out clusters intentionally do not carry permanent occupation letters, badges or job-coloured clothing.
 
 ## Rendering strategy
 
@@ -33,12 +33,14 @@ Farm plots are communal settlement assets. Any living agent with the farmer role
 
 - An agent records the tiles in its actual line of sight after moving to a new tile.
 - The settlement also stores a shared explored-tile set so inhabitants do not repeatedly scout ground already discovered by another resident.
-- Exploration chooses the nearest reachable walkable tile outside shared known territory and follows a path to that frontier.
-- When no reachable unknown tile remains, the inhabitant changes to a visible waiting state instead of randomly wandering.
+- A population-scaled, bounded scout party chooses reachable walkable frontiers outside shared known territory and follows a path to those frontiers.
+- Each active scout claims its current frontier so other scouts choose a different one. A claimed frontier must not cause another inhabitant to mark exploration complete.
+- On return, scouts publish personal discoveries. Workers whose primary task has no actionable target may join the scout party; those outside its limit wait only while the party is occupied or their reachable ground is known.
+- Mapped resource and freshwater locations can be reached over known walkable routes. When critically hungry/thirsty inhabitants have no known nearby supply, an emergency bounded scouting trip can bypass the normal scout cap.
 - Personal and shared explored-tile state, current frontier and completion state are preserved by save/load. Old version-one saves receive empty memory fields and continue normally.
 
 This is spatial map knowledge only. Biographical life memories, conversations, ideas, teaching and social learning remain future systems.
 
 ## Verification boundary
 
-Tests cover role/activity labels, farming take-over by a replacement farmer, line-of-sight memory, shared exploration, no-revisit frontier selection and save/load migration. GitHub Actions must pass tests, type-check and production build before the feature is described as ready. Manual canvas visual review and real-device performance measurement remain separate acceptance checks.
+Tests cover roster role/activity labels, understated sprite rendering, farming take-over by a replacement farmer, line-of-sight memory, shared exploration, reserved frontier selection, flexible idle fallback, emergency food/water search, mapped remote freshwater and abandoned shelter recovery, plus save/load migration. GitHub Actions must pass tests, type-check and production build before the feature is described as ready. Manual canvas visual review and real-device performance measurement remain separate acceptance checks.

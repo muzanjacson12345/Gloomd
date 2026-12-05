@@ -1,6 +1,6 @@
 # GLOOMD — project roadmap and durable decisions
 
-**Last reviewed:** 2026-11-28  
+**Last reviewed:** 2026-12-05  
 **Status:** Living project plan; update as milestones are delivered.  
 **Main repository:** https://github.com/muzanjacson12345/Gloomd  
 **Live site:** https://muzanjacson12345.github.io/Gloomd/
@@ -119,8 +119,8 @@ Already implemented:
 - terrain/resource/people/buildings/stockpile layers, dismissible map field guide, terrain composition preview and nearby start-area resource/water context;
 - minimap markers for settlement buildings;
 - cached Canvas terrain: one static raster image per generated map plus lazily cached close-zoom detail chunks, with active redraws capped at 30 fps and no continuous map redraw while paused;
-- visible occupation identity through role-coloured clothing, letter badges, role-coloured zoomed-out group markers, and a shared occupation palette in the map key and live roster;
-- line-of-sight exploration memory per inhabitant plus settlement-wide shared discovery, frontier-based scouting instead of random wandering, a waiting state when reachable land has been mapped, and save/load compatibility;
+- restrained individual/cluster sprites without permanent job letters, icons or role-coloured clothing; current occupation and task are shown in the People roster and selected-person profile;
+- line-of-sight exploration memory per inhabitant plus settlement-wide shared discovery, population-scaled bounded scouting with distinct frontier claims, safe waiting only when no unclaimed reachable frontier remains, and save/load compatibility;
 - farm plots are shared settlement assets available to any living farmer, rather than owned by the first farmer to create them.
 - individual NPC click/inspector, follow mode and live activity roster;
 - pause, 1x/2x/4x speed and stop simulation time when the tab is hidden;
@@ -193,7 +193,7 @@ Still not implemented:
 
 ### Stage 3 — survival pressure and resource ecology
 
-**Progress:** hunger/thirst damage, starvation/dehydration deaths and local recovery timers already existed. This pass adds visible forest clearcuts, protected sapling growth before timber becomes harvestable again, and freshwater-habitat-scaled fish patch recovery. Full biological populations and survival balancing remain outstanding; this change still requires fresh CI verification.
+**Progress:** survival damage, death records and local recovery already existed. The 2026-12-05 maintenance pass also adds emergency bounded searches when critically hungry/thirsty inhabitants have no known nearby supply and pathing to freshwater already recorded on the map. Tests, type-check, production build and Pages deployment passed; full survival balancing and actual-PC observation remain outstanding.
 
 1. [x] Critical hunger/thirst tracking, grace periods and health damage.
 2. [x] Death events identify starvation or dehydration; carried inventory is dropped at the death location.
@@ -207,16 +207,21 @@ Still not implemented:
 6. [ ] Seasonal/weather influence and local resource depletion tests.
    - [x] Added a repeating 30-day spring/summer/autumn/winter calendar, seasonal crop-growth multipliers, a dry-summer growth penalty, season-change events and a HUD season indicator.
 7. [ ] Tune survival and resource rates against actual population scenarios.
+   - [x] When no known food or freshwater target exists, critically hungry/thirsty agents initiate bounded emergency scouting while normal survival damage continues. Verify long-running settlement survival and search success at multiple map/population settings.
 
 **Acceptance:** controlled tests prove that empty settlements deteriorate, agents can die for understandable reasons, overharvesting affects local resources, and natural regeneration is slow and habitat-dependent rather than a fixed global timer.
 
 ### Stage 4 — jobs, logistics and production chains
 
-**Progress:** fishing, first adaptive worker/skill systems, the initial autonomous farming cycle, freshness-preserving food transport and perishable communal stores are implemented in source on 2026-11-28; fresh build/browser verification pending.
+**Progress:** fishing, adaptive worker/skill systems, autonomous farming, freshness-preserving food transport and perishable communal stores remain implemented. The 2026-12-05 maintenance pass adds real-task fallback for workers whose main job has no target, a bounded multi-scout party with distinct frontier claims, recipe-aware builder staffing, no material demand after housing is covered, farmer fallback during crop growth and adoption of abandoned shelter projects. Latest tests, type-check, production build and Pages publishing passed; live browser/PC behaviour still needs user-side observation.
 
 1. [x] Freshwater-bank fish patches with limited quantities and local recovery.
 2. [x] Fisher role; agents can travel, catch fish, carry them and eat them.
 3. [x] Periodic workforce reviews reassign available villagers according to food reserves and shelter needs; tenure prevents constant job switching.
+   - [x] If a role's primary task has no actionable target, the planner falls back to other existing food/material work or bounded scouting rather than waiting under an inactive job label.
+   - [x] A population-scaled scout party claims distinct reachable frontiers; claimed frontiers do not make another agent falsely mark the map complete.
+   - [x] Material demand and builder staffing follow outstanding housing demand, active projects and complete stored shelter recipes; unfinished projects can be resumed when their previous builder is no longer alive.
+   - [x] Farmers can help with other existing settlement work while crops mature; specialists can use mapped remote resources and freshwater when the route is known.
 4. [x] Initial experience growth and work-skill scoring for foraging, fishing, hauling and building.
 5. [x] Add the first autonomous farming loop with finite seeds, prepared grassland plots, moisture-weighted crop growth, periodic tending, real harvest inventory and recycled seed.
 6. [ ] Expand farms with irrigation, crop rotation and pest pressure.
