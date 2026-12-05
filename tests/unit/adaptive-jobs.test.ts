@@ -205,6 +205,80 @@ describe("adaptive work allocation", () => {
     expect(world.buildings.filter((building) => building.status === "under_construction")).toHaveLength(1);
   });
 
+  it("lets an otherwise idle generalist help plant an already prepared shared field", () => {
+    const world = makeWorld();
+    world.stockpile.inventory.food = 1;
+    world.farmSeedBank = 1;
+    world.farmPlots = [{
+      id: "prepared-field",
+      x: 3,
+      y: 2,
+      stage: "prepared",
+      growthProgress: 0,
+      lastTendedTick: 0,
+      soilMoisture: 0.5,
+      dryStressTicks: 0,
+      soilFertility: 1
+    }];
+    const worker = makeWorker("worker-a", "generalist", "home-a");
+    world.agents.push(worker);
+
+    stepWorld(world, 2);
+
+    expect(world.farmPlots[0]?.stage).toBe("growing");
+    expect(world.farmSeedBank).toBe(0);
+    expect(worker.currentGoal).toBe("plant_crop");
+    expect(worker.skills?.farming).toBeGreaterThan(0);
+  });
+
+  it("does not let flexible non-farmers create new fields", () => {
+    const world = makeWorld();
+    world.stockpile.inventory.food = 1;
+    world.farmSeedBank = 1;
+    const worker = makeWorker("worker-a", "generalist", "home-a");
+    world.agents.push(worker);
+
+    stepWorld(world);
+
+    expect(world.farmPlots).toHaveLength(0);
+    expect(worker.currentGoal).toBe("explore");
+  });
+
+  it("allows a larger but bounded share of the settlement to scout", () => {
+    const world = makeWorld();
+    world.stockpile.x = 3;
+    world.stockpile.y = 2;
+    world.stockpile.inventory.food = 10;
+    const workers = Array.from({ length: 10 }, (_, index) =>
+      makeWorker("worker-" + index, "generalist", "home-" + index)
+    );
+    world.agents.push(...workers);
+
+    stepWorld(world);
+
+    expect(workers.filter((worker) => worker.explorationPhase === "outbound")).toHaveLength(2);
+    expect(workers.filter((worker) => worker.currentGoal === "wait")).toHaveLength(8);
+  });
+
+  it("does not let returning scouts occupy an outbound scouting slot", () => {
+    const world = makeWorld();
+    world.stockpile.x = 3;
+    world.stockpile.y = 2;
+    world.stockpile.inventory.food = 2;
+    const returning = makeWorker("worker-a", "generalist", "home-a");
+    returning.x = 8;
+    returning.y = 8;
+    returning.explorationPhase = "returning";
+    const nextScout = makeWorker("worker-b", "generalist", "home-b");
+    world.agents.push(returning, nextScout);
+
+    stepWorld(world);
+
+    expect(returning.explorationPhase).toBe("returning");
+    expect(nextScout.explorationPhase).toBe("outbound");
+    expect(nextScout.currentGoal).toBe("explore");
+  });
+
   it("does not create material-gathering jobs after every inhabitant is already housed", () => {
     const world = makeWorld();
     world.stockpile.x = 3;

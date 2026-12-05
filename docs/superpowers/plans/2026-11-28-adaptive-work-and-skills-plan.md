@@ -48,6 +48,8 @@ Completed on `main` without adding new jobs or gameplay systems:
 - [x] Matched builder staffing and material demand to actual recipes, active projects and remaining housing need.
 - [x] Allowed an available builder to resume a shelter whose original builder is no longer alive/assigned.
 - [x] Let farmers use other existing work while current crops mature.
+- [x] Let non-farmers help with existing field tasks when idle, while keeping new-field preparation assigned to farmers.
+- [x] Increase the bounded scout party to roughly one outbound scout per five living inhabitants (maximum eight); returning scouts no longer block new outbound trips.
 - [x] Added regression coverage for idle fallback, scout rotation/frontier claims, resource shortages, builder capacity/recovery and urgent survival search.
 - [x] Verified tests, type-check, production build and GitHub Pages publishing on the latest maintenance commit.
 

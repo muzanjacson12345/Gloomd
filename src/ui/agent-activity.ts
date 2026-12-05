@@ -28,7 +28,7 @@ const GOAL_LABELS: Record<AgentGoal, string> = {
   harvest_crop: "Harvesting crops",
   clear_failed_field: "Clearing a failed field",
   wait_for_crops: "Waiting for crops to grow",
-  wait: "Waiting — nearby land is already explored"
+  wait: "Waiting for an available task"
 };
 
 export function formatAgentGoal(goal: AgentGoal): string {

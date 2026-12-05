@@ -403,10 +403,12 @@ function runSettlementScout(
 ): boolean {
   const alreadyOnTrip = agent.explorationPhase === "outbound" || agent.explorationPhase === "returning";
   const livingPopulation = world.agents.filter((candidate) => candidate.alive).length;
-  const scoutLimit = Math.min(4, Math.max(1, Math.ceil(livingPopulation / 10)));
+  // Keep exploration visible without sending the whole settlement wandering.
+  // Returning scouts are heading home, so they do not occupy an outbound slot.
+  const scoutLimit = Math.min(8, Math.max(1, Math.ceil(livingPopulation / 5)));
   const activeScouts = world.agents.filter((candidate) =>
     candidate.alive && candidate.id !== agent.id &&
-    (candidate.explorationPhase === "outbound" || candidate.explorationPhase === "returning")
+    candidate.explorationPhase === "outbound"
   ).length;
 
   if (!urgent && !alreadyOnTrip && activeScouts >= scoutLimit) {
@@ -499,8 +501,12 @@ function runFlexibleWork(world: WorldState, agent: Agent, emitted: WorldEvent[])
   const material = materialNeededBySettlement(world);
   if (material && gatherHaulerMaterial(world, agent, material, emitted)) return;
 
-  // When a specialist has no real task, it can temporarily help map reachable
-  // unknown ground too. The settlement-wide scout cap prevents pointless wandering.
+  // Any worker may help with an existing field that needs attention. Only
+  // assigned farmers may create new plots, preventing uncontrolled expansion.
+  if (workOnFarm(world, agent, emitted, false)) return;
+
+  // If no existing production or settlement task is actionable, take a bounded
+  // frontier trip instead of remaining parked under an inactive job label.
   runSettlementScout(world, agent, emitted);
 }
 
@@ -810,7 +816,12 @@ function nearestFarmableTile(world: WorldState, agent: Agent): Target | null {
   return null;
 }
 
-function workOnFarm(world: WorldState, agent: Agent, emitted: WorldEvent[]): boolean {
+function workOnFarm(
+  world: WorldState,
+  agent: Agent,
+  emitted: WorldEvent[],
+  allowFieldPreparation = true
+): boolean {
   const withered = nearestFarmPlot(world, agent, "withered");
   if (withered) {
     agent.currentGoal = "clear_failed_field";
@@ -874,7 +885,7 @@ function workOnFarm(world: WorldState, agent: Agent, emitted: WorldEvent[]): boo
     return true;
   }
 
-  if (getFarmSeedBank(world) > 0 && getFarmPlots(world).length < MAX_FARM_PLOTS) {
+  if (allowFieldPreparation && getFarmSeedBank(world) > 0 && getFarmPlots(world).length < MAX_FARM_PLOTS) {
     const site = nearestFarmableTile(world, agent);
     if (site) {
       agent.currentGoal = "prepare_field";
