@@ -186,7 +186,7 @@ describe("real crop farming", () => {
       claim.kind === "farm_plot" && claim.targetId === plot.id
     )).toHaveLength(1);
     expect(first.currentGoal).toBe("harvest_crop");
-    expect(second.currentGoal).toBe("wait_for_crops");
+    expect(second.currentGoal).toBe("explore");
     expect(second.x === plot.x && second.y === plot.y).toBe(false);
   });
 

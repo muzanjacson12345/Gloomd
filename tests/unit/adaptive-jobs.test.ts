@@ -57,8 +57,8 @@ describe("adaptive work allocation", () => {
       kind: "wild_food",
       x: 2,
       y: 2,
-      quantity: 4,
-      maxQuantity: 4,
+      quantity: 1,
+      maxQuantity: 1,
       regrowEveryTicks: 240
     });
 
@@ -203,6 +203,30 @@ describe("adaptive work allocation", () => {
 
     expect(world.agents.filter((agent) => agent.role === "builder")).toHaveLength(1);
     expect(world.buildings.filter((building) => building.status === "under_construction")).toHaveLength(1);
+  });
+
+  it("does not create material-gathering jobs after every inhabitant is already housed", () => {
+    const world = makeWorld();
+    world.stockpile.x = 3;
+    world.stockpile.y = 2;
+    world.stockpile.inventory.food = 2;
+    const first = makeWorker("worker-a", "generalist", "home-a");
+    const second = makeWorker("worker-b", "generalist", "home-b");
+    world.resources.push({
+      id: "unneeded-wood",
+      kind: "wood",
+      x: 3,
+      y: 2,
+      quantity: 5,
+      maxQuantity: 5,
+      regrowEveryTicks: null
+    });
+    world.agents.push(first, second);
+
+    stepWorld(world);
+
+    expect(world.resources[0]?.quantity).toBe(5);
+    expect(world.events.some((event) => event.kind === "gather_wood")).toBe(false);
   });
 
 });

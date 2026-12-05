@@ -488,33 +488,15 @@ function runSettlementScout(world: WorldState, agent: Agent, emitted: WorldEvent
 }
 
 function runFlexibleWork(world: WorldState, agent: Agent, emitted: WorldEvent[]): void {
-  let unmetNearbyWork = false;
   const foodNeeded = committedFoodUnits(world) < sharedFoodReserveTarget(world);
-  if (foodNeeded) {
-    if (gatherMealUnit(world, agent, emitted)) return;
-    unmetNearbyWork = true;
-  }
+  if (foodNeeded && gatherMealUnit(world, agent, emitted)) return;
 
   const material = materialNeededBySettlement(world);
-  if (material) {
-    if (gatherHaulerMaterial(world, agent, material, emitted)) return;
-    unmetNearbyWork = true;
-  }
+  if (material && gatherHaulerMaterial(world, agent, material, emitted)) return;
 
-  // Continue an existing bounded trip; begin another only for a generalist
-  // or when a real food/material shortage has no reachable target.
-  if (agent.explorationPhase === "outbound" ||
-      agent.explorationPhase === "returning" ||
-      unmetNearbyWork ||
-      agent.role === "generalist") {
-    runSettlementScout(world, agent, emitted);
-    return;
-  }
-
-  agent.currentGoal = agent.role === "farmer" ? "wait_for_crops"
-    : agent.role === "hauler" || agent.role === "builder" ? "wait_for_materials" : "wait";
-  agent.destination = null;
-  agent.plannedPath = [];
+  // When a specialist has no real task, it can temporarily help map reachable
+  // unknown ground too. The settlement-wide scout cap prevents pointless wandering.
+  runSettlementScout(world, agent, emitted);
 }
 
 function committedMaterialCount(world: WorldState, kind: "wood" | "stone"): number {
@@ -526,6 +508,12 @@ function committedMaterialCount(world: WorldState, kind: "wood" | "stone"): numb
 
 /** Maintain the 5 wood : 2 stone shelter recipe across stored and carried materials. */
 function materialNeededBySettlement(world: WorldState): "wood" | "stone" | null {
+  // Only collect another shelter recipe when at least one living inhabitant
+  // still lacks a home that is not already represented by an active project.
+  const unhoused = world.agents.filter((agent) => agent.alive && agent.homeId === null).length;
+  const activeProjects = world.buildings.filter((building) => building.status === "under_construction").length;
+  if (unhoused <= activeProjects) return null;
+
   const wood = committedMaterialCount(world, "wood");
   const stone = committedMaterialCount(world, "stone");
   const capacity = world.stockpile.capacityPerResource;

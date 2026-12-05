@@ -545,12 +545,13 @@ describe("autonomous agents and consequential actions", () => {
     expect(world.resources[0]?.quantity).toBe(4);
   });
 
-  it("clearly reports when builders are waiting for the shared material recipe", () => {
+  it("lets a builder scout when no material is available for a shelter", () => {
     const world = makeWorld();
     const builder = makeBuilder();
     world.agents.push(builder);
     stepWorld(world);
-    expect(builder.currentGoal).toBe("wait_for_materials");
+    expect(builder.currentGoal).toBe("explore");
+    expect(builder.buildingId).toBeNull();
     expect(world.buildings).toHaveLength(0);
   });
 
