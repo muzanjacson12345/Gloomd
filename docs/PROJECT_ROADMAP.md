@@ -219,9 +219,10 @@ Still not implemented:
 3. [x] Periodic workforce reviews reassign available villagers according to food reserves and shelter needs; tenure prevents constant job switching.
 4. [x] Initial experience growth and work-skill scoring for foraging, fishing, hauling and building.
 5. [x] Add the first autonomous farming loop with finite seeds, prepared grassland plots, moisture-weighted crop growth, periodic tending, real harvest inventory and recycled seed.
-6. [ ] Expand farms with irrigation, dynamic soil fertility and more than one crop variety.
+6. [ ] Expand farms with irrigation and more than one crop variety.
    - [x] Fields now track their own water balance; seasons change moisture, nearby freshwater recharges it, and a crop can wither after twelve consecutive dry hours with its seed lost.
-   - [ ] Add player-built irrigation, soil nutrient depletion/recovery, crop rotation, multiple varieties and pests.
+   - [x] Repeated harvests deplete soil fertility and reduce food yield; fallow fields recover nutrients at season-dependent rates and cannot be replanted while exhausted.
+   - [ ] Add player-built irrigation, crop rotation, multiple varieties and pests.
    - [x] Crop maturation now spans several simulated days and responds to the four-season calendar and local soil moisture.
 7. [ ] Hunting and wildlife-based food production.
 8. [ ] Food storage, cooking, spoilage and preservation.

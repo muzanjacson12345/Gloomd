@@ -75,6 +75,8 @@ export interface FarmPlot {
   soilMoisture?: number;
   /** Consecutive dry world ticks; prolonged drought destroys the planted seed. */
   dryStressTicks?: number;
+  /** Soil nutrients, 0 (exhausted) to 1 (fully fertile); recovers while fallow. */
+  soilFertility?: number;
 }
 
 export interface Building {

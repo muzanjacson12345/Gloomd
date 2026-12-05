@@ -1,4 +1,8 @@
-import { CROP_FOOD_YIELD, CROP_GROWTH_TICKS } from "../core/farming";
+import {
+  CROP_GROWTH_TICKS,
+  FARM_SOIL_FERTILITY_PLANTING_THRESHOLD,
+  getFarmHarvestYield
+} from "../core/farming";
 import { getSeasonForTick, getSeasonGrowthMultiplier } from "../core/calendar";
 import { getTileKnowledgeState } from "../core/exploration";
 import { isResourceHarvestable } from "../core/resources";
@@ -101,11 +105,18 @@ function describeFarmPlot(plot: FarmPlot, world: WorldState, target: HTMLElement
   const seasonRate = getSeasonGrowthMultiplier(season);
   target.append(createRow("GROWTH", progress + "%"));
   target.append(createRow("SEASON", season.toUpperCase() + " · " + seasonRate.toFixed(2) + "×"));
+  const soilFertility = Math.max(0, Math.min(1, plot.soilFertility ?? 1));
   target.append(createRow("SOIL MOISTURE", Math.round(soilMoisture * 100) + "%"));
+  target.append(createRow("SOIL FERTILITY", Math.round(soilFertility * 100) + "%"));
+  target.append(createRow("FIELD CONDITION",
+    soilFertility < FARM_SOIL_FERTILITY_PLANTING_THRESHOLD
+      ? "FALLOW · REBUILDING NUTRIENTS"
+      : soilFertility < 0.45 ? "LOW · NEEDS REST" : "FERTILE"));
   if (plot.stage === "growing" || plot.stage === "withered") {
     target.append(createRow("DROUGHT STRESS", Math.ceil((plot.dryStressTicks ?? 0) / 60) + " / 12 WORLD HOURS"));
   }
-  target.append(createRow("HARVEST", plot.stage === "ready" ? CROP_FOOD_YIELD + " food units ready"
+  target.append(createRow("HARVEST", plot.stage === "ready"
+    ? getFarmHarvestYield(plot) + " food units ready"
     : plot.stage === "withered" ? "FAILED · SEED LOST" : "Not ready"));
   target.append(createRow("SEED BANK", String(world.farmSeedBank ?? 0)));
   appendReservation(target, world, "farm_plot", plot.id);

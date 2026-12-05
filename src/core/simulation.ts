@@ -1,6 +1,6 @@
 import { createRandom } from "./random";
 import { getSeasonForTick, TICKS_PER_SEASON } from "./calendar";
-import { advanceFarmPlots, canPrepareFarmPlot, clearWitheredFarmPlot, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
+import { advanceFarmPlots, canPrepareFarmPlot, clearWitheredFarmPlot, FARM_SOIL_FERTILITY_PLANTING_THRESHOLD, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
 import { isResourceHarvestable, takeResource } from "./resources";
 import { depositToStockpile, withdrawMaterialBundle } from "./stockpile";
 import {
@@ -707,7 +707,8 @@ function nearestFarmPlot(world: WorldState, agent: Agent, stage: FarmPlot["stage
   for (const farmPlot of getFarmPlots(world)) {
     if (farmPlot.stage !== stage || isWorksiteReserved(world, "farm_plot", farmPlot.id, agent.id)) continue;
     if (stage === "prepared" &&
-        (farmPlot.soilMoisture ?? world.tiles[farmPlot.y]?.[farmPlot.x]?.moisture ?? 0.4) < 0.25) continue;
+        ((farmPlot.soilMoisture ?? world.tiles[farmPlot.y]?.[farmPlot.x]?.moisture ?? 0.4) < 0.25 ||
+         (farmPlot.soilFertility ?? 1) < FARM_SOIL_FERTILITY_PLANTING_THRESHOLD)) continue;
     if (tendingOnly && world.tick - farmPlot.lastTendedTick < FARM_TEND_INTERVAL_TICKS) continue;
     const point = { x: farmPlot.x, y: farmPlot.y };
     // Fields are shared settlement assets, not privately owned by their first farmer.

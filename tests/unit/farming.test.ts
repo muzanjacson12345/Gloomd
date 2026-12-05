@@ -6,6 +6,8 @@ import {
   canPrepareFarmPlot,
   clearWitheredFarmPlot,
   FARM_CROP_DROUGHT_TICKS,
+  FARM_SOIL_FERTILITY_PLANTING_THRESHOLD,
+  FARM_SOIL_FERTILITY_LOSS_PER_HARVEST,
   CROP_GROWTH_TICKS,
   getFarmPlots,
   harvestFarmPlot,
@@ -131,6 +133,7 @@ describe("real crop farming", () => {
     for (let tick = 0; tick < CROP_GROWTH_TICKS; tick += 1) advanceFarmPlots(world);
     expect(harvestFarmPlot(world, plot.id)).toBe(4);
     expect(plot.stage).toBe("prepared");
+    expect(plot.soilFertility).toBeCloseTo(1 - FARM_SOIL_FERTILITY_LOSS_PER_HARVEST, 6);
     expect(world.farmSeedBank).toBe(2);
     expect(harvestFarmPlot(world, plot.id)).toBe(0);
     expect(plantFarmPlot(world, plot.id)).toBe(true);
@@ -293,6 +296,50 @@ describe("real crop farming", () => {
     expect(plot.soilMoisture).toBeGreaterThan(0.1);
     expect(plot.dryStressTicks).toBe(98);
     expect(plot.stage).toBe("growing");
+  });
+
+
+  it("reduces yield after repeated harvests and forces exhausted fields to rest", () => {
+    const world = makeFarmWorld();
+    const plot = prepareFarmPlot(world, { x: 7, y: 7 });
+    if (!plot) throw new Error("Could not prepare fertility test field");
+
+    const yields: number[] = [];
+    for (let harvest = 0; harvest < 4; harvest += 1) {
+      expect(plantFarmPlot(world, plot.id)).toBe(true);
+      plot.stage = "ready";
+      plot.growthProgress = CROP_GROWTH_TICKS;
+      yields.push(harvestFarmPlot(world, plot.id));
+    }
+
+    expect(yields).toEqual([4, 3, 2, 1]);
+    expect(plot.soilFertility).toBeCloseTo(0.12, 6);
+    expect(plot.soilFertility).toBeLessThan(FARM_SOIL_FERTILITY_PLANTING_THRESHOLD);
+    expect(plantFarmPlot(world, plot.id)).toBe(false);
+
+    for (let tick = 0; tick < 2_400; tick += 1) advanceFarmPlots(world);
+    expect(plot.soilFertility).toBeGreaterThanOrEqual(FARM_SOIL_FERTILITY_PLANTING_THRESHOLD);
+    expect(plantFarmPlot(world, plot.id)).toBe(true);
+  });
+
+  it("restores fallow soil fertility more slowly in winter than in spring", () => {
+    const springWorld = makeFarmWorld();
+    const winterWorld = makeFarmWorld();
+    const springPlot = prepareFarmPlot(springWorld, { x: 8, y: 8 });
+    const winterPlot = prepareFarmPlot(winterWorld, { x: 8, y: 8 });
+    if (!springPlot || !winterPlot) throw new Error("Could not prepare seasonal fallow test fields");
+    springPlot.soilFertility = 0.4;
+    winterPlot.soilFertility = 0.4;
+    winterWorld.tick = TICKS_PER_SEASON * 3;
+
+    for (let tick = 0; tick < 1_000; tick += 1) {
+      advanceFarmPlots(springWorld);
+      advanceFarmPlots(winterWorld);
+    }
+
+    expect(springPlot.soilFertility).toBeGreaterThan(winterPlot.soilFertility ?? 0);
+    expect(springPlot.soilFertility).toBeGreaterThan(0.4);
+    expect(winterPlot.soilFertility).toBeGreaterThan(0.4);
   });
 
 });
