@@ -1163,7 +1163,12 @@ function stepAgent(
 
   if (agent.needs.hunger >= NEED_THRESHOLD) {
     releaseAgentWorksites(world, agent.id);
-    if (collectSharedRation(world, agent, emitted)) return;
+    if (collectSharedRation(world, agent, emitted)) {
+      // Walking to communal food does not itself protect an inhabitant from starvation.
+      // Damage is applied during the journey, then naturally stops once a ration is carried.
+      applySurvivalDamage(world, agent, emitted);
+      return;
+    }
     if (!gatherMealUnit(world, agent, emitted)) {
       agent.currentGoal = "wait";
       agent.destination = null;

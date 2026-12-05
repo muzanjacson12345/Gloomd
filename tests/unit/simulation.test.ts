@@ -932,4 +932,23 @@ describe("autonomous agents and consequential actions", () => {
     expect(world.stockpile.inventory.food).toBe(0);
     expect(world.events.filter((event) => event.kind === "collect_ration")).toHaveLength(1);
   });
+  it("applies starvation damage while an inhabitant is travelling to communal food", () => {
+    const world = makeWorld();
+    world.stockpile.inventory.food = 1;
+    const agent = makeAgent({
+      x: 1,
+      y: 1,
+      needs: { hunger: 100, thirst: 0, energy: 100, health: 100 },
+      starvationTicks: 31
+    });
+    world.agents.push(agent);
+
+    stepWorld(world);
+
+    expect(agent.x !== 1 || agent.y !== 1).toBe(true);
+    expect(agent.inventory.food).toBe(0);
+    expect(agent.needs.health).toBe(99);
+    expect(agent.alive).toBe(true);
+  });
+
 });
