@@ -5,7 +5,7 @@
 
 ## Goals
 
-- Keep an inhabitant's current occupation and task visible in the People roster/profile, with small muted work-tool silhouettes on individual sprites at close zoom; do not add floating badges or role-coloured clothing.
+- Keep each inhabitant's current occupation and task visible in the People roster/profile, with small muted work-tool silhouettes on individual sprites at close zoom and a compact live count summary by job; do not add floating badges or role-coloured clothing.
 - Reduce terrain-layer cost on ordinary desktop hardware.
 - Stop repeated idle redraw work while the simulation is paused.
 - Place map controls and information panels in non-overlapping desktop regions.
@@ -14,7 +14,7 @@
 
 ## Occupation language
 
-`src/core/role-visuals.ts` supplies occupation labels and matching tool descriptions for the People roster, selected-person profile and map key. Close-zoom sprites show a small held tool (basket, fishing rod, hoe, hand cart or hammer). There are no floating job badges or role-coloured clothes; wide zoom remains visually quiet.
+`src/core/role-visuals.ts` supplies occupation labels and matching tool descriptions for the People roster, selected-person profile and map key. The People panel also summarises how many living inhabitants hold each job. Close-zoom sprites show a small held tool (basket, fishing rod, hoe, hand cart or hammer). There are no floating job badges or role-coloured clothes; wide zoom remains visually quiet.
 
 ## Rendering strategy
 
@@ -35,7 +35,7 @@ Farm plots are communal settlement assets. Any living agent with the farmer role
 - The settlement also stores a shared explored-tile set so inhabitants do not repeatedly scout ground already discovered by another resident.
 - A population-scaled scout party chooses reachable walkable frontiers outside shared known territory and follows a path to those frontiers. It must not stop at a fixed radius around the stockpile; each expedition returns after discovering a substantial batch of new tiles, publishes them, then resumes from the settlement to expand farther.
 - Each active scout claims its current frontier so other scouts choose a different one. A claimed frontier must not cause another inhabitant to mark exploration complete.
-- On return, scouts publish personal discoveries. They return after a 640-new-tile discovery budget rather than a home-distance cutoff, then take another trip toward the next reachable frontier. Workers whose primary task has no actionable target may join the scout party; those outside its limit wait only while the party is occupied or all reachable ground is known.
+- On return, scouts publish personal discoveries. They return after a 640-tile budget of genuinely new-to-settlement discoveries rather than a home-distance cutoff; map tiles the settlement already knows do not consume that budget. Scouts then take another trip toward the next reachable frontier. Workers whose primary task has no actionable target may join the scout party; those outside its limit wait only while the party is occupied or all reachable ground is known.
 - Mapped resource and freshwater locations can be reached over known walkable routes. When critically hungry/thirsty inhabitants have no known nearby supply, an emergency bounded scouting trip can bypass the normal scout cap.
 - Personal and shared explored-tile state, current frontier and completion state are preserved by save/load. Old version-one saves receive empty memory fields and continue normally.
 
