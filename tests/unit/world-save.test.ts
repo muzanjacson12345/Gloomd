@@ -318,4 +318,40 @@ describe("versioned world saves", () => {
     });
   });
 
+  it("rejects fractional carried inventory instead of treating a fraction as a meal", () => {
+    const { world, start } = makeSavedWorld();
+    world.agents = createStarterAgents(world, 1);
+    const serialized = JSON.parse(serializeWorldSave(createWorldSave(world, start, 1000))) as {
+      world: WorldState;
+    };
+    const agent = serialized.world.agents[0];
+    if (!agent) throw new Error("Test inhabitant was not created");
+    agent.inventory.food = 0.5;
+    expect(() => parseWorldSave(JSON.stringify({
+      format: "gloomd-world-save",
+      schemaVersion: 7,
+      savedAt: 1000,
+      startingPoint: start,
+      world: serialized.world
+    }))).toThrow(/invalid world data/i);
+  });
+
+  it("rejects fractional communal inventory and resource quantities", () => {
+    const { world, start } = makeSavedWorld();
+    const stockpileSave = JSON.parse(serializeWorldSave(createWorldSave(world, start, 1000))) as {
+      format: string; schemaVersion: number; savedAt: number; startingPoint: typeof start; world: WorldState;
+    };
+    stockpileSave.world.stockpile.inventory.food = 0.5;
+    expect(() => parseWorldSave(JSON.stringify(stockpileSave))).toThrow(/invalid world data/i);
+
+    const { world: resourceWorld, start: resourceStart } = makeSavedWorld();
+    const resourceSave = JSON.parse(serializeWorldSave(createWorldSave(resourceWorld, resourceStart, 1000))) as {
+      format: string; schemaVersion: number; savedAt: number; startingPoint: typeof start; world: WorldState;
+    };
+    const resource = resourceSave.world.resources[0];
+    if (!resource) throw new Error("Test resource was not created");
+    resource.quantity = 0.5;
+    expect(() => parseWorldSave(JSON.stringify(resourceSave))).toThrow(/invalid world data/i);
+  });
+
 });

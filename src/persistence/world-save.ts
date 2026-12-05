@@ -31,10 +31,10 @@ function isPoint(value: unknown): value is GridPoint {
 
 function isStockpileInventory(value: unknown): value is Record<string, unknown> {
   return isRecord(value) &&
-    isFiniteNumber(value.wood) && value.wood >= 0 &&
-    isFiniteNumber(value.stone) && value.stone >= 0 &&
-    isFiniteNumber(value.food) && value.food >= 0 &&
-    isFiniteNumber(value.fish) && value.fish >= 0;
+    isInteger(value.wood) && value.wood >= 0 &&
+    isInteger(value.stone) && value.stone >= 0 &&
+    isInteger(value.food) && value.food >= 0 &&
+    isInteger(value.fish) && value.fish >= 0;
 }
 
 function isFoodFreshness(value: unknown, inventory: Record<string, unknown>): boolean {
@@ -80,8 +80,8 @@ function isResource(value: unknown, width: number, height: number): value is Res
     ["wild_food", "fish", "wood", "stone"].includes(String(value.kind)) &&
     isInteger(value.x) && value.x >= 0 && value.x < width &&
     isInteger(value.y) && value.y >= 0 && value.y < height &&
-    isFiniteNumber(value.quantity) && value.quantity >= 0 &&
-    isFiniteNumber(value.maxQuantity) && value.maxQuantity >= value.quantity &&
+    isInteger(value.quantity) && value.quantity >= 0 &&
+    isInteger(value.maxQuantity) && value.maxQuantity >= value.quantity &&
     (value.regrowEveryTicks === null ||
       (isFiniteNumber(value.regrowEveryTicks) && value.regrowEveryTicks > 0)) &&
     (value.nextRegrowTick === undefined || value.nextRegrowTick === null ||
@@ -114,7 +114,7 @@ function isAgent(value: unknown, width: number, height: number): value is Agent 
     isInteger(value.x) && value.x >= 0 && value.x < width &&
     isInteger(value.y) && value.y >= 0 && value.y < height &&
     needNames.every((name) => isFiniteNumber(needs[name]) && needs[name] >= 0 && needs[name] <= 100) &&
-    inventoryNames.every((name) => isFiniteNumber(inventory[name]) && inventory[name] >= 0) &&
+    inventoryNames.every((name) => isInteger(inventory[name]) && inventory[name] >= 0) &&
     isFoodFreshness(value.foodFreshness, inventory) &&
     traitNames.every((name) => isFiniteNumber(traits[name]) && traits[name] >= 0 && traits[name] <= 1) &&
     isRecord(skills) && skillNames.every((name) => isFiniteNumber(skills[name]) && skills[name] >= 0 && skills[name] <= 100) &&
