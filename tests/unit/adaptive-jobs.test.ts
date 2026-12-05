@@ -401,4 +401,45 @@ describe("adaptive work allocation", () => {
     expect(world.events.some((event) => event.kind === "gather_stone")).toBe(true);
   });
 
+
+  it("gathers available stone when wood is preferred but no reachable wood exists", () => {
+    const world = makeWorld();
+    world.stockpile.x = 3;
+    world.stockpile.y = 2;
+    world.stockpile.inventory.food = 20;
+    const worker = makeWorker("worker-a", "generalist", "home-a");
+    world.agents.push(worker);
+    world.resources.push({
+      id: "only-stone",
+      kind: "stone",
+      x: 4,
+      y: 2,
+      quantity: 2,
+      maxQuantity: 2,
+      regrowEveryTicks: null
+    });
+    world.tick = 29;
+
+    stepWorld(world, 8);
+
+    expect(worker.role).toBe("hauler");
+    expect(world.resources[0]?.quantity).toBe(0);
+    expect(world.stockpile.inventory.stone + worker.inventory.stone).toBe(2);
+    expect(world.events.some((event) => event.kind === "gather_stone")).toBe(true);
+  });
+
+  it("does not assign new haulers when neither material has a reachable source", () => {
+    const world = makeWorld();
+    world.stockpile.inventory.food = 20;
+    const worker = makeWorker("worker-a", "generalist", "home-a");
+    world.agents.push(worker);
+    world.tick = 29;
+
+    stepWorld(world);
+
+    expect(worker.role).toBe("generalist");
+    expect(worker.currentGoal).toBe("explore");
+    expect(world.events.some((event) => event.kind === "job_changed")).toBe(false);
+  });
+
 });

@@ -583,14 +583,35 @@ function materialNeededBySettlement(world: WorldState): "wood" | "stone" | null 
     : "stone";
 }
 
+function findNeededMaterialTarget(
+  world: WorldState,
+  agent: Agent,
+  preferredKind: "wood" | "stone"
+): { kind: "wood" | "stone"; target: Target & { resource: ResourceNode } } | null {
+  const reserve = shelterMaterialReserveTarget(world);
+  const kinds: readonly ("wood" | "stone")[] = [
+    preferredKind,
+    preferredKind === "wood" ? "stone" : "wood"
+  ];
+
+  for (const kind of kinds) {
+    const committed = committedMaterialCount(world, kind);
+    if (committed >= reserve[kind] ||
+        committed >= world.stockpile.capacityPerResource) continue;
+    const target = nearestResource(world, agent, kind, true);
+    if (target?.resource) return { kind, target: { ...target, resource: target.resource } };
+  }
+  return null;
+}
+
 function gatherHaulerMaterial(
   world: WorldState,
   agent: Agent,
-  kind: "wood" | "stone",
+  preferredKind: "wood" | "stone",
   emitted: WorldEvent[]
 ): boolean {
-  const target = nearestResource(world, agent, kind, true);
-  if (!target?.resource) {
+  const assignment = findNeededMaterialTarget(world, agent, preferredKind);
+  if (!assignment) {
     agent.currentGoal = "wait_for_materials";
     agent.destination = null;
     agent.plannedPath = [];
@@ -598,6 +619,7 @@ function gatherHaulerMaterial(
     return false;
   }
 
+  const { kind, target } = assignment;
   agent.currentGoal = kind === "wood" ? "gather_wood" : "gather_stone";
   if (!reserveWorksite(world, agent.id, "resource", target.resource.id, target.point.x, target.point.y)) return true;
   if (!moveToward(world, agent, target)) return true;
@@ -1123,7 +1145,8 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
 
   const unhoused = living.filter((agent) => agent.homeId === null).length;
   const activeProjects = world.buildings.filter((building) => building.status === "under_construction").length;
-  const materialShortage = materialNeededBySettlement(world) !== null;
+  const preferredMaterial = materialNeededBySettlement(world);
+  const materialShortage = preferredMaterial !== null;
   const haulerWorkers = materialShortage
     ? Math.min(4, Math.max(1, Math.ceil(living.length / 12)))
     : 0;
@@ -1160,7 +1183,13 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
   fillRole("forager", Math.max(0, foodWorkers - fisherWorkers), "the communal meal reserve is below its target");
   // Finish or adopt an already funded shelter before staffing background hauling.
   fillRole("builder", builderWorkers, "stored materials and unhoused residents make shelter building possible");
-  fillRole("hauler", haulerWorkers, "the communal wood and stone reserve needs replenishing");
+  fillRole(
+    "hauler",
+    haulerWorkers,
+    "the communal wood and stone reserve needs replenishing",
+    (agent) => preferredMaterial !== null &&
+      findNeededMaterialTarget(world, agent, preferredMaterial) !== null
+  );
 
   for (const agent of remaining) {
     assignRole(world, agent, "generalist", "the current food and construction needs are covered", emitted);
