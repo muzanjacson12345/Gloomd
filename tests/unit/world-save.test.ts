@@ -31,7 +31,7 @@ describe("versioned world saves", () => {
     const save = createWorldSave(world, start, 1000);
     const restored = parseWorldSave(serializeWorldSave(save));
 
-    expect(restored.schemaVersion).toBe(6);
+    expect(restored.schemaVersion).toBe(7);
     expect(restored.savedAt).toBe(1000);
     expect(restored.startingPoint).toEqual(start);
     expect(restored.world).toEqual(world);
@@ -124,7 +124,8 @@ describe("versioned world saves", () => {
       lastTendedTick: 456,
       soilMoisture: world.tiles[start.y]?.[start.x]?.moisture ?? 0.4,
       dryStressTicks: 0,
-      soilFertility: 0.63
+      soilFertility: 0.63,
+      cropType: "legume"
     }];
     world.farmSeedBank = 5;
 
@@ -246,7 +247,7 @@ describe("versioned world saves", () => {
 
     const restored = parseWorldSave(JSON.stringify(versionTwo));
     const migratedStand = restored.world.resources.find((resource) => resource.id === "old-forest-stand");
-    expect(restored.schemaVersion).toBe(6);
+    expect(restored.schemaVersion).toBe(7);
     expect(restored.world.stockpile.foodFreshness?.food).toHaveLength(2);
     expect(restored.world.stockpile.foodFreshness?.fish).toHaveLength(1);
     expect(migratedStand).toMatchObject({
@@ -277,12 +278,43 @@ describe("versioned world saves", () => {
     delete versionFive.world.farmPlots?.[0]?.soilFertility;
 
     const restored = parseWorldSave(JSON.stringify(versionFive));
-    expect(restored.schemaVersion).toBe(6);
+    expect(restored.schemaVersion).toBe(7);
     expect(restored.world.farmPlots?.[0]).toMatchObject({
       id: "legacy-farm",
       soilMoisture: 0.55,
       dryStressTicks: 12,
       soilFertility: 1
+    });
+  });
+
+
+  it("migrates v6 growing fields to grain when crop type did not exist", () => {
+    const { world, start } = makeSavedWorld();
+    world.farmPlots = [{
+      id: "v6-grain-field",
+      x: start.x,
+      y: start.y,
+      stage: "growing",
+      growthProgress: 500,
+      lastTendedTick: world.tick,
+      soilMoisture: 0.55,
+      dryStressTicks: 12,
+      soilFertility: 0.5
+    }];
+    const versionSix = JSON.parse(serializeWorldSave(createWorldSave(world, start, 1000))) as {
+      schemaVersion: number;
+      world: WorldState;
+    };
+    versionSix.schemaVersion = 6;
+    delete versionSix.world.farmPlots?.[0]?.cropType;
+
+    const restored = parseWorldSave(JSON.stringify(versionSix));
+    expect(restored.schemaVersion).toBe(7);
+    expect(restored.world.farmPlots?.[0]).toMatchObject({
+      id: "v6-grain-field",
+      stage: "growing",
+      soilFertility: 0.5,
+      cropType: "grain"
     });
   });
 

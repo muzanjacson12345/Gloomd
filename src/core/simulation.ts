@@ -1,6 +1,6 @@
 import { createRandom } from "./random";
 import { getSeasonForTick, TICKS_PER_SEASON } from "./calendar";
-import { advanceFarmPlots, canPrepareFarmPlot, clearWitheredFarmPlot, FARM_SOIL_FERTILITY_PLANTING_THRESHOLD, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
+import { advanceFarmPlots, canPrepareFarmPlot, clearWitheredFarmPlot, FARM_LEGUME_SELECTION_THRESHOLD, FARM_SOIL_FERTILITY_PLANTING_THRESHOLD, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
 import { isResourceHarvestable, takeResource } from "./resources";
 import { depositToStockpile, withdrawMaterialBundle } from "./stockpile";
 import {
@@ -783,7 +783,10 @@ function workOnFarm(world: WorldState, agent: Agent, emitted: WorldEvent[]): voi
     agent.currentGoal = "plant_crop";
     if (!reserveWorksite(world, agent.id, "farm_plot", prepared.farmPlot.id, prepared.point.x, prepared.point.y)) return;
     if (!moveToward(world, agent, prepared)) return;
-    if (plantFarmPlot(world, prepared.farmPlot.id)) {
+    const selectedCrop = (prepared.farmPlot.soilFertility ?? 1) < FARM_LEGUME_SELECTION_THRESHOLD
+      ? "legume"
+      : "grain";
+    if (plantFarmPlot(world, prepared.farmPlot.id, selectedCrop)) {
       increaseSkill(agent, "farming", 0.25);
       emit(world, emitted, agent, "crop_planted", `${agent.name} planted a crop in a prepared field.`);
     }

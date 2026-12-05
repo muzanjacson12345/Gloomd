@@ -1,5 +1,6 @@
 import {
   CROP_GROWTH_TICKS,
+  FARM_LEGUME_SELECTION_THRESHOLD,
   FARM_SOIL_FERTILITY_PLANTING_THRESHOLD,
   getFarmHarvestYield
 } from "../core/farming";
@@ -100,6 +101,7 @@ function describeFarmPlot(plot: FarmPlot, world: WorldState, target: HTMLElement
       : Math.round(Math.min(1, plot.growthProgress / CROP_GROWTH_TICKS) * 100);
   target.append(createRow("WORKSITE", "Farm plot"));
   target.append(createRow("CROP STAGE", plot.stage.toUpperCase()));
+  if (plot.cropType) target.append(createRow("CROP TYPE", plot.cropType.toUpperCase()));
   const season = getSeasonForTick(world.tick);
   const soilMoisture = plot.soilMoisture ?? world.tiles[plot.y]?.[plot.x]?.moisture ?? 0;
   const seasonRate = getSeasonGrowthMultiplier(season);
@@ -112,6 +114,10 @@ function describeFarmPlot(plot: FarmPlot, world: WorldState, target: HTMLElement
     soilFertility < FARM_SOIL_FERTILITY_PLANTING_THRESHOLD
       ? "FALLOW · REBUILDING NUTRIENTS"
       : soilFertility < 0.45 ? "LOW · NEEDS REST" : "FERTILE"));
+  if (plot.stage === "prepared") {
+    target.append(createRow("NEXT CROP", soilFertility < FARM_LEGUME_SELECTION_THRESHOLD
+      ? "LEGUMES · RESTORE NUTRIENTS" : "GRAIN · HIGHER FOOD YIELD"));
+  }
   if (plot.stage === "growing" || plot.stage === "withered") {
     target.append(createRow("DROUGHT STRESS", Math.ceil((plot.dryStressTicks ?? 0) / 60) + " / 12 WORLD HOURS"));
   }

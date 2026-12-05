@@ -3,7 +3,7 @@ import { FISH_SHELF_LIFE_TICKS, FOOD_SHELF_LIFE_TICKS } from "../core/food";
 import { CROP_GROWTH_TICKS } from "../core/farming";
 
 export const WORLD_SAVE_FORMAT = "gloomd-world-save" as const;
-export const WORLD_SAVE_VERSION = 6 as const;
+export const WORLD_SAVE_VERSION = 7 as const;
 
 export interface WorldSave {
   format: typeof WORLD_SAVE_FORMAT;
@@ -164,7 +164,8 @@ function isFarmPlot(value: unknown, width: number, height: number): value is Far
     (value.dryStressTicks === undefined ||
       (isInteger(value.dryStressTicks) && value.dryStressTicks >= 0)) &&
     (value.soilFertility === undefined ||
-      (isFiniteNumber(value.soilFertility) && value.soilFertility >= 0 && value.soilFertility <= 1));
+      (isFiniteNumber(value.soilFertility) && value.soilFertility >= 0 && value.soilFertility <= 1)) &&
+    (value.cropType === undefined || value.cropType === "grain" || value.cropType === "legume");
 }
 
 function isWorldState(value: unknown): value is WorldState {
@@ -295,6 +296,10 @@ function migrateWorldSave(parsed: unknown): unknown {
       if (!isFiniteNumber(plot.soilFertility) || plot.soilFertility < 0 || plot.soilFertility > 1) {
         plot.soilFertility = 1;
       }
+      if ((plot.stage === "growing" || plot.stage === "ready") &&
+          plot.cropType !== "grain" && plot.cropType !== "legume") {
+        plot.cropType = "grain";
+      }
     }
   }
 
@@ -388,7 +393,8 @@ export function parseWorldSave(serialized: string): WorldSave {
   }
   if (parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 &&
       parsed.schemaVersion !== 3 && parsed.schemaVersion !== 4 &&
-      parsed.schemaVersion !== 5 && parsed.schemaVersion !== WORLD_SAVE_VERSION) {
+      parsed.schemaVersion !== 5 && parsed.schemaVersion !== 6 &&
+      parsed.schemaVersion !== WORLD_SAVE_VERSION) {
     throw new Error(`Unsupported GLOOMD save version: ${String(parsed.schemaVersion)}.`);
   }
 

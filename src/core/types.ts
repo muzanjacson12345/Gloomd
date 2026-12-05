@@ -64,6 +64,8 @@ export interface WorkReservation {
   y: number;
 }
 
+export type FarmCropType = "grain" | "legume";
+
 export interface FarmPlot {
   id: string;
   x: number;
@@ -77,6 +79,8 @@ export interface FarmPlot {
   dryStressTicks?: number;
   /** Soil nutrients, 0 (exhausted) to 1 (fully fertile); recovers while fallow. */
   soilFertility?: number;
+  /** The crop growing or ready to harvest; absent on a prepared/fallow field. */
+  cropType?: FarmCropType;
 }
 
 export interface Building {

@@ -8,6 +8,7 @@ import {
   FARM_CROP_DROUGHT_TICKS,
   FARM_SOIL_FERTILITY_PLANTING_THRESHOLD,
   FARM_SOIL_FERTILITY_LOSS_PER_HARVEST,
+  FARM_LEGUME_FERTILITY_GAIN_PER_HARVEST,
   CROP_GROWTH_TICKS,
   getFarmPlots,
   harvestFarmPlot,
@@ -340,6 +341,37 @@ describe("real crop farming", () => {
     expect(springPlot.soilFertility).toBeGreaterThan(winterPlot.soilFertility ?? 0);
     expect(springPlot.soilFertility).toBeGreaterThan(0.4);
     expect(winterPlot.soilFertility).toBeGreaterThan(0.4);
+  });
+
+
+  it("lets legumes produce a smaller harvest while restoring depleted soil", () => {
+    const world = makeFarmWorld();
+    const plot = prepareFarmPlot(world, { x: 9, y: 9 });
+    if (!plot) throw new Error("Could not prepare legume test field");
+    plot.soilFertility = 0.5;
+
+    expect(plantFarmPlot(world, plot.id, "legume")).toBe(true);
+    expect(plot.cropType).toBe("legume");
+    plot.stage = "ready";
+    plot.growthProgress = CROP_GROWTH_TICKS;
+
+    expect(harvestFarmPlot(world, plot.id)).toBe(2);
+    expect(plot.soilFertility).toBeCloseTo(0.5 + FARM_LEGUME_FERTILITY_GAIN_PER_HARVEST, 6);
+    expect(plot.cropType).toBeUndefined();
+  });
+
+  it("automatically chooses legumes for a lower-fertility field", () => {
+    const world = makeFarmWorld();
+    const farmer = makeFarmer({ x: 10, y: 10 });
+    world.agents.push(farmer);
+    const plot = prepareFarmPlot(world, { x: farmer.x, y: farmer.y }, farmer.id);
+    if (!plot) throw new Error("Could not prepare adaptive crop test field");
+    plot.soilFertility = 0.4;
+
+    stepWorld(world);
+
+    expect(plot.stage).toBe("growing");
+    expect(plot.cropType).toBe("legume");
   });
 
 });
