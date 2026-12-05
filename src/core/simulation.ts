@@ -538,7 +538,7 @@ function shelterMaterialReserveTarget(world: WorldState): { wood: number; stone:
     Math.floor(capacity / SHELTER_MATERIALS.wood),
     Math.floor(capacity / SHELTER_MATERIALS.stone)
   ));
-  const desiredBundles = Math.min(maxCompleteBundles, Math.max(1, Math.ceil(livingPopulation / 10)));
+  const desiredBundles = Math.min(maxCompleteBundles, Math.max(1, Math.ceil(livingPopulation / 5)));
   return {
     wood: desiredBundles * SHELTER_MATERIALS.wood,
     stone: desiredBundles * SHELTER_MATERIALS.stone

@@ -110,4 +110,20 @@ describe("inhabitant exploration memory", () => {
     expect(second?.point).not.toEqual(first.point);
   });
 
+
+  it("does not count tiles already shared by the settlement as personal discoveries", () => {
+    const world = flatWorld(93);
+    const first = makeAgent(8, 8);
+    recordAgentExploration(world, first);
+    publishAgentExploration(world, first);
+
+    const second = makeAgent(9, 8);
+    recordAgentExploration(world, second);
+
+    const shared = new Set(world.exploredTiles ?? []);
+    expect(second.exploredTiles?.length).toBeGreaterThan(0);
+    expect((second.exploredTiles ?? []).every((index) => !shared.has(index))).toBe(true);
+    expect((world.exploredTiles ?? []).every((index) => hasExploredTile(second, index, world))).toBe(true);
+  });
+
 });

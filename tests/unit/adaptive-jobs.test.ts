@@ -362,4 +362,43 @@ describe("adaptive work allocation", () => {
     expect(worker.explorationPhase).toBe("outbound");
   });
 
+
+  it("gathers a larger practical reserve for a ten-person settlement", () => {
+    const world = makeWorld();
+    world.stockpile.x = 3;
+    world.stockpile.y = 2;
+    world.stockpile.inventory.food = 100;
+    world.resources.push(
+      {
+        id: "ten-person-wood",
+        kind: "wood",
+        x: 4,
+        y: 2,
+        quantity: 10,
+        maxQuantity: 10,
+        regrowEveryTicks: null
+      },
+      {
+        id: "ten-person-stone",
+        kind: "stone",
+        x: 5,
+        y: 2,
+        quantity: 4,
+        maxQuantity: 4,
+        regrowEveryTicks: null
+      }
+    );
+    world.agents.push(...Array.from({ length: 10 }, (_, index) =>
+      makeWorker("reserve-worker-" + index, "generalist", "home-" + index)
+    ));
+    world.tick = 29;
+
+    stepWorld(world, 400);
+
+    expect(world.stockpile.inventory.wood).toBe(10);
+    expect(world.stockpile.inventory.stone).toBe(4);
+    expect(world.events.some((event) => event.kind === "gather_wood")).toBe(true);
+    expect(world.events.some((event) => event.kind === "gather_stone")).toBe(true);
+  });
+
 });

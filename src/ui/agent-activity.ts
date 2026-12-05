@@ -1,4 +1,4 @@
-import type { Agent, AgentGoal } from "../core/types";
+import type { Agent, AgentGoal, AgentRole } from "../core/types";
 import { ROLE_VISUALS } from "../core/role-visuals";
 import type { AppShell } from "./app-shell";
 
@@ -35,12 +35,32 @@ export function formatAgentGoal(goal: AgentGoal): string {
   return GOAL_LABELS[goal];
 }
 
+export function formatJobDistribution(agents: readonly Agent[]): string {
+  const counts: Record<AgentRole, number> = {
+    forager: 0,
+    fisher: 0,
+    farmer: 0,
+    hauler: 0,
+    builder: 0,
+    generalist: 0
+  };
+  for (const agent of agents) {
+    if (agent.alive) counts[agent.role] += 1;
+  }
+
+  return (Object.keys(ROLE_VISUALS) as AgentRole[])
+    .filter((role) => counts[role] > 0)
+    .map((role) => `${ROLE_VISUALS[role].label} ${counts[role]}`)
+    .join(" · ") || "NO ACTIVE JOBS";
+}
+
 export function renderAgentActivity(
   shell: AppShell,
   agents: readonly Agent[]
 ): void {
   const living = agents.filter((agent) => agent.alive);
   shell.activityCount.textContent = `${living.length.toString().padStart(2, "0")} ALIVE`;
+  shell.activityJobs.textContent = formatJobDistribution(living);
   shell.activityList.replaceChildren();
 
   if (living.length === 0) {

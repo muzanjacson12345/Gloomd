@@ -481,6 +481,29 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .activity-heading > div > span { display: block; color: #a5ae9e; font-size: 8px; font-weight: 740; letter-spacing: .17em; }
 .activity-heading strong { display: block; margin-top: 5px; color: #e1e2d2; font-family: Georgia,serif; font-size: 14px; font-weight: 400; }
 .activity-count { color: #b4bd9f; font-size: 8px; font-weight: 700; letter-spacing: .09em; white-space: nowrap; }
+.activity-job-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 0 9px;
+  border-bottom: 1px solid rgba(220,225,201,.08);
+  line-height: 1.55;
+}
+.activity-job-summary > span {
+  flex: 0 0 auto;
+  color: #a99b73;
+  font-size: 7px;
+  font-weight: 760;
+  letter-spacing: .15em;
+}
+.activity-job-summary > strong {
+  min-width: 0;
+  color: #d4d0bc;
+  font-size: 8px;
+  font-weight: 720;
+  letter-spacing: .035em;
+  overflow-wrap: anywhere;
+}
 .activity-list { display: grid; gap: 2px; min-height: 0; margin: 8px -5px 0 0; padding: 0 5px 0 0; overflow-y: auto; list-style: none; scrollbar-color: rgba(212,188,131,.35) transparent; scrollbar-width: thin; }
 .activity-row {
   display: flex;
@@ -526,6 +549,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   }
   .activity-heading { padding-bottom: 7px; }
   .activity-heading strong { font-size: 12px; }
+  .activity-job-summary { padding: 6px 0 7px; gap: 6px; }
+  .activity-job-summary > strong { font-size: 7px; }
   .activity-list { margin-top: 5px; }
   .activity-row { gap: 2px; padding: 6px; }
   .activity-task { font-size: 8px; }

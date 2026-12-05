@@ -45,10 +45,14 @@ export function recordAgentExploration(world: WorldState, agent: Agent): boolean
   const visible = computeVisibleTiles(world, { x: agent.x, y: agent.y }, radius);
   const personalList = agent.exploredTiles ?? (agent.exploredTiles = []);
   const personal = getKnownTiles(agent, personalList, agentKnowledge);
+  const sharedList = world.exploredTiles ?? (world.exploredTiles = []);
+  const shared = getKnownTiles(world, sharedList, settlementKnowledge);
   let discovered = false;
   for (const point of visible) {
     const index = point.y * world.width + point.x;
-    if (!personal.values.has(index)) {
+    // A tile already on the settlement map is not a new personal discovery.
+    // This keeps expedition budgets focused on genuinely unknown territory.
+    if (!personal.values.has(index) && !shared.values.has(index)) {
       personal.values.add(index);
       personalList.push(index);
       personal.size = personalList.length;

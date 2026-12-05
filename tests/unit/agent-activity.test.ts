@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAgentGoal } from "../../src/ui/agent-activity";
+import { formatAgentGoal, formatJobDistribution } from "../../src/ui/agent-activity";
 import type { AgentGoal } from "../../src/core/types";
 
 describe("readable inhabitant activity", () => {
@@ -32,4 +32,33 @@ describe("readable inhabitant activity", () => {
   it.each(cases)("translates %s into a clear current activity", (goal, label) => {
     expect(formatAgentGoal(goal)).toBe(label);
   });
+
+  it("summarises visible occupations and excludes dead inhabitants", () => {
+    const makeAgent = (id: string, role: import("../../src/core/types").AgentRole, alive = true) => ({
+      id,
+      name: id,
+      ageYears: 30,
+      x: 1,
+      y: 1,
+      traits: { curiosity: 0.5, diligence: 0.5, sociability: 0.5 },
+      needs: { hunger: 0, thirst: 0, energy: 100, health: 100 },
+      inventory: { food: 0, fish: 0, wood: 0, stone: 0 },
+      role,
+      currentGoal: "wait" as const,
+      perceptionRadius: 12,
+      alive,
+      homeId: null,
+      buildingId: null
+    });
+
+    expect(formatJobDistribution([
+      makeAgent("one", "forager"),
+      makeAgent("two", "forager"),
+      makeAgent("three", "farmer"),
+      makeAgent("four", "hauler"),
+      makeAgent("five", "builder", false)
+    ])).toBe("FORAGER 2 · FARMER 1 · HAULER 1");
+    expect(formatJobDistribution([])).toBe("NO ACTIVE JOBS");
+  });
+
 });
