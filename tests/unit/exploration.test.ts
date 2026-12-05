@@ -96,4 +96,18 @@ describe("inhabitant exploration memory", () => {
     expect(recordAgentExploration(world, agent)).toBe(true);
     expect(agent.exploredTiles?.length).toBeGreaterThan(before);
   });
+  it("chooses a different reachable frontier when the nearest one is already claimed", () => {
+    const world = flatWorld(92);
+    const agent = makeAgent();
+    recordAgentExploration(world, agent);
+    const first = findNearestUnexploredRoute(world, agent);
+    expect(first).not.toBeNull();
+    if (!first) return;
+    const firstIndex = first.point.y * world.width + first.point.x;
+
+    const second = findNearestUnexploredRoute(world, agent, new Set([firstIndex]));
+    expect(second).not.toBeNull();
+    expect(second?.point).not.toEqual(first.point);
+  });
+
 });

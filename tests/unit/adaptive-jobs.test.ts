@@ -130,4 +130,79 @@ describe("adaptive work allocation", () => {
     expect(worker.role).toBe("builder");
     expect(world.events.some((event) => event.kind === "job_changed")).toBe(false);
   });
+  it("lets a different generalist scout when the first generalist has already mapped its reachable ground", () => {
+    const world = makeWorld();
+    world.stockpile.x = 3;
+    world.stockpile.y = 2;
+    world.stockpile.inventory.food = 2;
+    const completed = makeWorker("worker-a", "generalist", "home-a");
+    completed.explorationComplete = true;
+    completed.explorationRecordIndex = completed.y * world.width + completed.x;
+    completed.exploredTiles = [completed.y * world.width + completed.x];
+    completed.explorationPublishedCount = 1;
+    const available = makeWorker("worker-b", "generalist", "home-b");
+    available.x = 8;
+    available.y = 8;
+    world.agents.push(completed, available);
+
+    stepWorld(world);
+
+    expect(completed.currentGoal).toBe("wait");
+    expect(available.currentGoal).toBe("explore");
+    expect(available.explorationTarget).not.toBeNull();
+  });
+
+  it("lets an unassigned worker gather actual shelter materials instead of waiting", () => {
+    const world = makeWorld();
+    world.stockpile.inventory.food = 1;
+    const worker = makeWorker("worker-a", "generalist", null);
+    world.resources.push({
+      id: "nearby-wood",
+      kind: "wood",
+      x: 3,
+      y: 2,
+      quantity: 5,
+      maxQuantity: 5,
+      regrowEveryTicks: null
+    });
+    world.agents.push(worker);
+
+    stepWorld(world, 2);
+
+    expect(worker.currentGoal).toBe("gather_wood");
+    expect(worker.inventory.wood).toBe(3);
+    expect(world.resources[0]?.quantity).toBe(2);
+  });
+
+  it("sends a forager on a bounded resource search when no food is within local perception", () => {
+    const world = makeWorld();
+    world.stockpile.x = 3;
+    world.stockpile.y = 2;
+    const worker = makeWorker("worker-a", "forager", "home-a");
+    worker.perceptionRadius = 1;
+    const origin = { x: worker.x, y: worker.y };
+    world.agents.push(worker);
+
+    stepWorld(world);
+
+    expect(worker.currentGoal).toBe("explore");
+    expect(worker.explorationTarget).not.toBeNull();
+    expect(worker.x !== origin.x || worker.y !== origin.y).toBe(true);
+  });
+
+  it("does not assign more builders than the number of complete shelter recipes in storage", () => {
+    const world = makeWorld();
+    world.stockpile.inventory = { wood: 5, stone: 2, food: 4, fish: 0 };
+    const workers = Array.from({ length: 4 }, (_, index) =>
+      makeWorker("worker-" + index, "generalist", null)
+    );
+    world.agents.push(...workers);
+    world.tick = 119;
+
+    stepWorld(world);
+
+    expect(world.agents.filter((agent) => agent.role === "builder")).toHaveLength(1);
+    expect(world.buildings.filter((building) => building.status === "under_construction")).toHaveLength(1);
+  });
+
 });

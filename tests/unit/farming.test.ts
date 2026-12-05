@@ -374,4 +374,37 @@ describe("real crop farming", () => {
     expect(plot.cropType).toBe("legume");
   });
 
+  it("lets a farmer help replenish food while all existing crops are still growing", () => {
+    const world = makeFarmWorld();
+    world.farmSeedBank = 0;
+    const farmer = makeFarmer({ x: 8, y: 8 });
+    world.agents.push(farmer);
+    world.farmPlots = [{
+      id: "slow-growing-field",
+      x: 10,
+      y: 10,
+      stage: "growing",
+      growthProgress: 100,
+      lastTendedTick: 1,
+      soilMoisture: 0.5,
+      dryStressTicks: 0,
+      soilFertility: 1,
+      cropType: "grain"
+    }];
+    world.resources.push({
+      id: "food-for-helper",
+      kind: "wild_food",
+      x: 9,
+      y: 8,
+      quantity: 2,
+      maxQuantity: 2,
+      regrowEveryTicks: null
+    });
+
+    stepWorld(world, 2);
+
+    expect(farmer.inventory.food).toBe(1);
+    expect(farmer.currentGoal).toBe("gather");
+  });
+
 });

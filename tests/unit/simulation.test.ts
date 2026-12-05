@@ -554,18 +554,26 @@ describe("autonomous agents and consequential actions", () => {
     expect(world.buildings).toHaveLength(0);
   });
 
-  it("clearly reports when a builder needs to find an open construction site", () => {
+  it("finds a nearby shelter site when every immediately adjacent tile is occupied", () => {
     const world = makeWorld();
-    for (const [x, y] of [[2, 1], [1, 2], [0, 1], [1, 0]] as const) {
-      const tile = world.tiles[y]?.[x];
-      if (tile) tile.walkable = false;
-    }
     world.stockpile.inventory = { wood: 5, stone: 2, food: 0, fish: 0 };
     const builder = makeBuilder();
-    world.agents.push(builder);
+    const blockers = [
+      makeAgent({ id: "block-east", x: 2, y: 1, homeId: "home-east", needs: { hunger: 0, thirst: 0, energy: 100, health: 100 } }),
+      makeAgent({ id: "block-south", x: 1, y: 2, homeId: "home-south", needs: { hunger: 0, thirst: 0, energy: 100, health: 100 } }),
+      makeAgent({ id: "block-west", x: 0, y: 1, homeId: "home-west", needs: { hunger: 0, thirst: 0, energy: 100, health: 100 } }),
+      makeAgent({ id: "block-north", x: 1, y: 0, homeId: "home-north", needs: { hunger: 0, thirst: 0, energy: 100, health: 100 } })
+    ];
+    world.agents.push(builder, ...blockers);
+
     stepWorld(world);
-    expect(builder.currentGoal).toBe("find_build_site");
-    expect(world.stockpile.inventory).toEqual({ wood: 5, stone: 2, food: 0, fish: 0 });
+
+    expect(builder.buildingId).not.toBeNull();
+    expect(world.buildings).toHaveLength(1);
+    expect(world.stockpile.inventory).toMatchObject({ wood: 0, stone: 0 });
+    const building = world.buildings[0];
+    expect(building).toBeDefined();
+    expect([[2, 1], [1, 2], [0, 1], [1, 0]]).not.toContainEqual([building?.x, building?.y]);
   });
 
   it("completes a first shelter from a normal builder and hauler after relocating the stockpile to the chosen start", () => {

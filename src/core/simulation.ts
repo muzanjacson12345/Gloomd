@@ -200,7 +200,8 @@ function applySurvivalDamage(
 function nearestResource(
   world: WorldState,
   agent: Agent,
-  kind: ResourceKind
+  kind: ResourceKind,
+  includeKnownRemote = false
 ): Target | null {
   let best: Target | null = null;
 
@@ -209,7 +210,10 @@ function nearestResource(
         isWorksiteReserved(world, "resource", resource.id, agent.id)) continue;
 
     const point = { x: resource.x, y: resource.y };
-    if (distance(agent, point) > agent.perceptionRadius) continue;
+    const resourceDistance = distance(agent, point);
+    const resourceIndex = resource.y * world.width + resource.x;
+    if (resourceDistance > agent.perceptionRadius &&
+        (!includeKnownRemote || !hasExploredTile(agent, resourceIndex, world))) continue;
 
     const path = findPath(world, agent, point);
     if (path === null) continue;
@@ -227,12 +231,12 @@ function nearestResource(
   return best;
 }
 
-function nearestFood(world: WorldState, agent: Agent): Target | null {
-  return nearestResource(world, agent, "wild_food");
+function nearestFood(world: WorldState, agent: Agent, includeKnownRemote = false): Target | null {
+  return nearestResource(world, agent, "wild_food", includeKnownRemote);
 }
 
-function nearestFish(world: WorldState, agent: Agent): Target | null {
-  return nearestResource(world, agent, "fish");
+function nearestFish(world: WorldState, agent: Agent, includeKnownRemote = false): Target | null {
+  return nearestResource(world, agent, "fish", includeKnownRemote);
 }
 
 /**
@@ -390,62 +394,127 @@ function moveAlongExplorationRoute(world: WorldState, agent: Agent): boolean {
   return true;
 }
 
-/** One unassigned inhabitant surveys for the settlement; other unassigned villagers wait. */
-function selectSettlementScout(world: WorldState): Agent | null {
-  return world.agents.filter((candidate) => candidate.alive && candidate.role === "generalist")
-    .sort((left, right) => left.id.localeCompare(right.id))[0] ?? null;
-}
+/** A small number of inhabitants scout in bounded trips and publish discoveries on return. */
+function runSettlementScout(world: WorldState, agent: Agent, emitted: WorldEvent[]): boolean {
+  const alreadyOnTrip = agent.explorationPhase === "outbound" || agent.explorationPhase === "returning";
+  const livingPopulation = world.agents.filter((candidate) => candidate.alive).length;
+  const scoutLimit = Math.min(4, Math.max(1, Math.ceil(livingPopulation / 10)));
+  const activeScouts = world.agents.filter((candidate) =>
+    candidate.alive && candidate.id !== agent.id &&
+    (candidate.explorationPhase === "outbound" || candidate.explorationPhase === "returning")
+  ).length;
 
-function runSettlementScout(world: WorldState, agent: Agent, emitted: WorldEvent[]): void {
-  if (agent.explorationComplete && agent.explorationPhase !== "returning") {
+  if (!alreadyOnTrip && activeScouts >= scoutLimit) {
     agent.currentGoal = "wait";
     agent.destination = null;
     agent.plannedPath = [];
-    return;
+    return false;
   }
+  if (agent.explorationComplete && !alreadyOnTrip && agent.explorationPhase !== "returning") {
+    agent.currentGoal = "wait";
+    agent.destination = null;
+    agent.plannedPath = [];
+    return false;
+  }
+  if (agent.explorationComplete && agent.explorationPhase === "outbound") {
+    agent.explorationPhase = "returning";
+    agent.explorationTarget = null;
+    agent.destination = null;
+    agent.plannedPath = [];
+  }
+
   if (agent.explorationPhase === "returning" ||
       distance(agent, world.stockpile) >= SCOUT_MAX_DISTANCE_FROM_SETTLEMENT) {
     agent.explorationPhase = "returning";
     agent.currentGoal = "explore";
+    agent.explorationTarget = null;
     const home = nearestStockpileAccess(world, agent);
     if (!home) {
       agent.currentGoal = "wait";
       agent.destination = null;
       agent.plannedPath = [];
-      return;
+      return true;
     }
-    if (!moveToward(world, agent, home)) return;
+    if (!moveToward(world, agent, home)) return true;
     const published = publishAgentExploration(world, agent);
     agent.explorationPhase = "idle";
     agent.explorationTarget = null;
     agent.destination = null;
     agent.plannedPath = [];
-    if (published > 0) emit(world, emitted, agent, "map_shared", agent.name + " returned with " + published + " newly mapped tiles for the settlement.");
-    return;
+    releaseAgentWorksites(world, agent.id);
+    if (published > 0) emit(world, emitted, agent, "map_shared",
+      agent.name + " returned with " + published + " newly mapped tiles for the settlement.");
+    return true;
   }
+
   agent.explorationPhase = "outbound";
   agent.currentGoal = "explore";
   if (agent.explorationTarget) {
     const index = agent.explorationTarget.y * world.width + agent.explorationTarget.x;
     if (!hasExploredTile(agent, index, world) && agent.plannedPath?.length) {
-      if (moveAlongExplorationRoute(world, agent)) return;
+      if (moveAlongExplorationRoute(world, agent)) return true;
     }
     agent.explorationTarget = null;
     agent.destination = null;
     agent.plannedPath = [];
   }
-  const route = findNearestUnexploredRoute(world, agent);
+
+  const reservedFrontiers = new Set<number>();
+  for (const other of world.agents) {
+    if (!other.alive || other.id === agent.id ||
+        other.explorationPhase !== "outbound" || !other.explorationTarget) continue;
+    reservedFrontiers.add(other.explorationTarget.y * world.width + other.explorationTarget.x);
+  }
+  const route = findNearestUnexploredRoute(world, agent, reservedFrontiers);
   if (!route) {
-    agent.explorationComplete = true;
-    agent.explorationPhase = "returning";
+    if (agent.explorationComplete) {
+      agent.explorationPhase = "returning";
+      agent.currentGoal = "explore";
+    } else {
+      // Every reachable frontier is currently claimed by another scout.
+      // Retry later rather than declaring the settlement fully mapped.
+      agent.currentGoal = "wait";
+    }
     agent.destination = null;
     agent.plannedPath = [];
-    return;
+    return true;
   }
+
   agent.explorationTarget = { ...route.point };
   agent.destination = { ...route.point };
   agent.plannedPath = route.path.map((point) => ({ ...point }));
   moveAlongExplorationRoute(world, agent);
+  return true;
+}
+
+function runFlexibleWork(world: WorldState, agent: Agent, emitted: WorldEvent[]): void {
+  let unmetNearbyWork = false;
+  const foodNeeded = committedFoodUnits(world) < sharedFoodReserveTarget(world);
+  if (foodNeeded) {
+    if (gatherMealUnit(world, agent, emitted)) return;
+    unmetNearbyWork = true;
+  }
+
+  const material = materialNeededBySettlement(world);
+  if (material) {
+    if (gatherHaulerMaterial(world, agent, material, emitted)) return;
+    unmetNearbyWork = true;
+  }
+
+  // Continue an existing bounded trip; begin another only for a generalist
+  // or when a real food/material shortage has no reachable target.
+  if (agent.explorationPhase === "outbound" ||
+      agent.explorationPhase === "returning" ||
+      unmetNearbyWork ||
+      agent.role === "generalist") {
+    runSettlementScout(world, agent, emitted);
+    return;
+  }
+
+  agent.currentGoal = agent.role === "farmer" ? "wait_for_crops"
+    : agent.role === "hauler" || agent.role === "builder" ? "wait_for_materials" : "wait";
+  agent.destination = null;
+  agent.plannedPath = [];
 }
 
 function committedMaterialCount(world: WorldState, kind: "wood" | "stone"): number {
@@ -475,19 +544,19 @@ function gatherHaulerMaterial(
   agent: Agent,
   kind: "wood" | "stone",
   emitted: WorldEvent[]
-): void {
-  const target = nearestResource(world, agent, kind);
+): boolean {
+  const target = nearestResource(world, agent, kind, true);
   if (!target?.resource) {
     agent.currentGoal = "wait_for_materials";
     agent.destination = null;
     agent.plannedPath = [];
     releaseAgentWorksites(world, agent.id);
-    return;
+    return false;
   }
 
   agent.currentGoal = kind === "wood" ? "gather_wood" : "gather_stone";
-  if (!reserveWorksite(world, agent.id, "resource", target.resource.id, target.point.x, target.point.y)) return;
-  if (!moveToward(world, agent, target)) return;
+  if (!reserveWorksite(world, agent.id, "resource", target.resource.id, target.point.x, target.point.y)) return true;
+  if (!moveToward(world, agent, target)) return true;
 
   const committed = committedMaterialCount(world, kind);
   const recipeTarget = kind === "wood" ? SHELTER_MATERIALS.wood : SHELTER_MATERIALS.stone;
@@ -500,7 +569,7 @@ function gatherHaulerMaterial(
     agent.currentGoal = "wait_for_materials";
     agent.destination = null;
     agent.plannedPath = [];
-    return;
+    return true;
   }
 
   agent.inventory[kind] += gathered;
@@ -522,6 +591,7 @@ function gatherHaulerMaterial(
       `A nearby ${resourceLabel} patch has been exhausted.`
     );
   }
+  return true;
 }
 
 function nearestStockpileAccess(world: WorldState, agent: Agent): Target | null {
@@ -606,8 +676,8 @@ function gatherMealUnit(
   agent: Agent,
   emitted: WorldEvent[]
 ): boolean {
-  const fishTarget = agent.role === "fisher" ? nearestFish(world, agent) : null;
-  const target = fishTarget ?? nearestFood(world, agent);
+  const fishTarget = agent.role === "fisher" ? nearestFish(world, agent, true) : null;
+  const target = fishTarget ?? nearestFood(world, agent, true);
   if (!target?.resource) return false;
 
   const caughtFish = target.resource.kind === "fish";
@@ -747,26 +817,26 @@ function nearestFarmableTile(world: WorldState, agent: Agent): Target | null {
   return null;
 }
 
-function workOnFarm(world: WorldState, agent: Agent, emitted: WorldEvent[]): void {
+function workOnFarm(world: WorldState, agent: Agent, emitted: WorldEvent[]): boolean {
   const withered = nearestFarmPlot(world, agent, "withered");
   if (withered) {
     agent.currentGoal = "clear_failed_field";
-    if (!reserveWorksite(world, agent.id, "farm_plot", withered.farmPlot.id, withered.point.x, withered.point.y)) return;
-    if (!moveToward(world, agent, withered)) return;
+    if (!reserveWorksite(world, agent.id, "farm_plot", withered.farmPlot.id, withered.point.x, withered.point.y)) return false;
+    if (!moveToward(world, agent, withered)) return true;
     if (clearWitheredFarmPlot(world, withered.farmPlot.id)) {
       emit(world, emitted, agent, "field_cleared",
         `${agent.name} cleared a withered field. The drought destroyed the planted seed.`);
     }
     releaseWorksite(world, agent.id, "farm_plot", withered.farmPlot.id);
-    return;
+    return true;
   }
 
   const foodNeeded = committedFoodUnits(world) < sharedFoodReserveTarget(world);
   const ready = foodNeeded ? nearestFarmPlot(world, agent, "ready") : null;
   if (ready) {
     agent.currentGoal = "harvest_crop";
-    if (!reserveWorksite(world, agent.id, "farm_plot", ready.farmPlot.id, ready.point.x, ready.point.y)) return;
-    if (!moveToward(world, agent, ready)) return;
+    if (!reserveWorksite(world, agent.id, "farm_plot", ready.farmPlot.id, ready.point.x, ready.point.y)) return false;
+    if (!moveToward(world, agent, ready)) return true;
     const harvested = harvestFarmPlot(world, ready.farmPlot.id);
     releaseWorksite(world, agent.id, "farm_plot", ready.farmPlot.id);
     if (harvested > 0) {
@@ -775,14 +845,14 @@ function workOnFarm(world: WorldState, agent: Agent, emitted: WorldEvent[]): voi
       emit(world, emitted, agent, "crop_harvested",
         `${agent.name} harvested ${harvested} meals from the field and saved a seed for the next planting.`);
     }
-    return;
+    return true;
   }
 
   const prepared = getFarmSeedBank(world) > 0 ? nearestFarmPlot(world, agent, "prepared") : null;
   if (prepared) {
     agent.currentGoal = "plant_crop";
-    if (!reserveWorksite(world, agent.id, "farm_plot", prepared.farmPlot.id, prepared.point.x, prepared.point.y)) return;
-    if (!moveToward(world, agent, prepared)) return;
+    if (!reserveWorksite(world, agent.id, "farm_plot", prepared.farmPlot.id, prepared.point.x, prepared.point.y)) return false;
+    if (!moveToward(world, agent, prepared)) return true;
     const selectedCrop = (prepared.farmPlot.soilFertility ?? 1) < FARM_LEGUME_SELECTION_THRESHOLD
       ? "legume"
       : "grain";
@@ -791,14 +861,14 @@ function workOnFarm(world: WorldState, agent: Agent, emitted: WorldEvent[]): voi
       emit(world, emitted, agent, "crop_planted", `${agent.name} planted a crop in a prepared field.`);
     }
     releaseWorksite(world, agent.id, "farm_plot", prepared.farmPlot.id);
-    return;
+    return true;
   }
 
   const growing = nearestFarmPlot(world, agent, "growing", true);
   if (growing) {
     agent.currentGoal = "tend_crop";
-    if (!reserveWorksite(world, agent.id, "farm_plot", growing.farmPlot.id, growing.point.x, growing.point.y)) return;
-    if (!moveToward(world, agent, growing)) return;
+    if (!reserveWorksite(world, agent.id, "farm_plot", growing.farmPlot.id, growing.point.x, growing.point.y)) return false;
+    if (!moveToward(world, agent, growing)) return true;
     if (tendFarmPlot(world, growing.farmPlot.id)) {
       increaseSkill(agent, "farming", 0.15);
       if (growing.farmPlot.stage === "ready") {
@@ -808,7 +878,7 @@ function workOnFarm(world: WorldState, agent: Agent, emitted: WorldEvent[]): voi
       }
     }
     releaseWorksite(world, agent.id, "farm_plot", growing.farmPlot.id);
-    return;
+    return true;
   }
 
   if (getFarmSeedBank(world) > 0 && getFarmPlots(world).length < MAX_FARM_PLOTS) {
@@ -816,15 +886,15 @@ function workOnFarm(world: WorldState, agent: Agent, emitted: WorldEvent[]): voi
     if (site) {
       agent.currentGoal = "prepare_field";
       const siteId = `${site.point.x}:${site.point.y}`;
-      if (!reserveWorksite(world, agent.id, "farm_site", siteId, site.point.x, site.point.y)) return;
-      if (!moveToward(world, agent, site)) return;
+      if (!reserveWorksite(world, agent.id, "farm_site", siteId, site.point.x, site.point.y)) return false;
+      if (!moveToward(world, agent, site)) return true;
       const plot = prepareFarmPlot(world, site.point, agent.id);
       releaseWorksite(world, agent.id, "farm_site", siteId);
       if (plot) {
         increaseSkill(agent, "farming", 0.25);
         emit(world, emitted, agent, "field_prepared", `${agent.name} prepared a patch of grassland for planting.`);
       }
-      return;
+      return true;
     }
   }
 
@@ -832,33 +902,57 @@ function workOnFarm(world: WorldState, agent: Agent, emitted: WorldEvent[]): voi
   agent.destination = null;
   agent.plannedPath = [];
   releaseAgentWorksites(world, agent.id);
+  return false;
 }
 
 function findShelterSite(world: WorldState, agent: Agent): GridPoint | null {
-  // Stable ordering makes the same world state produce the same building site.
-  const candidates: readonly GridPoint[] = [
-    { x: agent.x + 1, y: agent.y },
-    { x: agent.x, y: agent.y + 1 },
-    { x: agent.x - 1, y: agent.y },
-    { x: agent.x, y: agent.y - 1 }
+  const startIndex = agent.y * world.width + agent.x;
+  const total = world.width * world.height;
+  const queue = new Int32Array(total);
+  const visited = new Uint8Array(total);
+  let tail = 0;
+  queue[tail++] = startIndex;
+  visited[startIndex] = 1;
+
+  const directions: readonly GridPoint[] = [
+    { x: 1, y: 0 },
+    { x: 0, y: 1 },
+    { x: -1, y: 0 },
+    { x: 0, y: -1 }
   ];
 
-  for (const point of candidates) {
-    if (!isWalkableTile(world, point)) continue;
+  const isClearSite = (point: GridPoint): boolean => {
+    if (!isWalkableTile(world, point)) return false;
+    if (world.resources.some((resource) =>
+      resource.quantity > 0 && resource.x === point.x && resource.y === point.y
+    )) return false;
+    if (world.farmPlots?.some((plot) => plot.x === point.x && plot.y === point.y)) return false;
+    if (world.agents.some((other) =>
+      other.alive && other.x === point.x && other.y === point.y
+    )) return false;
+    return true;
+  };
 
-    const hasLiveResource = world.resources.some(
-      (resource) =>
-        resource.quantity > 0 && resource.x === point.x && resource.y === point.y
-    );
-    if (hasLiveResource) continue;
+  // Breadth-first search finds the nearest safe site within the settlement area.
+  for (let head = 0; head < tail; head += 1) {
+    const currentIndex = queue[head]!;
+    const current = { x: currentIndex % world.width, y: Math.floor(currentIndex / world.width) };
 
-    const hasLivingAgent = world.agents.some(
-      (other) =>
-        other.alive && other.x === point.x && other.y === point.y
-    );
-    if (hasLivingAgent) continue;
+    if (distance(agent, current) <= SCOUT_MAX_DISTANCE_FROM_SETTLEMENT) {
+      for (const direction of directions) {
+        const site = { x: current.x + direction.x, y: current.y + direction.y };
+        if (isClearSite(site)) return site;
+      }
+    }
 
-    return point;
+    for (const direction of directions) {
+      const next = { x: current.x + direction.x, y: current.y + direction.y };
+      if (!isWalkableTile(world, next)) continue;
+      const nextIndex = next.y * world.width + next.x;
+      if (visited[nextIndex] === 1) continue;
+      visited[nextIndex] = 1;
+      queue[tail++] = nextIndex;
+    }
   }
 
   return null;
@@ -923,6 +1017,36 @@ function assignRole(
   );
 }
 
+function hasActionableFarmWork(world: WorldState): boolean {
+  const plots = getFarmPlots(world);
+  if (plots.some((plot) => plot.stage === "withered")) return true;
+
+  const foodNeeded = committedFoodUnits(world) < sharedFoodReserveTarget(world);
+  if (foodNeeded && plots.some((plot) => plot.stage === "ready")) return true;
+  if (plots.some((plot) =>
+    plot.stage === "growing" && world.tick - plot.lastTendedTick >= FARM_TEND_INTERVAL_TICKS
+  )) return true;
+
+  const hasPlantablePreparedField = getFarmSeedBank(world) > 0 && plots.some((plot) =>
+    plot.stage === "prepared" &&
+    (plot.soilMoisture ?? world.tiles[plot.y]?.[plot.x]?.moisture ?? 0.4) >= 0.25 &&
+    (plot.soilFertility ?? 1) >= FARM_SOIL_FERTILITY_PLANTING_THRESHOLD
+  );
+  if (hasPlantablePreparedField) return true;
+
+  if (getFarmSeedBank(world) <= 0 || plots.length >= MAX_FARM_PLOTS) return false;
+  for (let y = Math.max(0, world.stockpile.y - MAX_FARMING_DISTANCE_FROM_STOCKPILE);
+       y <= Math.min(world.height - 1, world.stockpile.y + MAX_FARMING_DISTANCE_FROM_STOCKPILE); y += 1) {
+    for (let x = Math.max(0, world.stockpile.x - MAX_FARMING_DISTANCE_FROM_STOCKPILE);
+         x <= Math.min(world.width - 1, world.stockpile.x + MAX_FARMING_DISTANCE_FROM_STOCKPILE); x += 1) {
+      const point = { x, y };
+      if (distance(point, world.stockpile) <= MAX_FARMING_DISTANCE_FROM_STOCKPILE &&
+          canPrepareFarmPlot(world, point)) return true;
+    }
+  }
+  return false;
+}
+
 /** Reallocate available workers from real shortages, while active projects stay assigned. */
 function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
   if (world.tick % JOB_REVIEW_INTERVAL_TICKS !== 0) return;
@@ -941,7 +1065,7 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
   const foodWorkers = foodDeficit > 0
     ? Math.min(living.length, Math.max(1, Math.ceil(foodDeficit / 4), Math.ceil(living.length * 0.3)))
     : 0;
-  const farmerWorkers = getFarmSeedBank(world) > 0 || getFarmPlots(world).length > 0
+  const farmerWorkers = hasActionableFarmWork(world)
     ? Math.min(2, Math.max(1, Math.ceil(living.length / 18)))
     : 0;
   const reachableFishers = living.filter((agent) => agent.role === "fisher" && !remaining.has(agent)).length +
@@ -949,14 +1073,22 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
   const fisherWorkers = Math.min(Math.floor(foodWorkers / 4), reachableFishers);
 
   const unhoused = living.filter((agent) => agent.homeId === null).length;
-  const shelterReady = unhoused > 0 && hasShelterMaterials(world);
-  const materialShortage = unhoused > 0 && !shelterReady && materialNeededBySettlement(world) !== null;
+  const activeProjects = world.buildings.filter((building) => building.status === "under_construction").length;
+  const remainingHousingDemand = Math.max(0, unhoused - activeProjects);
+  const shelterReady = remainingHousingDemand > 0 && hasShelterMaterials(world);
+  const materialShortage = remainingHousingDemand > 0 && !shelterReady &&
+    materialNeededBySettlement(world) !== null;
   const haulerWorkers = materialShortage
-    ? Math.min(4, Math.max(1, Math.ceil(unhoused / 12)))
+    ? Math.min(4, Math.max(1, Math.ceil(remainingHousingDemand / 12)))
     : 0;
-  const builderWorkers = shelterReady
-    ? Math.min(Math.max(1, Math.ceil(unhoused / 8)), Math.max(1, Math.ceil(living.length * 0.2)))
-    : 0;
+  const availableShelterBundles = Math.min(
+    Math.floor(world.stockpile.inventory.wood / SHELTER_MATERIALS.wood),
+    Math.floor(world.stockpile.inventory.stone / SHELTER_MATERIALS.stone)
+  );
+  const builderWorkers = Math.min(
+    remainingHousingDemand,
+    activeProjects + availableShelterBundles
+  );
 
   const fillRole = (
     role: AgentRole,
@@ -1209,41 +1341,22 @@ function stepAgent(
     return;
   }
 
-  // Foragers and fishers maintain one stored ration per living inhabitant.
-  if (
-    (agent.role === "forager" || agent.role === "fisher") &&
-    committedFoodUnits(world) < sharedFoodReserveTarget(world)
-  ) {
-    if (!gatherMealUnit(world, agent, emitted)) {
-      agent.currentGoal = "wait";
-      agent.destination = null;
-      agent.plannedPath = [];
-    }
-    return;
-  }
-
-  // Food is a shared settlement supply. Carry it physically to the store when there is room.
+  // Carried food and materials are physical goods and return to shared storage before new work.
   if (agent.inventory.food > 0 || agent.inventory.fish > 0) {
     deliverCarriedFood(world, agent, emitted);
     if (agent.currentGoal === "deliver_food") return;
   }
-
-  // Any carried building material must be delivered before another resource job.
   if (agent.inventory.wood > 0 || agent.inventory.stone > 0) {
     deliverCarriedMaterials(world, agent, emitted);
     return;
   }
 
   if (agent.role === "builder") {
-    const currentProject = world.buildings.find(
-      (building) => building.id === agent.buildingId
-    );
-
+    const currentProject = world.buildings.find((building) => building.id === agent.buildingId);
     if (currentProject?.status === "under_construction") {
       workOnShelter(world, agent, currentProject, emitted);
       return;
     }
-
     if (currentProject?.status === "complete") {
       agent.homeId = currentProject.id;
       agent.buildingId = null;
@@ -1251,47 +1364,21 @@ function stepAgent(
       agent.buildingId = null;
     }
 
-    if (agent.homeId === null) {
-      if (!hasShelterMaterials(world)) {
-        agent.currentGoal = "wait_for_materials";
-        agent.destination = null;
-        agent.plannedPath = [];
-      } else if (!startShelter(world, agent, emitted)) {
+    if (agent.homeId === null && hasShelterMaterials(world)) {
+      if (!startShelter(world, agent, emitted)) {
         agent.currentGoal = "find_build_site";
         agent.destination = null;
         agent.plannedPath = [];
       }
       return;
     }
-  }
-
-  if (agent.role === "hauler") {
-    const material = materialNeededBySettlement(world);
-    if (!material) {
-      agent.currentGoal = "wait_for_materials";
-      agent.destination = null;
-      agent.plannedPath = [];
-      return;
-    }
-
-    gatherHaulerMaterial(world, agent, material, emitted);
+    runFlexibleWork(world, agent, emitted);
     return;
   }
 
-  if (agent.role === "farmer") {
-    workOnFarm(world, agent, emitted);
-    return;
-  }
+  if (agent.role === "farmer" && workOnFarm(world, agent, emitted)) return;
 
-  if (agent.role === "generalist" && selectSettlementScout(world)?.id === agent.id) {
-    runSettlementScout(world, agent, emitted);
-    return;
-  }
-  agent.currentGoal = "wait";
-  agent.destination = null;
-  agent.plannedPath = [];
-  agent.explorationTarget = null;
-  releaseAgentWorksites(world, agent.id);
+  runFlexibleWork(world, agent, emitted);
 }
 
 export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {

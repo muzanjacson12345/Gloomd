@@ -82,7 +82,8 @@ export function publishAgentExploration(world: WorldState, agent: Agent): number
 /** Find the closest walkable tile outside this agent's remembered line of sight. */
 export function findNearestUnexploredRoute(
   world: WorldState,
-  agent: Agent
+  agent: Agent,
+  reservedTileIndices: ReadonlySet<number> = new Set<number>()
 ): ExplorationRoute | null {
   if (agent.explorationComplete) return null;
   const startIndex = agent.y * world.width + agent.x;
@@ -105,11 +106,15 @@ export function findNearestUnexploredRoute(
     { x: -1, y: 0 },
     { x: 0, y: -1 }
   ];
+  let anotherAgentOwnsFrontier = false;
 
   for (let head = 0; head < tail; head += 1) {
     const current = queue[head]!;
     if (current !== startIndex && !isKnown(current)) {
-      const reversed: GridPoint[] = [];
+      if (reservedTileIndices.has(current)) {
+        anotherAgentOwnsFrontier = true;
+      } else {
+        const reversed: GridPoint[] = [];
       let cursor = current;
       while (cursor !== startIndex) {
         reversed.push({
@@ -119,11 +124,12 @@ export function findNearestUnexploredRoute(
         cursor = parents[cursor] ?? -1;
         if (cursor < 0) return null;
       }
-      reversed.reverse();
-      return {
-        point: { x: current % world.width, y: Math.floor(current / world.width) },
-        path: reversed
-      };
+        reversed.reverse();
+        return {
+          point: { x: current % world.width, y: Math.floor(current / world.width) },
+          path: reversed
+        };
+      }
     }
 
     const x = current % world.width;
@@ -139,7 +145,8 @@ export function findNearestUnexploredRoute(
     }
   }
 
-  agent.explorationComplete = true;
+  // Another scout owning an unknown frontier does not mean the reachable map is complete.
+  agent.explorationComplete = !anotherAgentOwnsFrontier;
   agent.explorationTarget = null;
   return null;
 }
