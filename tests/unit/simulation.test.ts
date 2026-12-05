@@ -1104,4 +1104,41 @@ describe("autonomous agents and consequential actions", () => {
     expect(world.resources[0]?.quantity).toBe(1);
   });
 
+
+  it("does not treat the broader resource-search radius as line of sight", () => {
+    const world = makeWorld();
+    const agent = makeAgent({
+      x: 1,
+      y: 1,
+      role: "forager",
+      currentGoal: "wait",
+      perceptionRadius: 12,
+      sightRadius: 1,
+      explorationRecordIndex: -1,
+      exploredTiles: [],
+      explorationComplete: false,
+      needs: { hunger: 65, thirst: 0, energy: 100, health: 100 }
+    });
+    const forest = world.tiles[1]?.[3];
+    if (!forest) throw new Error("Test forest tile is missing");
+    forest.terrain = "forest";
+    forest.walkable = true;
+    world.resources.push({
+      id: "food-behind-unseen-forest",
+      kind: "wild_food",
+      x: 6,
+      y: 1,
+      quantity: 1,
+      maxQuantity: 1,
+      regrowEveryTicks: null
+    });
+    world.agents.push(agent);
+
+    stepWorld(world);
+
+    expect(agent.inventory.food).toBe(0);
+    expect(agent.currentGoal).toBe("explore");
+    expect(world.resources[0]?.quantity).toBe(1);
+  });
+
 });

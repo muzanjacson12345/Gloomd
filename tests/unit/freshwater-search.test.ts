@@ -98,4 +98,23 @@ describe("bounded freshwater search", () => {
     );
   });
 
+
+  it("does not route through a walkable forest tile that blocks line of sight", () => {
+    const world = openWorld();
+    addFreshwater(world, 6, 1);
+    const forest = world.tiles[1]?.[3];
+    if (!forest) throw new Error("Test forest tile is missing");
+    forest.terrain = "forest";
+    forest.walkable = true;
+    const agent = {
+      id: "scout-with-limited-vision",
+      x: 1,
+      y: 1,
+      sightRadius: 1,
+      exploredTiles: []
+    } as unknown as Agent;
+
+    expect(findNearestFreshwaterBank(world, agent, 8, agent)).toBeNull();
+  });
+
 });

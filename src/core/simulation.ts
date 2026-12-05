@@ -13,6 +13,7 @@ import {
 } from "./food";
 import { findPath, isWalkableTile } from "./pathfinding";
 import { findNearestUnexploredRoute, hasExploredTile, publishAgentExploration, recordAgentExploration } from "./exploration";
+import { computeVisibleTiles } from "./vision";
 import { isWorksiteReserved, pruneWorksiteReservations, releaseAgentWorksites, releaseWorksite, reserveWorksite } from "./reservations";
 import type {
   Agent,
@@ -198,6 +199,14 @@ function applySurvivalDamage(
   return true;
 }
 
+function getLocallyVisibleTileIndices(world: WorldState, agent: Agent): Set<number> {
+  const sightRadius = agent.sightRadius === undefined || !Number.isFinite(agent.sightRadius)
+    ? 7
+    : Math.max(0, Math.floor(agent.sightRadius));
+  return new Set(computeVisibleTiles(world, agent, sightRadius)
+    .map((point) => point.y * world.width + point.x));
+}
+
 function nearestResource(
   world: WorldState,
   agent: Agent,
@@ -205,6 +214,7 @@ function nearestResource(
   includeKnownRemote = false
 ): Target | null {
   let best: Target | null = null;
+  const visibleTiles = getLocallyVisibleTileIndices(world, agent);
 
   for (const resource of world.resources) {
     if (resource.kind !== kind || !isResourceHarvestable(resource) ||
@@ -216,10 +226,13 @@ function nearestResource(
     if (resourceDistance > agent.perceptionRadius &&
         (!includeKnownRemote || !hasExploredTile(agent, resourceIndex, world))) continue;
 
-    const path = findPath(world, agent, point, (routePoint) =>
-      distance(agent, routePoint) <= agent.perceptionRadius ||
-      hasExploredTile(agent, routePoint.y * world.width + routePoint.x, world)
-    );
+    const path = findPath(world, agent, point, (routePoint) => {
+      // The resource itself may be locally sensed through the wider search
+      // radius, but every intermediate step must be visible or already mapped.
+      if (routePoint.x === point.x && routePoint.y === point.y) return true;
+      const routeIndex = routePoint.y * world.width + routePoint.x;
+      return visibleTiles.has(routeIndex) || hasExploredTile(agent, routeIndex, world);
+    });
     if (path === null) continue;
 
     if (
@@ -262,6 +275,7 @@ export function findNearestFreshwaterBank(
     return null;
   }
 
+  const visibleTiles = agent ? getLocallyVisibleTileIndices(world, agent) : null;
   const startIndex = start.y * world.width + start.x;
   const queue: number[] = [startIndex];
   const parents = new Map<number, number | null>([[startIndex, null]]);
@@ -287,7 +301,8 @@ export function findNearestFreshwaterBank(
         Math.abs(waterX - start.x) + Math.abs(waterY - start.y);
 
       const waterIndex = waterY * world.width + waterX;
-      const waterIsKnown = agent !== undefined && hasExploredTile(agent, waterIndex, world);
+      const waterIsKnown = agent !== undefined &&
+        (Boolean(visibleTiles?.has(waterIndex)) || hasExploredTile(agent, waterIndex, world));
       if (
         (waterDistance <= perceptionRadius || waterIsKnown) &&
         world.tiles[waterY]?.[waterX]?.waterKind === "freshwater"
@@ -315,8 +330,13 @@ export function findNearestFreshwaterBank(
       if (!isWalkableTile(world, point)) continue;
 
       const nextIndex = point.y * world.width + point.x;
-      const isLocal = distance(point, start) <= perceptionRadius;
-      if (!isLocal && (!agent || !hasExploredTile(agent, nextIndex, world))) continue;
+      if (agent) {
+        // Resource-search perception can reveal a distant destination, but
+        // it does not reveal a route through terrain hidden from line of sight.
+        if (!visibleTiles?.has(nextIndex) && !hasExploredTile(agent, nextIndex, world)) continue;
+      } else if (distance(point, start) > perceptionRadius) {
+        continue;
+      }
       if (parents.has(nextIndex)) continue;
 
       parents.set(nextIndex, currentIndex);
