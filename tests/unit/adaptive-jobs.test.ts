@@ -81,6 +81,15 @@ describe("adaptive work allocation", () => {
     const worker = makeWorker("worker-a", "generalist", null);
     world.agents.push(worker);
     world.stockpile.inventory.food = 1;
+    world.resources.push({
+      id: "reachable-wood-for-hauler",
+      kind: "wood",
+      x: 3,
+      y: 2,
+      quantity: 5,
+      maxQuantity: 5,
+      regrowEveryTicks: null
+    });
     world.tick = 119;
 
     stepWorld(world);
@@ -327,6 +336,15 @@ describe("adaptive work allocation", () => {
     const first = makeWorker("worker-a", "generalist", "home-a");
     const second = makeWorker("worker-b", "generalist", "home-b");
     world.agents.push(first, second);
+    world.resources.push({
+      id: "reachable-wood-for-review",
+      kind: "wood",
+      x: 3,
+      y: 2,
+      quantity: 5,
+      maxQuantity: 5,
+      regrowEveryTicks: null
+    });
     world.tick = 119;
 
     stepWorld(world);
@@ -418,7 +436,7 @@ describe("adaptive work allocation", () => {
       maxQuantity: 2,
       regrowEveryTicks: null
     });
-    world.tick = 29;
+    world.tick = 89;
 
     stepWorld(world, 8);
 
@@ -433,7 +451,7 @@ describe("adaptive work allocation", () => {
     world.stockpile.inventory.food = 20;
     const worker = makeWorker("worker-a", "generalist", "home-a");
     world.agents.push(worker);
-    world.tick = 29;
+    world.tick = 89;
 
     stepWorld(world);
 
