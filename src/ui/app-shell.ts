@@ -1,4 +1,5 @@
 import { MAP_SYMBOL_LEGEND_ITEMS, TERRAIN_LEGEND_ITEMS } from "../render/terrain-style";
+import { ROLE_VISUALS } from "../core/role-visuals";
 
 export type AgentNeed = "hunger" | "thirst" | "energy" | "health";
 export interface NeedDisplay { fill: HTMLElement; value: HTMLElement; }
@@ -125,6 +126,16 @@ export function createAppShell(root: HTMLElement): AppShell {
           <div class="map-legend-grid">
             ${MAP_SYMBOL_LEGEND_ITEMS.map((item) => `<span class="map-legend-item"><i class="map-legend-swatch ${item.shape === "dot" ? "is-dot" : "is-square"}" style="background:${item.color}"></i><span>${item.label}</span></span>`).join("")}
           </div>
+        </section>
+        <section class="map-legend-section">
+          <span class="map-legend-label">OCCUPATION TOOLS</span>
+          <div class="map-legend-role-grid">
+            ${Object.entries(ROLE_VISUALS)
+              .filter(([role]) => role !== "generalist")
+              .map(([, visual]) => `<span class="map-legend-role-item"><strong>${visual.label}</strong><span>${visual.toolLabel}</span></span>`)
+              .join("")}
+          </div>
+          <p class="map-legend-note">Tool silhouettes appear beside people at close zoom. The People list shows each inhabitant's job and current task.</p>
         </section>
         <section class="map-legend-section">
           <span class="map-legend-label">MAP KNOWLEDGE</span>

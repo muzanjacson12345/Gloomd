@@ -3,8 +3,8 @@ import { stepWorld } from "../../src/core/simulation";
 import { createWorld } from "../../src/core/world-generation";
 import type { Agent, AgentRole, WorldState } from "../../src/core/types";
 
-function makeWorld(): WorldState {
-  const world = createWorld(31, { width: 32, height: 32 });
+function makeWorld(size = 32): WorldState {
+  const world = createWorld(31, { width: size, height: size });
   for (const row of world.tiles) {
     for (const tile of row) {
       tile.terrain = "grassland";
@@ -279,28 +279,85 @@ describe("adaptive work allocation", () => {
     expect(nextScout.currentGoal).toBe("explore");
   });
 
-  it("does not create material-gathering jobs after every inhabitant is already housed", () => {
+  it("keeps a small wood-and-stone reserve stocked even after everyone is housed", () => {
     const world = makeWorld();
     world.stockpile.x = 3;
     world.stockpile.y = 2;
     world.stockpile.inventory.food = 2;
     const first = makeWorker("worker-a", "generalist", "home-a");
     const second = makeWorker("worker-b", "generalist", "home-b");
-    world.resources.push({
-      id: "unneeded-wood",
-      kind: "wood",
-      x: 3,
-      y: 2,
-      quantity: 5,
-      maxQuantity: 5,
-      regrowEveryTicks: null
-    });
+    second.x = 2;
+    second.y = 3;
+    world.resources.push(
+      {
+        id: "reserve-wood",
+        kind: "wood",
+        x: 4,
+        y: 2,
+        quantity: 5,
+        maxQuantity: 5,
+        regrowEveryTicks: null
+      },
+      {
+        id: "reserve-stone",
+        kind: "stone",
+        x: 5,
+        y: 2,
+        quantity: 2,
+        maxQuantity: 2,
+        regrowEveryTicks: null
+      }
+    );
     world.agents.push(first, second);
 
+    stepWorld(world, 80);
+
+    expect(world.stockpile.inventory.wood).toBe(5);
+    expect(world.stockpile.inventory.stone).toBe(2);
+    expect(world.resources.every((resource) => resource.quantity === 0)).toBe(true);
+    expect(world.events.some((event) => event.kind === "gather_wood")).toBe(true);
+    expect(world.events.some((event) => event.kind === "gather_stone")).toBe(true);
+  });
+
+  it("switches workers into and out of hauling as the communal material reserve changes", () => {
+    const world = makeWorld();
+    world.stockpile.inventory.food = 2;
+    const first = makeWorker("worker-a", "generalist", "home-a");
+    const second = makeWorker("worker-b", "generalist", "home-b");
+    world.agents.push(first, second);
+    world.tick = 119;
+
+    stepWorld(world);
+    const hauler = world.agents.find((agent) => agent.role === "hauler");
+    expect(hauler).toBeDefined();
+
+    world.stockpile.inventory.wood = 5;
+    world.stockpile.inventory.stone = 2;
+    world.tick = 209;
     stepWorld(world);
 
-    expect(world.resources[0]?.quantity).toBe(5);
-    expect(world.events.some((event) => event.kind === "gather_wood")).toBe(false);
+    expect(hauler?.role).toBe("generalist");
+    expect(world.events.some((event) => event.kind === "job_changed" && event.message.includes("reserve"))).toBe(true);
+  });
+
+  it("continues scouting beyond fourteen tiles from the stockpile when the local frontier is explored", () => {
+    const world = makeWorld(64);
+    world.stockpile.x = 32;
+    world.stockpile.y = 32;
+    world.stockpile.inventory.food = 1;
+    const worker = makeWorker("worker-a", "generalist", "home-a");
+    worker.x = 33;
+    worker.y = 32;
+    worker.sightRadius = 0;
+    worker.explorationRecordIndex = -1;
+    worker.exploredTiles = [];
+    worker.explorationPublishedCount = 0;
+    world.agents.push(worker);
+
+    stepWorld(world, 24);
+
+    expect(Math.abs(worker.x - world.stockpile.x) + Math.abs(worker.y - world.stockpile.y)).toBeGreaterThan(14);
+    expect(worker.explorationPhase).toBe("outbound");
   });
 
 });

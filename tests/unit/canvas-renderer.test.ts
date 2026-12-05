@@ -389,3 +389,46 @@ describe("Canvas world renderer", () => {
   });
 
 });
+
+  
+  it("draws a muted work-tool silhouette for each specialist at close zoom", () => {
+    const renderRole = (role: import("../../src/core/types").AgentRole): number => {
+      const world = createWorld(42, { width: 16, height: 16 });
+      world.agents = [{
+        id: "worker",
+        name: "Kemi",
+        ageYears: 24,
+        x: 8,
+        y: 8,
+        traits: { curiosity: 0.5, diligence: 0.5, sociability: 0.5 },
+        needs: { hunger: 20, thirst: 20, energy: 100, health: 100 },
+        inventory: { food: 0, fish: 0, wood: 0, stone: 0 },
+        role,
+        currentGoal: "wait",
+        perceptionRadius: 12,
+        alive: true,
+        homeId: null,
+        buildingId: null
+      }];
+      const calls = { stroke: 0, strokeRect: 0 };
+      const context = {
+        canvas: { width: 96, height: 96 },
+        save() {}, restore() {}, setTransform() {}, translate() {}, scale() {},
+        clearRect() {}, fillRect() {}, beginPath() {}, closePath() {},
+        moveTo() {}, lineTo() {}, arc() {}, ellipse() {}, fill() {},
+        stroke() { calls.stroke += 1; },
+        strokeRect() { calls.strokeRect += 1; },
+        fillText() {}, setLineDash() {}
+      } as unknown as CanvasRenderingContext2D;
+      const camera = createCamera(world.width, world.height, 14);
+      new CanvasWorldRenderer().render(world, camera, context, { width: 96, height: 96 }, {
+        terrain: false, resources: false, buildings: false, stockpile: false, agents: true
+      });
+      return calls.stroke + calls.strokeRect;
+    };
+
+    const generalistCalls = renderRole("generalist");
+    for (const role of ["forager", "fisher", "farmer", "hauler", "builder"] as const) {
+      expect(renderRole(role), role + " should have a visible tool").toBeGreaterThan(generalistCalls);
+    }
+  });

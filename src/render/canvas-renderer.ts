@@ -1,4 +1,4 @@
-import type { Agent, AgentGoal, Building, FarmPlot, GridPoint, ResourceKind, ResourceNode, Stockpile, Tile, WorldState } from "../core/types";
+import type { Agent, AgentGoal, AgentRole, Building, FarmPlot, GridPoint, ResourceKind, ResourceNode, Stockpile, Tile, WorldState } from "../core/types";
 import { getCappedPixelRatio, getVisibleWorldBounds } from "./geometry";
 import type { WorldBounds } from "./geometry";
 import type { Camera, ViewportSize } from "./camera";
@@ -693,6 +693,80 @@ function drawStockpile(
   }
 }
 
+function drawRoleTool(context: CanvasRenderingContext2D, role: AgentRole, bob: number): void {
+  if (role === "generalist") return;
+
+  context.save();
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.lineWidth = 0.055;
+  context.strokeStyle = "#5b4a34";
+  context.fillStyle = "#a58a5d";
+
+  switch (role) {
+    case "forager":
+      context.fillRect(0.22, 0.08 - bob, 0.2, 0.16);
+      context.strokeRect(0.22, 0.08 - bob, 0.2, 0.16);
+      context.beginPath();
+      context.moveTo(0.22, 0.13 - bob);
+      context.lineTo(0.42, 0.13 - bob);
+      context.moveTo(0.27, 0.17 - bob);
+      context.lineTo(0.27, 0.23 - bob);
+      context.moveTo(0.36, 0.17 - bob);
+      context.lineTo(0.36, 0.23 - bob);
+      context.stroke();
+      break;
+    case "fisher":
+      context.beginPath();
+      context.moveTo(0.16, 0.18 - bob);
+      context.lineTo(0.32, -0.13 - bob);
+      context.lineTo(0.46, -0.43 - bob);
+      context.lineTo(0.43, -0.19 - bob);
+      context.stroke();
+      context.strokeStyle = "#a9b9b0";
+      context.lineWidth = 0.025;
+      context.beginPath();
+      context.moveTo(0.46, -0.43 - bob);
+      context.lineTo(0.48, -0.12 - bob);
+      context.stroke();
+      break;
+    case "farmer":
+      context.beginPath();
+      context.moveTo(0.16, 0.18 - bob);
+      context.lineTo(0.38, -0.25 - bob);
+      context.moveTo(0.27, -0.27 - bob);
+      context.lineTo(0.48, -0.23 - bob);
+      context.stroke();
+      break;
+    case "hauler":
+      context.strokeRect(0.22, 0.02 - bob, 0.23, 0.17);
+      context.beginPath();
+      context.moveTo(0.16, 0.19 - bob);
+      context.lineTo(0.48, 0.23 - bob);
+      context.moveTo(0.25, 0.19 - bob);
+      context.lineTo(0.23, 0.29 - bob);
+      context.moveTo(0.43, 0.19 - bob);
+      context.lineTo(0.45, 0.29 - bob);
+      context.arc(0.45, 0.32 - bob, 0.055, 0, Math.PI * 2);
+      context.stroke();
+      break;
+    case "builder":
+      context.beginPath();
+      context.moveTo(0.16, 0.18 - bob);
+      context.lineTo(0.38, -0.13 - bob);
+      context.stroke();
+      context.strokeStyle = "#b7b9af";
+      context.lineWidth = 0.09;
+      context.beginPath();
+      context.moveTo(0.32, -0.17 - bob);
+      context.lineTo(0.48, -0.10 - bob);
+      context.stroke();
+      break;
+  }
+
+  context.restore();
+}
+
 function drawAgentSprite(
   context: CanvasRenderingContext2D,
   position: GridPoint,
@@ -700,7 +774,9 @@ function drawAgentSprite(
   moving: boolean,
   walkPhase: number,
   facing: GridPoint,
-  cargoColour: string | null
+  cargoColour: string | null,
+  role: AgentRole,
+  zoom: number
 ): void {
   const bob = moving ? Math.abs(walkPhase) * 0.025 : 0;
   const legSwing = moving ? walkPhase * 0.09 : 0;
@@ -759,6 +835,9 @@ function drawAgentSprite(
   context.beginPath();
   context.arc(x + 0.5, y + 0.2 - bob, 0.15, Math.PI, Math.PI * 2);
   context.fill();
+
+  // Individual tools become readable at settlement/close zoom; wide views stay quiet.
+  if (zoom >= 10) drawRoleTool(context, role, bob);
 
   context.restore();
 
@@ -870,7 +949,9 @@ function drawAgents(
       motion?.isMoving(agent.id) ?? false,
       motion?.getWalkCycle(agent.id) ?? 0,
       motion?.getFacing(agent.id) ?? { x: 0, y: -1 },
-      getCargoColour(agent)
+      getCargoColour(agent),
+      agent.role,
+      zoom
     );
   }
 }

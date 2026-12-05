@@ -497,9 +497,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 }
 .activity-row:hover, .activity-row:focus-visible { background: rgba(212,188,131,.1); }
 .activity-identity { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.activity-name { color: #e0e3d5; font-size: 10px; font-weight: 680; }
-.activity-role { color: #8e9a88; font-size: 7px; font-weight: 720; letter-spacing: .13em; }
-.activity-task { color: #c1cbb8; font-size: 9px; line-height: 1.35; }
+.activity-name { color: #e0e3d5; font-size: 11px; font-weight: 700; }
+.activity-role { color: #c9b987; font-size: 9px; font-weight: 760; letter-spacing: .09em; }
+.activity-task { color: #d0d7c9; font-size: 10px; line-height: 1.4; }
 .activity-item + .activity-item { border-top: 1px solid rgba(220,225,201,.06); }
 .startup-failure {
   max-width: 620px;
@@ -724,6 +724,10 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .map-legend-swatch.is-dot { width: 9px; height: 9px; flex-basis: 9px; margin: 0 1.5px; border-radius: 50%; }
 .map-legend-swatch.is-square { width: 10px; height: 10px; flex-basis: 10px; margin: 0 1px; border-radius: 2px; }
 .map-legend-note { margin: 8px 0 0; color: #819081; font-size: 8px; line-height: 1.5; }
+.map-legend-role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.map-legend-role-item { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.map-legend-role-item strong { color: #d6d2bd; font-size: 8px; font-weight: 760; letter-spacing: .08em; }
+.map-legend-role-item span { color: #8f9b8e; font-size: 7px; font-weight: 650; letter-spacing: .06em; }
 .world-app.ui-hidden > .map-legend { display: none !important; }
 
 .preview-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; max-width: min(60%, 420px); text-align: right; }
@@ -742,7 +746,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 }
 
 
-/* Occupation is kept as text in the roster; sprites have no job markers. */
+/* Occupations use quiet held-tool silhouettes at close zoom, not clothing colours or floating badges. */
 
 /* Desktop map layout: reserve distinct zones so panels and controls do not collide. */
 @media (min-width: 1081px) {

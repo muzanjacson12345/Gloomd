@@ -44,11 +44,12 @@ const SHELTER_MATERIALS = { wood: 5, stone: 2 } as const;
 const SHELTER_WORK_TICKS = 12;
 const HAULER_LOAD_CAPACITY = 3;
 const FOOD_BUFFER_PER_INHABITANT = 1;
-const JOB_REVIEW_INTERVAL_TICKS = 60;
-const MINIMUM_JOB_TENURE_TICKS = 120;
+const JOB_REVIEW_INTERVAL_TICKS = 30;
+const MINIMUM_JOB_TENURE_TICKS = 90;
 const MAX_STORED_EVENTS = 120;
 const MAX_FARMING_DISTANCE_FROM_STOCKPILE = 18;
-const SCOUT_MAX_DISTANCE_FROM_SETTLEMENT = 14;
+const SHELTER_SITE_SEARCH_RADIUS = 14;
+const SCOUT_MAX_NEW_TILES_PER_TRIP = 640;
 
 interface Target {
   point: GridPoint;
@@ -430,8 +431,19 @@ function runSettlementScout(
     agent.plannedPath = [];
   }
 
-  if (agent.explorationPhase === "returning" ||
-      distance(agent, world.stockpile) >= SCOUT_MAX_DISTANCE_FROM_SETTLEMENT) {
+  const newTilesSinceReturn = Math.max(
+    0,
+    (agent.exploredTiles?.length ?? 0) - (agent.explorationPublishedCount ?? 0)
+  );
+  if (agent.explorationPhase === "outbound" &&
+      newTilesSinceReturn >= SCOUT_MAX_NEW_TILES_PER_TRIP) {
+    agent.explorationPhase = "returning";
+    agent.explorationTarget = null;
+    agent.destination = null;
+    agent.plannedPath = [];
+  }
+
+  if (agent.explorationPhase === "returning") {
     agent.explorationPhase = "returning";
     agent.currentGoal = "explore";
     agent.explorationTarget = null;
@@ -517,25 +529,35 @@ function committedMaterialCount(world: WorldState, kind: "wood" | "stone"): numb
   );
 }
 
-/** Maintain the 5 wood : 2 stone shelter recipe across stored and carried materials. */
+function shelterMaterialReserveTarget(world: WorldState): { wood: number; stone: number } {
+  const livingPopulation = world.agents.filter((agent) => agent.alive).length;
+  if (livingPopulation === 0) return { wood: 0, stone: 0 };
+
+  const capacity = world.stockpile.capacityPerResource;
+  const maxCompleteBundles = Math.max(0, Math.min(
+    Math.floor(capacity / SHELTER_MATERIALS.wood),
+    Math.floor(capacity / SHELTER_MATERIALS.stone)
+  ));
+  const desiredBundles = Math.min(maxCompleteBundles, Math.max(1, Math.ceil(livingPopulation / 10)));
+  return {
+    wood: desiredBundles * SHELTER_MATERIALS.wood,
+    stone: desiredBundles * SHELTER_MATERIALS.stone
+  };
+}
+
+/** Keep a small population-scaled shelter-material reserve, even after everyone is housed. */
 function materialNeededBySettlement(world: WorldState): "wood" | "stone" | null {
-  // Only collect another shelter recipe when at least one living inhabitant
-  // still lacks a home that is not already represented by an active project.
-  const unhoused = world.agents.filter((agent) => agent.alive && agent.homeId === null).length;
-  const activeProjects = world.buildings.filter((building) => building.status === "under_construction").length;
-  if (unhoused <= activeProjects) return null;
+  const target = shelterMaterialReserveTarget(world);
+  if (target.wood === 0 || target.stone === 0) return null;
 
   const wood = committedMaterialCount(world, "wood");
   const stone = committedMaterialCount(world, "stone");
-  const capacity = world.stockpile.capacityPerResource;
-
-  if (wood >= capacity && stone >= capacity) return null;
-  if (wood >= SHELTER_MATERIALS.wood && stone >= SHELTER_MATERIALS.stone) return null;
-  if (wood >= capacity) return "stone";
-  if (stone >= capacity) return "wood";
-  if (wood >= SHELTER_MATERIALS.wood) return "stone";
-  if (stone >= SHELTER_MATERIALS.stone) return "wood";
-  return wood * 2 <= stone * 5 ? "wood" : "stone";
+  if (wood >= target.wood && stone >= target.stone) return null;
+  if (wood >= target.wood) return "stone";
+  if (stone >= target.stone) return "wood";
+  return wood * SHELTER_MATERIALS.stone <= stone * SHELTER_MATERIALS.wood
+    ? "wood"
+    : "stone";
 }
 
 function gatherHaulerMaterial(
@@ -558,10 +580,10 @@ function gatherHaulerMaterial(
   if (!moveToward(world, agent, target)) return true;
 
   const committed = committedMaterialCount(world, kind);
-  const recipeTarget = kind === "wood" ? SHELTER_MATERIALS.wood : SHELTER_MATERIALS.stone;
-  const remainingForRecipe = Math.max(0, recipeTarget - committed);
+  const targetReserve = shelterMaterialReserveTarget(world)[kind];
+  const remainingForReserve = Math.max(0, targetReserve - committed);
   const availableCapacity = Math.max(0, world.stockpile.capacityPerResource - committed);
-  const loadAmount = Math.min(HAULER_LOAD_CAPACITY, remainingForRecipe, availableCapacity);
+  const loadAmount = Math.min(HAULER_LOAD_CAPACITY, remainingForReserve, availableCapacity);
   const gathered = takeResource(world, target.resource.id, loadAmount);
   releaseWorksite(world, agent.id, "resource", target.resource.id);
   if (gathered <= 0) {
@@ -942,7 +964,7 @@ function findShelterSite(world: WorldState, agent: Agent): GridPoint | null {
     const currentIndex = queue[head]!;
     const current = { x: currentIndex % world.width, y: Math.floor(currentIndex / world.width) };
 
-    if (distance(agent, current) <= SCOUT_MAX_DISTANCE_FROM_SETTLEMENT) {
+    if (distance(agent, current) <= SHELTER_SITE_SEARCH_RADIUS) {
       for (const direction of directions) {
         const site = { x: current.x + direction.x, y: current.y + direction.y };
         if (isClearSite(site)) return site;
@@ -1078,12 +1100,9 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
 
   const unhoused = living.filter((agent) => agent.homeId === null).length;
   const activeProjects = world.buildings.filter((building) => building.status === "under_construction").length;
-  const remainingHousingDemand = Math.max(0, unhoused - activeProjects);
-  const shelterReady = remainingHousingDemand > 0 && hasShelterMaterials(world);
-  const materialShortage = remainingHousingDemand > 0 && !shelterReady &&
-    materialNeededBySettlement(world) !== null;
+  const materialShortage = materialNeededBySettlement(world) !== null;
   const haulerWorkers = materialShortage
-    ? Math.min(4, Math.max(1, Math.ceil(remainingHousingDemand / 12)))
+    ? Math.min(4, Math.max(1, Math.ceil(living.length / 12)))
     : 0;
   const availableShelterBundles = Math.min(
     Math.floor(world.stockpile.inventory.wood / SHELTER_MATERIALS.wood),
@@ -1116,7 +1135,7 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
     (agent) => nearestFish(world, agent) !== null);
   fillRole("farmer", farmerWorkers, "the settlement has seeds and suitable land for growing food");
   fillRole("forager", Math.max(0, foodWorkers - fisherWorkers), "the communal meal reserve is below its target");
-  fillRole("hauler", haulerWorkers, "the settlement needs wood or stone for shelter construction");
+  fillRole("hauler", haulerWorkers, "the communal wood and stone reserve needs replenishing");
   fillRole("builder", builderWorkers, "stored materials and unhoused residents make shelter building possible");
 
   for (const agent of remaining) {
