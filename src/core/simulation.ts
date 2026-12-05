@@ -216,7 +216,10 @@ function nearestResource(
     if (resourceDistance > agent.perceptionRadius &&
         (!includeKnownRemote || !hasExploredTile(agent, resourceIndex, world))) continue;
 
-    const path = findPath(world, agent, point);
+    const path = findPath(world, agent, point, (routePoint) =>
+      distance(agent, routePoint) <= agent.perceptionRadius ||
+      hasExploredTile(agent, routePoint.y * world.width + routePoint.x, world)
+    );
     if (path === null) continue;
 
     if (

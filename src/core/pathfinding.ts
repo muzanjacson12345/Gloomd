@@ -97,9 +97,11 @@ function heuristic(a: GridPoint, b: GridPoint): number {
 export function findPath(
   world: WorldState,
   start: GridPoint,
-  goal: GridPoint
+  goal: GridPoint,
+  canTraverse?: (point: GridPoint) => boolean
 ): GridPoint[] | null {
-  if (!isWalkableTile(world, start) || !isWalkableTile(world, goal)) return null;
+  if (!isWalkableTile(world, start) || !isWalkableTile(world, goal) ||
+      (canTraverse && !canTraverse(goal))) return null;
   if (start.x === goal.x && start.y === goal.y) return [];
 
   const total = world.width * world.height;
@@ -167,7 +169,7 @@ export function findPath(
         x: currentPoint.x + direction.x,
         y: currentPoint.y + direction.y
       };
-      if (!isWalkableTile(world, point)) continue;
+      if (!isWalkableTile(world, point) || (canTraverse && !canTraverse(point))) continue;
 
       const neighborIndex = point.y * world.width + point.x;
       if (closed[neighborIndex] === 1) continue;

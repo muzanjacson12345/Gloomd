@@ -95,4 +95,27 @@ describe("grid pathfinding", () => {
 
     expect(findPath(world, { x: 1, y: 0 }, { x: 1, y: 0 })).toEqual([]);
   });
+
+  it("can restrict a route to tiles the traveller is allowed to use", () => {
+    const world = makeWorld(["......."]);
+    const partiallyKnown = new Set([1, 5, 6]);
+    expect(findPath(
+      world,
+      { x: 0, y: 0 },
+      { x: 6, y: 0 },
+      (point) => partiallyKnown.has(point.x)
+    )).toBeNull();
+
+    const fullyKnown = new Set([1, 2, 3, 4, 5, 6]);
+    expect(findPath(
+      world,
+      { x: 0, y: 0 },
+      { x: 6, y: 0 },
+      (point) => fullyKnown.has(point.x)
+    )).toEqual([
+      { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 },
+      { x: 4, y: 0 }, { x: 5, y: 0 }, { x: 6, y: 0 }
+    ]);
+  });
+
 });

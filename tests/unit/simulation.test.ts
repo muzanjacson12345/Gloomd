@@ -1035,4 +1035,73 @@ describe("autonomous agents and consequential actions", () => {
     expect(world.buildings[0]?.builderId).toBe(replacement.id);
   });
 
+
+  it("does not follow a mapped remote food node through an unexplored route", () => {
+    const world = makeWorld();
+    const agent = makeAgent({
+      x: 1,
+      y: 1,
+      role: "forager",
+      currentGoal: "wait",
+      perceptionRadius: 1,
+      sightRadius: 0,
+      explorationRecordIndex: -1,
+      exploredTiles: [],
+      explorationComplete: false,
+      needs: { hunger: 65, thirst: 0, energy: 100, health: 100 }
+    });
+    const foodIndex = 1 * world.width + 6;
+    world.exploredTiles = [foodIndex];
+    world.resources.push({
+      id: "remote-food-behind-unknown-land",
+      kind: "wild_food",
+      x: 6,
+      y: 1,
+      quantity: 1,
+      maxQuantity: 1,
+      regrowEveryTicks: null
+    });
+    world.agents.push(agent);
+
+    stepWorld(world);
+
+    expect(agent.inventory.food).toBe(0);
+    expect(agent.currentGoal).toBe("explore");
+    expect(agent.x).toBe(2);
+    expect(world.resources[0]?.quantity).toBe(1);
+  });
+
+  it("uses a mapped remote food node when every tile along the route is known", () => {
+    const world = makeWorld();
+    const agent = makeAgent({
+      x: 1,
+      y: 1,
+      role: "forager",
+      currentGoal: "wait",
+      perceptionRadius: 1,
+      sightRadius: 0,
+      explorationRecordIndex: -1,
+      exploredTiles: [],
+      explorationComplete: false,
+      needs: { hunger: 65, thirst: 0, energy: 100, health: 100 }
+    });
+    world.exploredTiles = Array.from({ length: 6 }, (_, offset) => 1 * world.width + offset + 1);
+    world.resources.push({
+      id: "remote-food-on-mapped-route",
+      kind: "wild_food",
+      x: 6,
+      y: 1,
+      quantity: 1,
+      maxQuantity: 1,
+      regrowEveryTicks: null
+    });
+    world.agents.push(agent);
+
+    stepWorld(world);
+
+    expect(agent.currentGoal).toBe("seek_food");
+    expect(agent.x).toBe(2);
+    expect(world.resources[0]?.quantity).toBe(1);
+  });
+
 });
