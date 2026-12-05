@@ -54,6 +54,7 @@ Completed on `main` without adding new jobs or gameplay systems:
 - [x] Maintain a population-scaled wood/stone reserve (one shelter-material bundle per five inhabitants) even when everyone is already housed, and staff haulers against that real reserve demand.
 - [x] Count only genuinely new-to-settlement tiles towards each scout's 640-tile discovery budget so already shared map knowledge does not shorten an expedition.
 - [x] Show live occupation counts above the People roster while keeping the individual job/task list.
+- [x] Constrain mapped remote resource paths to locally visible or previously explored tiles; a known destination alone does not reveal the route.
 - [x] Make ordinary job reviews and tenure checks more responsive while retaining a cooldown to prevent assignment flapping.
 - [x] Added regression coverage for idle fallback, scout rotation/frontier claims, resource shortages, builder capacity/recovery and urgent survival search.
 - [x] Verified tests, type-check, production build and GitHub Pages publishing on the latest maintenance commit.

@@ -120,7 +120,7 @@ Already implemented:
 - minimap markers for settlement buildings;
 - cached Canvas terrain: one static raster image per generated map plus lazily cached close-zoom detail chunks, with active redraws capped at 30 fps and no continuous map redraw while paused;
 - restrained individual/cluster sprites without permanent job letters, icons or role-coloured clothing; close-zoom specialists carry small muted tool silhouettes, while current occupation/task and a compact workforce count summary remain readable in the People panel;
-- line-of-sight exploration memory per inhabitant plus settlement-wide shared discovery, population-scaled frontier scouting with distinct claims and return trips based only on genuinely new-to-settlement discoveries, rather than a fixed home radius;
+- line-of-sight exploration memory per inhabitant plus settlement-wide shared discovery, population-scaled frontier scouting with distinct claims and return trips based only on genuinely new-to-settlement discoveries, rather than a fixed home radius; mapped remote resources are reachable only along explored or locally visible routes;
 - farm plots are shared settlement assets available to any living farmer, rather than owned by the first farmer to create them.
 - individual NPC click/inspector, follow mode and live activity roster;
 - pause, 1x/2x/4x speed and stop simulation time when the tab is hidden;
