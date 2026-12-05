@@ -69,4 +69,30 @@ describe("temporary worksite reservations", () => {
 
     expect(world.workReservations).toHaveLength(0);
   });
+  it("keeps a failed-field cleanup claim while the farmer is travelling, then releases it when interrupted", () => {
+    const world = createWorld(404, { width: 24, height: 24 });
+    world.agents = createStarterAgents(world, 1);
+    const farmer = world.agents[0];
+    if (!farmer) throw new Error("Test farmer was not created");
+    farmer.currentGoal = "clear_failed_field";
+    world.farmPlots = [{
+      id: "withered-field",
+      x: 5,
+      y: 5,
+      stage: "withered",
+      growthProgress: 0,
+      lastTendedTick: 0
+    }];
+
+    expect(reserveWorksite(world, farmer.id, "farm_plot", "withered-field", 5, 5)).toBe(true);
+    pruneWorksiteReservations(world);
+
+    expect(world.workReservations).toHaveLength(1);
+    expect(world.workReservations?.[0]?.targetId).toBe("withered-field");
+
+    farmer.currentGoal = "wait";
+    pruneWorksiteReservations(world);
+    expect(world.workReservations).toHaveLength(0);
+  });
+
 });

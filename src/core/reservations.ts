@@ -1,7 +1,7 @@
 import type { WorkReservationKind, WorldState } from "./types";
 
 const RESOURCE_GOALS = new Set(["seek_food", "seek_fish", "gather_wood", "gather_stone"]);
-const FARM_GOALS = new Set(["plant_crop", "tend_crop", "harvest_crop"]);
+const FARM_GOALS = new Set(["plant_crop", "tend_crop", "harvest_crop", "clear_failed_field"]);
 
 export function isWorksiteReserved(
   world: WorldState,
