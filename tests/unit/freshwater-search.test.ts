@@ -90,7 +90,7 @@ describe("bounded freshwater search", () => {
       x: 1,
       y: 1,
       exploredTiles: []
-    } as Agent;
+    } as unknown as Agent;
 
     expect(findNearestFreshwaterBank(world, agent, 4)).toBeNull();
     expect(findNearestFreshwaterBank(world, agent, 4, agent)).toEqual(
