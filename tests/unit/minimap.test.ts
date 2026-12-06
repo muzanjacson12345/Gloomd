@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { drawMiniMap, miniMapToWorld, worldToMiniMap } from "../../src/render/minimap";
 import { createWorld } from "../../src/core/world-generation";
+import { createCamera } from "../../src/render/camera";
 
 describe("minimap coordinates", () => {
   const world = { width: 128, height: 96 };
@@ -46,7 +47,7 @@ describe("minimap symbols", () => {
       canvas: { width: 160, height: 120 }, clearRect() {}, fillRect() {},
       beginPath() {}, arc() { calls.arc += 1; }, fill() {}, stroke() {}, strokeRect() {}
     } as unknown as CanvasRenderingContext2D;
-    drawMiniMap(context, world, { centerX: 8, centerY: 8, zoom: 1 });
+    drawMiniMap(context, world, createCamera(world.width, world.height, 1));
     expect(calls.arc).toBeGreaterThan(1);
   });
 });
