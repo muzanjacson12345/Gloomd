@@ -170,13 +170,16 @@ Still not implemented:
 **Progress:** initial implementation added to source on 2026-11-27; fresh build/browser verification pending.
 
 1. [x] Smooth visual interpolation between authoritative grid steps and lightweight walking motion.
+   - [x] Replace per-tile stop-start easing with constant-speed travel and gradual facing changes.
+   - [x] Use eight-direction routes for work, freshwater and exploration; diagonal steps must have both side tiles clear.
+   - [x] Treat living inhabitants as dynamic obstacles and re-route around occupied tiles where a safe alternative exists.
 2. [x] Button-activated rectangle selection, group highlight and Escape-to-exit.
 3. [x] Selective routes, trails, destination markers and obstacle-aware vision overlay for selected agents.
 4. [x] Minimap, fit-world, wider opening zoom and cinematic hide-UI mode.
 5. [ ] Verify at 1x/2x/4x and ensure animation does not skip or desynchronise when multiple simulation ticks run in one display frame.
 6. [ ] Add facing direction, carrying posture and load/terrain speed effects after the base movement is verified.
 
-**Acceptance:** the user can watch a villager walk continuously between tiles; select one or a group without interfering with normal panning; switch overlays on/off; inspect routes and vision; navigate between whole-world and local views; hide the UI. Do not mark complete until browser testing confirms it.
+**Acceptance:** villagers use diagonal shortcuts without cutting blocked corners, never enter a tile occupied by another living inhabitant, and re-route around a person when a safe alternative exists. Rendered steps move at a steady rate and facing changes are eased. The user can select one or a group without interfering with normal panning; switch overlays on/off; inspect routes and vision; navigate between whole-world and local views; hide the UI. Do not mark complete until browser testing confirms it.
 
 ### Stage 2 — reliable world persistence
 

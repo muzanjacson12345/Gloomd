@@ -4,7 +4,7 @@
 
 **Goal:** Give GLOOMD continuous NPC travel and a selectable, map-first observation experience without weakening the simulation or harming modest-PC performance.
 
-**Architecture:** Keep integer grid positions authoritative. Record each real movement step during fixed simulation ticks and animate the queued steps on the render clock. Implement selection as a dedicated input mode and render optional overlays only for selected agents.
+**Architecture:** Keep integer grid positions authoritative. Use eight legal neighbouring steps with strict diagonal corner checks; living inhabitants are dynamic obstacles and blocked moves are re-routed when possible. Record completed steps during fixed simulation ticks and animate them with constant-speed interpolation plus eased facing. Implement selection as a dedicated input mode and render optional overlays only for selected agents.
 
 **Tech Stack:** Existing TypeScript, Vite, native Canvas 2D, Vitest; no new runtime dependency.
 
@@ -15,7 +15,8 @@
 - Map fills the viewport and remains dominant.
 - Browser-local simulation only; no paid API, server or external database.
 - Pausing or hiding the tab stops both simulation and presentation catch-up.
-- Preserve current map generation, pathfinding and authoritative action timing.
+- Preserve current map generation and authoritative action timing; route searches use eight directions without cutting blocked corners.
+- Two living inhabitants must never occupy the same grid tile after a simulation step.
 - Use native Canvas 2D unless a measured bottleneck justifies a renderer change.
 - Avoid displaying overlays for all NPCs by default.
 - Keep existing main branch workflow and run GitHub Actions checks.
@@ -23,6 +24,8 @@
 ## Review focus
 
 - 4x speed or delayed render frame where several tile moves happen before one frame; every step must be queued in order.
+- Diagonal movement beside one or two blocked side cells; never cut a blocked corner.
+- Two villagers meeting in a narrow passage or one standing on a work/approach tile; neither may overlap or pass through the other.
 - Pause/visibility loss; animations must not continue or jump ahead.
 - Selection drag initiated over controls; it must not begin map selection.
 - Empty-area selection; clear selection and return to pan/inspect behaviour correctly.
@@ -46,7 +49,7 @@
 Steps:
 1. Test a movement at 50% progress, arrival at 100%, sequential queued movement and recent trail retention.
 2. Run focused test and confirm missing API failure.
-3. Implement bounded per-agent movement queues with smooth interpolation and short trail history.
+3. Implement bounded per-agent movement queues with constant-speed interpolation, eased facing and short trail history.
 4. In each fixed tick, snapshot integer positions before `stepWorld`, compare after and enqueue each legal one-tile transition in deterministic order.
 5. Advance the animator by simulation elapsed time (including speed multiplier) only when simulation can advance.
 6. Render NPCs and follow camera using interpolated positions; keep click-selection grounded in authoritative tile or interpolated visual position consistently.

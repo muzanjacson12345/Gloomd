@@ -24,7 +24,7 @@ Use AgentArenaAI as the main visual and simulation reference, but distinguish ch
 - Prefer TypeScript, Vite and the existing native Canvas 2D renderer unless profiling demonstrates a real need to change.
 - Preserve the full-window map, pan/zoom and unobtrusive inspection.
 - Simulation state is authoritative. Rendering may interpolate visuals, but must not invent movement, resources or actions.
-- Grid pathfinding and collision remain authoritative even when visual movement is smooth.
+- Eight-direction grid pathfinding and collision remain authoritative: diagonal steps require both adjacent side tiles to be walkable, and a living inhabitant's occupied tile blocks another inhabitant's step. Re-route around moving people when possible; visual interpolation must never change simulation position or bypass a collision.
 - All actions that gather, consume, carry, craft or build must update actual world quantities.
 - Save/load must preserve the complete simulation state. Save format v1 and IndexedDB autosave are now in source; do not claim they are verified until fresh tests and browser checks pass.
 - The web-app manifest and offline service worker are now in source; do not claim offline behaviour is verified until tested after a successful first online visit.
