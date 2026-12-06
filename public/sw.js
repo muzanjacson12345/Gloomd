@@ -2,7 +2,7 @@
  * Bump CACHE_NAME whenever the static app shell changes in a release.
  * The simulation and saved worlds remain local to IndexedDB in the browser.
  */
-const CACHE_NAME = "gloomd-shell-v8";
+const CACHE_NAME = "gloomd-shell-v9";
 const APP_ROOT = new URL("./", self.registration.scope).toString();
 const APP_MANIFEST = new URL("./manifest.webmanifest", self.registration.scope).toString();
 const APP_ICON = new URL("./gloomd-icon.svg", self.registration.scope).toString();

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createStarterAgents } from "../../src/core/agents";
 import { stepWorld } from "../../src/core/simulation";
 import { takeResource } from "../../src/core/resources";
+import { reserveWorksite } from "../../src/core/reservations";
 import { createWorld, relocateStockpileNear } from "../../src/core/world-generation";
 import type { Agent, Tile, WorldState } from "../../src/core/types";
 
@@ -111,6 +112,34 @@ describe("autonomous agents and consequential actions", () => {
     for (const agent of agents) {
       expect(world.tiles[agent.y]?.[agent.x]?.walkable).toBe(true);
     }
+  });
+
+  it("releases a stale food-patch claim immediately when its route is no longer reachable", () => {
+    const world = makeWorld();
+    const blockedTile = world.tiles[1]?.[4];
+    if (!blockedTile) throw new Error("Test resource tile was not created");
+    blockedTile.walkable = false;
+    blockedTile.terrain = "mountain";
+    world.resources.push({
+      id: "blocked-food",
+      kind: "wild_food",
+      x: 4,
+      y: 1,
+      quantity: 2,
+      maxQuantity: 2,
+      regrowEveryTicks: null
+    });
+    const agent = makeAgent({
+      currentGoal: "seek_food",
+      needs: { hunger: 0, thirst: 0, energy: 100, health: 100 }
+    });
+    world.agents.push(agent);
+    expect(reserveWorksite(world, agent.id, "resource", "blocked-food", 4, 1)).toBe(true);
+
+    stepWorld(world);
+
+    expect(world.workReservations ?? []).toHaveLength(0);
+    expect(agent.currentGoal).not.toBe("seek_food");
   });
 
   it("gathers only reachable food and transfers the exact quantity to inventory", () => {

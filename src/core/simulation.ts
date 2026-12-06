@@ -751,7 +751,18 @@ function gatherMealUnit(
 ): boolean {
   const fishTarget = agent.role === "fisher" ? nearestFish(world, agent, true) : null;
   const target = fishTarget ?? nearestFood(world, agent, true);
-  if (!target?.resource) return false;
+  if (!target?.resource) {
+    // A previously claimed patch can become unreachable after the map changes.
+    // Release that stale claim immediately so a later worker in this tick can
+    // still use it if the route is valid from their own explored territory.
+    if (agent.currentGoal === "seek_food" || agent.currentGoal === "seek_fish") {
+      releaseAgentWorksites(world, agent.id);
+      agent.currentGoal = "wait";
+      agent.destination = null;
+      agent.plannedPath = [];
+    }
+    return false;
+  }
 
   const caughtFish = target.resource.kind === "fish";
   agent.currentGoal = caughtFish ? "seek_fish" : "seek_food";
