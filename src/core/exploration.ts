@@ -1,5 +1,5 @@
 import { computeVisibleTiles } from "./vision";
-import { isWalkableTile } from "./pathfinding";
+import { canStepBetweenWalkableTiles } from "./pathfinding";
 import type { Agent, GridPoint, WorldState } from "./types";
 
 export interface ExplorationRoute {
@@ -106,9 +106,13 @@ export function findNearestUnexploredRoute(
 
   const directions: readonly GridPoint[] = [
     { x: 1, y: 0 },
+    { x: 1, y: 1 },
     { x: 0, y: 1 },
+    { x: -1, y: 1 },
     { x: -1, y: 0 },
-    { x: 0, y: -1 }
+    { x: -1, y: -1 },
+    { x: 0, y: -1 },
+    { x: 1, y: -1 }
   ];
   let anotherAgentOwnsFrontier = false;
 
@@ -140,7 +144,7 @@ export function findNearestUnexploredRoute(
     const y = Math.floor(current / world.width);
     for (const direction of directions) {
       const point = { x: x + direction.x, y: y + direction.y };
-      if (!isWalkableTile(world, point)) continue;
+      if (!canStepBetweenWalkableTiles(world, { x, y }, point)) continue;
       const next = point.y * world.width + point.x;
       if (visited[next] === 1) continue;
       visited[next] = 1;

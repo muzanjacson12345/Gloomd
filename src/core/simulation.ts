@@ -11,7 +11,13 @@ import {
   spoilExpiredFood,
   transferFood
 } from "./food";
-import { findNearestPathToAnyTile, findPath, isWalkableTile } from "./pathfinding";
+import {
+  canStepBetweenWalkableTiles,
+  findNearestPathToAnyTile,
+  findPath,
+  isOccupiedByOtherAgent,
+  isWalkableTile
+} from "./pathfinding";
 import { findNearestUnexploredRoute, hasExploredTile, publishAgentExploration, recordAgentExploration } from "./exploration";
 import { computeVisibleTiles } from "./vision";
 import { exchangeNearbyMapKnowledge } from "./social";
@@ -224,6 +230,7 @@ function nearestResource(
         isWorksiteReserved(world, "resource", resource.id, agent.id)) continue;
 
     const point = { x: resource.x, y: resource.y };
+    if (isOccupiedByOtherAgent(world, agent.id, point)) continue;
     const resourceDistance = distance(agent, point);
     const resourceIndex = resource.y * world.width + resource.x;
     if (resourceDistance > agent.perceptionRadius &&
@@ -290,10 +297,22 @@ export function findNearestFreshwaterBank(
   const parents = new Map<number, number | null>([[startIndex, null]]);
   const directions: readonly GridPoint[] = [
     { x: 1, y: 0 },
+    { x: 1, y: 1 },
     { x: 0, y: 1 },
+    { x: -1, y: 1 },
     { x: -1, y: 0 },
-    { x: 0, y: -1 }
+    { x: -1, y: -1 },
+    { x: 0, y: -1 },
+    { x: 1, y: -1 }
   ];
+
+  const canTraverse = agent
+    ? (point: GridPoint) => {
+        const index = point.y * world.width + point.x;
+        return !isOccupiedByOtherAgent(world, agent.id, point) &&
+          (Boolean(visibleTiles?.has(index)) || hasExploredTile(agent, index, world));
+      }
+    : (point: GridPoint) => distance(point, start) <= perceptionRadius;
 
   for (let head = 0; head < queue.length; head += 1) {
     const currentIndex = queue[head];
@@ -336,16 +355,9 @@ export function findNearestFreshwaterBank(
 
     for (const direction of directions) {
       const point = { x: x + direction.x, y: y + direction.y };
-      if (!isWalkableTile(world, point)) continue;
+      if (!canStepBetweenWalkableTiles(world, { x, y }, point, canTraverse)) continue;
 
       const nextIndex = point.y * world.width + point.x;
-      if (agent) {
-        // Resource-search perception can reveal a distant destination, but
-        // it does not reveal a route through terrain hidden from line of sight.
-        if (!visibleTiles?.has(nextIndex) && !hasExploredTile(agent, nextIndex, world)) continue;
-      } else if (distance(point, start) > perceptionRadius) {
-        continue;
-      }
       if (parents.has(nextIndex)) continue;
 
       parents.set(nextIndex, currentIndex);
@@ -424,29 +436,54 @@ function nearestShelterRestTarget(world: WorldState, agent: Agent): Target | nul
 }
 
 function moveToward(world: WorldState, agent: Agent, target: Target): boolean {
+  let path = target.path.map((point) => ({ ...point }));
+  const canTraverse = (point: GridPoint) =>
+    !isOccupiedByOtherAgent(world, agent.id, point);
+  const first = path[0];
+  if (first && !canStepBetweenWalkableTiles(world, agent, first, canTraverse)) {
+    // People are dynamic obstacles. Keep the chosen goal, but repair its route
+    // around the currently occupied tile whenever another safe route exists.
+    const repaired = findPath(world, agent, target.point, canTraverse);
+    if (repaired === null) {
+      agent.destination = { ...target.point };
+      agent.plannedPath = path;
+      return false;
+    }
+    path = repaired;
+  }
+
   agent.destination = { ...target.point };
-  agent.plannedPath = target.path.map((point) => ({ ...point }));
-  const next = target.path[0];
+  agent.plannedPath = path.map((point) => ({ ...point }));
+  const next = path[0];
   if (!next) return true;
 
-  if (!isWalkableTile(world, next)) {
-    agent.plannedPath = [];
-    agent.destination = null;
-    return false;
-  }
+  if (!canStepBetweenWalkableTiles(world, agent, next, canTraverse)) return false;
   agent.x = next.x;
   agent.y = next.y;
-  agent.plannedPath = target.path.slice(1).map((point) => ({ ...point }));
+  agent.plannedPath = path.slice(1).map((point) => ({ ...point }));
   agent.needs.energy = Math.max(0, agent.needs.energy - 0.5);
   return false;
 }
 
 function moveAlongExplorationRoute(world: WorldState, agent: Agent): boolean {
-  const next = agent.plannedPath?.[0];
-  if (!next || !isWalkableTile(world, next)) return false;
+  let path = agent.plannedPath ?? [];
+  let next = path[0];
+  const canTraverse = (point: GridPoint) =>
+    !isOccupiedByOtherAgent(world, agent.id, point);
+
+  if (next && !canStepBetweenWalkableTiles(world, agent, next, canTraverse)) {
+    const target = agent.explorationTarget;
+    const repaired = target ? findPath(world, agent, target, canTraverse) : null;
+    if (repaired === null || repaired.length === 0) return false;
+    path = repaired;
+    agent.plannedPath = repaired.map((point) => ({ ...point }));
+    next = path[0];
+  }
+
+  if (!next || !canStepBetweenWalkableTiles(world, agent, next, canTraverse)) return false;
   agent.x = next.x;
   agent.y = next.y;
-  agent.plannedPath = agent.plannedPath?.slice(1) ?? [];
+  agent.plannedPath = path.slice(1).map((point) => ({ ...point }));
   agent.needs.energy = Math.max(0, agent.needs.energy - 0.5);
   const target = agent.explorationTarget;
   if (target && agent.x === target.x && agent.y === target.y) {
@@ -770,7 +807,12 @@ function nearestStockpileAccess(world: WorldState, agent: Agent): Target | null 
 
   for (const point of accessTiles) {
     if (!isWalkableTile(world, point)) continue;
-    const path = findPath(world, agent, point);
+    const path = findPath(
+      world,
+      agent,
+      point,
+      (routePoint) => !isOccupiedByOtherAgent(world, agent.id, routePoint)
+    );
     if (path === null) continue;
     if (!best || path.length < best.path.length) {
       best = { point, path };

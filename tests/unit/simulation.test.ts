@@ -1518,4 +1518,34 @@ describe("autonomous agents and consequential actions", () => {
     expect(world.resources[0]?.quantity).toBe(1);
   });
 
+  it("never moves one villager into a tile occupied by another living villager", () => {
+    const world = makeWorld();
+    world.resources.push({
+      id: "food-behind-crowd",
+      kind: "wild_food",
+      x: 4,
+      y: 1,
+      quantity: 3,
+      maxQuantity: 3,
+      regrowEveryTicks: null
+    });
+    const seeker = makeAgent({ id: "seeker", x: 1, y: 1 });
+    const blocker = makeAgent({
+      id: "blocker",
+      x: 2,
+      y: 1,
+      role: "generalist",
+      currentGoal: "wait",
+      needs: { hunger: 0, thirst: 0, energy: 100, health: 100 }
+    });
+    world.agents = [seeker, blocker];
+
+    for (let tick = 0; tick < 8; tick += 1) {
+      stepWorld(world);
+      const occupied = world.agents.filter((agent) => agent.alive)
+        .map((agent) => `${agent.x},${agent.y}`);
+      expect(new Set(occupied).size).toBe(occupied.length);
+    }
+  });
+
 });
