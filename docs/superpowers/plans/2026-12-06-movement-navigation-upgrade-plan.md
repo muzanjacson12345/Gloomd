@@ -1,6 +1,6 @@
 # GLOOMD Movement Navigation Upgrade Plan
 
-**Status:** Implementation committed to `main`; CI and Pages verification pending.
+**Status:** Implementation committed to `main`; CI tests, type-check, production build and Pages deploy succeeded for commit `42daaffba034fae0cc9b863e75cdd8d27e5e2580` on 2026-12-06. Live browser/PC review remains pending.
 
 ## Scope
 

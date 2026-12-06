@@ -1,6 +1,6 @@
 # GLOOMD Movement Navigation Upgrade
 
-**Status:** Implemented on `main`; fresh GitHub Actions and Pages verification pending as of 2026-12-06.
+**Status:** Implemented on `main`; tests, type-check, production build and both GLOOMD and standard GitHub Pages deployment workflows succeeded for commit `42daaffba034fae0cc9b863e75cdd8d27e5e2580` on 2026-12-06. Visual review on the user's PC remains pending.
 
 ## Goal
 
