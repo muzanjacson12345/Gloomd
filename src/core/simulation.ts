@@ -590,11 +590,69 @@ function materialNeededBySettlement(world: WorldState): "wood" | "stone" | null 
     : "stone";
 }
 
+function getReservedMaterialTarget(
+  world: WorldState,
+  agent: Agent
+): { kind: "wood" | "stone"; target: Target & { resource: ResourceNode } } | null {
+  if (agent.currentGoal !== "gather_wood" && agent.currentGoal !== "gather_stone") return null;
+
+  const reservation = (world.workReservations ?? []).find((candidate) =>
+    candidate.agentId === agent.id && candidate.kind === "resource"
+  );
+  if (!reservation) return null;
+
+  const resource = world.resources.find((candidate) => candidate.id === reservation.targetId);
+  const kind = resource?.kind === "wood" || resource?.kind === "stone" ? resource.kind : null;
+  const path = agent.plannedPath ?? [];
+  const atTarget = Boolean(resource && agent.x === resource.x && agent.y === resource.y);
+  const destinationMatches = resource !== undefined &&
+    agent.destination?.x === resource.x &&
+    agent.destination?.y === resource.y &&
+    reservation.x === resource.x &&
+    reservation.y === resource.y;
+  const nextStepIsValid = path.length > 0
+    ? isWalkableTile(world, path[0]!)
+    : atTarget;
+
+  if (!resource || !kind || !isResourceHarvestable(resource) ||
+      !destinationMatches || !nextStepIsValid) {
+    releaseAgentWorksites(world, agent.id);
+    agent.currentGoal = "wait_for_materials";
+    agent.destination = null;
+    agent.plannedPath = [];
+    return null;
+  }
+
+  // A different hauler may have filled this material reserve while this one
+  // was travelling. Do not gather beyond the settlement's actual requirement.
+  const reserve = shelterMaterialReserveTarget(world)[kind];
+  const committed = committedMaterialCount(world, kind);
+  if (committed >= reserve || committed >= world.stockpile.capacityPerResource) {
+    releaseAgentWorksites(world, agent.id);
+    agent.currentGoal = "wait_for_materials";
+    agent.destination = null;
+    agent.plannedPath = [];
+    return null;
+  }
+
+  return {
+    kind,
+    target: {
+      point: { x: resource.x, y: resource.y },
+      path: path.map((point) => ({ ...point })),
+      resource
+    }
+  };
+}
+
 function findNeededMaterialTarget(
   world: WorldState,
   agent: Agent,
   preferredKind: "wood" | "stone"
 ): { kind: "wood" | "stone"; target: Target & { resource: ResourceNode } } | null {
+  const reserved = getReservedMaterialTarget(world, agent);
+  if (reserved) return reserved;
+
   const reserve = shelterMaterialReserveTarget(world);
   const kinds: readonly ("wood" | "stone")[] = [
     preferredKind,

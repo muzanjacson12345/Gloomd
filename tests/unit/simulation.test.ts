@@ -367,6 +367,85 @@ describe("autonomous agents and consequential actions", () => {
   });
 
 
+  it("keeps a hauler on its claimed wood patch when a nearer patch appears", () => {
+    const world = makeWorld();
+    world.resources.push({
+      id: "original-wood",
+      kind: "wood",
+      x: 6,
+      y: 1,
+      quantity: 5,
+      maxQuantity: 5,
+      regrowEveryTicks: null
+    });
+    const hauler = makeHauler({ currentGoal: "wait" });
+    world.agents.push(hauler);
+
+    stepWorld(world);
+    expect(hauler.destination).toEqual({ x: 6, y: 1 });
+    expect(hauler.x).toBe(2);
+    expect(hauler.y).toBe(1);
+
+    world.resources.push({
+      id: "new-nearer-wood",
+      kind: "wood",
+      x: 2,
+      y: 2,
+      quantity: 5,
+      maxQuantity: 5,
+      regrowEveryTicks: null
+    });
+
+    stepWorld(world);
+
+    expect(hauler.x).toBe(3);
+    expect(hauler.y).toBe(1);
+    expect(hauler.destination).toEqual({ x: 6, y: 1 });
+    expect(world.workReservations?.some((reservation) =>
+      reservation.agentId === hauler.id && reservation.targetId === "original-wood"
+    )).toBe(true);
+  });
+
+  it("retargets a hauler when its reserved wood route becomes blocked", () => {
+    const world = makeWorld();
+    world.resources.push({
+      id: "blocked-route-wood",
+      kind: "wood",
+      x: 6,
+      y: 1,
+      quantity: 5,
+      maxQuantity: 5,
+      regrowEveryTicks: null
+    });
+    const hauler = makeHauler({ currentGoal: "wait" });
+    world.agents.push(hauler);
+
+    stepWorld(world);
+    expect(hauler.destination).toEqual({ x: 6, y: 1 });
+
+    const nextTile = world.tiles[1]?.[3];
+    if (!nextTile) throw new Error("Expected next route tile to exist");
+    nextTile.walkable = false;
+    nextTile.terrain = "mountain";
+    world.resources.push({
+      id: "alternative-wood",
+      kind: "wood",
+      x: 2,
+      y: 2,
+      quantity: 5,
+      maxQuantity: 5,
+      regrowEveryTicks: null
+    });
+
+    stepWorld(world, 2);
+
+    expect(world.workReservations?.some((reservation) =>
+      reservation.agentId === hauler.id && reservation.targetId === "blocked-route-wood"
+    )).toBe(false);
+    expect(hauler.inventory.wood).toBeGreaterThan(0);
+    expect(world.events.some((event) => event.kind === "gather_wood")).toBe(true);
+  });
+
   it("lets haulers gather wood and stone and physically return exact amounts to the stockpile", () => {
     const world = makeWorld();
     world.stockpile.x = 4;
