@@ -354,6 +354,36 @@ export function findNearestFreshwaterBank(
   return null;
 }
 
+function getCurrentFreshwaterTarget(world: WorldState, agent: Agent): Target | null {
+  if (agent.currentGoal !== "seek_water" || !agent.destination) return null;
+
+  const point = { ...agent.destination };
+  const path = agent.plannedPath ?? [];
+  const hasFreshwaterAccess = [
+    { x: point.x, y: point.y - 1 },
+    { x: point.x + 1, y: point.y },
+    { x: point.x, y: point.y + 1 },
+    { x: point.x - 1, y: point.y }
+  ].some((waterPoint) =>
+    world.tiles[waterPoint.y]?.[waterPoint.x]?.waterKind === "freshwater"
+  );
+  const atTarget = agent.x === point.x && agent.y === point.y;
+  const nextStepIsValid = path.length > 0
+    ? isWalkableTile(world, path[0]!)
+    : atTarget;
+
+  if (!isWalkableTile(world, point) || !hasFreshwaterAccess || !nextStepIsValid) {
+    agent.destination = null;
+    agent.plannedPath = [];
+    return null;
+  }
+
+  return {
+    point,
+    path: path.map((pathPoint) => ({ ...pathPoint }))
+  };
+}
+
 function nearestFreshwaterBank(world: WorldState, agent: Agent): Target | null {
   const path = findNearestFreshwaterBank(world, agent, agent.perceptionRadius, agent);
   if (path === null) return null;
@@ -1464,9 +1494,10 @@ function stepAgent(
   // damages health only after a grace period and only when no usable reserve
   // can resolve the immediate need.
   if (agent.needs.thirst >= NEED_THRESHOLD) {
+    const currentWaterTarget = getCurrentFreshwaterTarget(world, agent);
     releaseAgentWorksites(world, agent.id);
     agent.currentGoal = "seek_water";
-    const target = nearestFreshwaterBank(world, agent);
+    const target = currentWaterTarget ?? nearestFreshwaterBank(world, agent);
 
     if (!target) {
       // No water is visible nearby: use an emergency, bounded scouting trip

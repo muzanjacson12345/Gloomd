@@ -96,6 +96,71 @@ describe("autonomous agents and consequential actions", () => {
     expect(agent.needs.energy).toBe(60);
   });
 
+  it("keeps following its current freshwater bank when another bank appears closer", () => {
+    const world = makeWorld();
+    const firstWater = world.tiles[1]?.[6];
+    if (!firstWater) throw new Error("Expected first freshwater tile to exist");
+    firstWater.terrain = "river";
+    firstWater.waterKind = "freshwater";
+    firstWater.walkable = false;
+    const agent = makeAgent({
+      currentGoal: "wait",
+      needs: { hunger: 0, thirst: 90, energy: 100, health: 100 }
+    });
+    world.agents.push(agent);
+
+    stepWorld(world);
+    expect(agent.destination).toEqual({ x: 5, y: 1 });
+    expect(agent.x).toBe(2);
+    expect(agent.y).toBe(1);
+
+    const nearerWater = world.tiles[3]?.[2];
+    if (!nearerWater) throw new Error("Expected nearer freshwater tile to exist");
+    nearerWater.terrain = "river";
+    nearerWater.waterKind = "freshwater";
+    nearerWater.walkable = false;
+
+    stepWorld(world);
+
+    expect(agent.x).toBe(3);
+    expect(agent.y).toBe(1);
+    expect(agent.destination).toEqual({ x: 5, y: 1 });
+  });
+
+  it("replans a water route immediately when its next tile becomes blocked", () => {
+    const world = makeWorld();
+    const firstWater = world.tiles[1]?.[6];
+    if (!firstWater) throw new Error("Expected first freshwater tile to exist");
+    firstWater.terrain = "river";
+    firstWater.waterKind = "freshwater";
+    firstWater.walkable = false;
+    const agent = makeAgent({
+      currentGoal: "wait",
+      needs: { hunger: 0, thirst: 90, energy: 100, health: 100 }
+    });
+    world.agents.push(agent);
+
+    stepWorld(world);
+    expect(agent.destination).toEqual({ x: 5, y: 1 });
+
+    const blockedNext = world.tiles[1]?.[3];
+    if (!blockedNext) throw new Error("Expected next water-route tile to exist");
+    blockedNext.terrain = "mountain";
+    blockedNext.walkable = false;
+    const nearerWater = world.tiles[3]?.[2];
+    if (!nearerWater) throw new Error("Expected alternative freshwater tile to exist");
+    nearerWater.terrain = "river";
+    nearerWater.waterKind = "freshwater";
+    nearerWater.walkable = false;
+
+    stepWorld(world, 2);
+
+    expect(agent.x).toBe(2);
+    expect(agent.y).toBe(2);
+    expect(agent.currentGoal).toBe("drink");
+    expect(agent.needs.thirst).toBeLessThan(90);
+  });
+
   it("spawns the requested population on unique walkable tiles", () => {
     const world = createWorld(77, { width: 32, height: 24 });
     const agents = createStarterAgents(world, 30);
