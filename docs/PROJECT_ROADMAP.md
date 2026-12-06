@@ -220,6 +220,7 @@ Still not implemented:
 3. [x] Periodic workforce reviews reassign available villagers according to food reserves and shelter needs; tenure prevents constant job switching.
    - [x] If a role's primary task has no actionable target, the planner falls back to other existing food/material work or bounded scouting rather than waiting under an inactive job label.
    - [x] A population-scaled scout party claims distinct reachable frontiers; claimed frontiers do not make another agent falsely mark the map complete.
+   - [x] Workforce reviews leave outbound and returning scouts in their current role until the active expedition returns, preventing reassignment from discarding an in-progress frontier.
    - [x] Material demand and builder staffing follow outstanding housing demand, active projects and complete stored shelter recipes; unfinished projects can be resumed when their previous builder is no longer alive.
    - [x] Farmers can help with other existing settlement work while crops mature; specialists can use mapped remote resources and freshwater when the route is known.
 4. [x] Initial experience growth and work-skill scoring for foraging, fishing, hauling and building.

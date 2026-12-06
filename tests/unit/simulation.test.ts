@@ -778,6 +778,40 @@ describe("autonomous agents and consequential actions", () => {
     expect(world.resources[1]?.quantity).toBe(0);
   });
 
+  it("does not reassign an explorer before their current scouting trip returns", () => {
+    const world = makeWorld();
+    world.tick = 89;
+    world.resources.push({
+      id: "reachable-fish-during-scout-trip",
+      kind: "fish",
+      x: 5,
+      y: 1,
+      quantity: 4,
+      maxQuantity: 4,
+      regrowEveryTicks: 720
+    });
+    const scout = makeAgent({
+      role: "generalist",
+      currentGoal: "explore",
+      roleChangedTick: 0,
+      explorationPhase: "outbound",
+      explorationTarget: { x: 15, y: 15 },
+      destination: { x: 15, y: 15 },
+      homeId: "existing-home",
+      needs: { hunger: 0, thirst: 0, energy: 100, health: 100 }
+    });
+    world.agents.push(scout);
+
+    // Tick 90 triggers a workforce review. Without the expedition lock, the
+    // reachable fish patch would make this generalist a fisher and assignRole
+    // would reset their exploration phase and discard the current frontier.
+    stepWorld(world);
+
+    expect(scout.role).toBe("generalist");
+    expect(scout.roleChangedTick).toBe(0);
+    expect(scout.explorationPhase).not.toBe("idle");
+  });
+
   it("does not search for or assign fishers when the shared meal reserve is already full", () => {
     const world = makeWorld();
     world.stockpile.inventory.food = 5;

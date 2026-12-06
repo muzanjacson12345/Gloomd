@@ -1150,6 +1150,8 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
 
   const available = living.filter((agent) =>
     agent.buildingId === null &&
+    agent.explorationPhase !== "outbound" &&
+    agent.explorationPhase !== "returning" &&
     world.tick - (agent.roleChangedTick ?? 0) >= MINIMUM_JOB_TENURE_TICKS
   );
   const remaining = new Set(available);
