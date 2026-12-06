@@ -190,6 +190,41 @@ describe("real crop farming", () => {
     expect(second.x === plot.x && second.y === plot.y).toBe(false);
   });
 
+  it("keeps a farmer on its claimed ripe field when a closer field appears", () => {
+    const world = makeFarmWorld();
+    world.farmSeedBank = 0;
+    const farmer = makeFarmer({ x: 2, y: 2 });
+    world.agents.push(farmer);
+
+    const originalPlot = prepareFarmPlot(world, { x: 8, y: 8 }, farmer.id);
+    expect(originalPlot).not.toBeNull();
+    if (!originalPlot) return;
+    originalPlot.stage = "ready";
+    originalPlot.growthProgress = CROP_GROWTH_TICKS;
+
+    stepWorld(world);
+    expect(farmer.destination).toEqual({ x: 8, y: 8 });
+    expect(world.workReservations?.some((reservation) =>
+      reservation.agentId === farmer.id && reservation.targetId === originalPlot.id
+    )).toBe(true);
+
+    const nearerPlot = prepareFarmPlot(world, { x: 3, y: 4 }, farmer.id);
+    expect(nearerPlot).not.toBeNull();
+    if (!nearerPlot) return;
+    nearerPlot.stage = "ready";
+    nearerPlot.growthProgress = CROP_GROWTH_TICKS;
+
+    stepWorld(world);
+
+    expect(farmer.destination).toEqual({ x: 8, y: 8 });
+    expect(world.workReservations?.some((reservation) =>
+      reservation.agentId === farmer.id && reservation.targetId === originalPlot.id
+    )).toBe(true);
+    expect(world.workReservations?.some((reservation) =>
+      reservation.agentId === farmer.id && reservation.targetId === nearerPlot.id
+    )).toBe(false);
+  });
+
   it("lets an autonomous farmer harvest a ripe field into carried food", () => {
     const world = makeFarmWorld();
     const farmer = makeFarmer();

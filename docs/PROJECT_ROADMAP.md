@@ -224,6 +224,7 @@ Still not implemented:
    - [x] Food workers reuse their claimed resource and remaining route while it stays valid, avoiding repeated whole-map route searches and target switching; a blocked next step or exhausted patch releases the claim and triggers a fresh search.
    - [x] Material haulers now reuse their reserved wood/stone route, but abandon it if the next tile blocks or the settlement's material reserve is already satisfied.
    - [x] Thirsty inhabitants reuse a still-valid freshwater-bank route rather than running a new search every minute; if the bank or next route step becomes invalid, they immediately search for another source.
+   - [x] Farmers retain a valid reservation for the current eligible field instead of switching to a newly appeared closer plot; if that field changes stage, the existing priority order still applies, and blocked routes are repaired or released.
    - [x] Material demand and builder staffing follow outstanding housing demand, active projects and complete stored shelter recipes; unfinished projects can be resumed when their previous builder is no longer alive.
    - [x] Farmers can help with other existing settlement work while crops mature; specialists can use mapped remote resources and freshwater when the route is known.
 4. [x] Initial experience growth and work-skill scoring for foraging, fishing, hauling and building.

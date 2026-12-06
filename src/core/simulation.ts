@@ -996,8 +996,53 @@ function collectSharedRation(world: WorldState, agent: Agent, emitted: WorldEven
 }
 
 function nearestFarmPlot(world: WorldState, agent: Agent, stage: FarmPlot["stage"], tendingOnly = false): (Target & { farmPlot: FarmPlot }) | null {
+  const plots = getFarmPlots(world);
+  const ownReservation = (world.workReservations ?? []).find((reservation) =>
+    reservation.agentId === agent.id && reservation.kind === "farm_plot"
+  );
+
+  // Keep an existing field assignment when that field is still eligible for
+  // the current priority stage. New, closer fields should not make a farmer
+  // abandon a route they have already started.
+  if (ownReservation) {
+    const reservedPlot = plots.find((plot) => plot.id === ownReservation.targetId);
+    const eligible = reservedPlot?.stage === stage &&
+      !(stage === "prepared" &&
+        ((reservedPlot.soilMoisture ?? world.tiles[reservedPlot.y]?.[reservedPlot.x]?.moisture ?? 0.4) < 0.25 ||
+         (reservedPlot.soilFertility ?? 1) < FARM_SOIL_FERTILITY_PLANTING_THRESHOLD)) &&
+      !(tendingOnly && world.tick - (reservedPlot?.lastTendedTick ?? world.tick) < FARM_TEND_INTERVAL_TICKS);
+
+    if (reservedPlot && eligible) {
+      const point = { x: reservedPlot.x, y: reservedPlot.y };
+      const remainingPath = agent.plannedPath ?? [];
+      const destinationMatches = agent.destination?.x === point.x && agent.destination?.y === point.y;
+      const routeStillValid = destinationMatches &&
+        (remainingPath.length > 0
+          ? isWalkableTile(world, remainingPath[0]!)
+          : agent.x === point.x && agent.y === point.y);
+      if (routeStillValid) {
+        return {
+          point,
+          path: remainingPath.map((step) => ({ ...step })),
+          farmPlot: reservedPlot
+        };
+      }
+
+      // If a new obstacle invalidated the stored route, try the same claimed
+      // field again before releasing it and looking for another one.
+      const repairedPath = findPath(world, agent, point);
+      if (repairedPath !== null) {
+        return { point, path: repairedPath, farmPlot: reservedPlot };
+      }
+
+      releaseWorksite(world, agent.id, "farm_plot", reservedPlot.id);
+      agent.destination = null;
+      agent.plannedPath = [];
+    }
+  }
+
   let best: (Target & { farmPlot: FarmPlot }) | null = null;
-  for (const farmPlot of getFarmPlots(world)) {
+  for (const farmPlot of plots) {
     if (farmPlot.stage !== stage || isWorksiteReserved(world, "farm_plot", farmPlot.id, agent.id)) continue;
     if (stage === "prepared" &&
         ((farmPlot.soilMoisture ?? world.tiles[farmPlot.y]?.[farmPlot.x]?.moisture ?? 0.4) < 0.25 ||
