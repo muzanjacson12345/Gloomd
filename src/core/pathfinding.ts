@@ -90,16 +90,59 @@ export function isWalkableTile(world: WorldState, point: GridPoint): boolean {
   );
 }
 
+/** True when another living inhabitant currently occupies this tile. */
+export function isOccupiedByOtherAgent(
+  world: WorldState,
+  agentId: string,
+  point: GridPoint
+): boolean {
+  return world.agents.some((agent) =>
+    agent.alive && agent.id !== agentId && agent.x === point.x && agent.y === point.y
+  );
+}
+
+function canStepBetweenTiles(
+  world: WorldState,
+  from: GridPoint,
+  to: GridPoint,
+  canTraverse?: (point: GridPoint) => boolean,
+  allowDestinationOutsideTraversal = false
+): boolean {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  if (dx === 0 && dy === 0) return false;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) !== 1) return false;
+  if (!isWalkableTile(world, to) ||
+      (!allowDestinationOutsideTraversal && canTraverse && !canTraverse(to))) return false;
+
+  if (dx !== 0 && dy !== 0) {
+    const horizontal = { x: from.x + dx, y: from.y };
+    const vertical = { x: from.x, y: from.y + dy };
+    if (!isWalkableTile(world, horizontal) || !isWalkableTile(world, vertical)) return false;
+    if (canTraverse && (!canTraverse(horizontal) || !canTraverse(vertical))) return false;
+  }
+  return true;
+}
+
+/** Validate one legal eight-direction transition, including diagonal side tiles. */
+export function canStepBetweenWalkableTiles(
+  world: WorldState,
+  from: GridPoint,
+  to: GridPoint,
+  canTraverse?: (point: GridPoint) => boolean
+): boolean {
+  return canStepBetweenTiles(world, from, to, canTraverse);
+}
+
 function heuristic(a: GridPoint, b: GridPoint): number {
-  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+  return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 }
 
 /**
  * Find the closest reachable tile from a set of candidate targets in one
- * breadth-first traversal. Grid movement has uniform four-way cost, so BFS
- * gives the same shortest-route guarantee as running A* separately for every
- * candidate. Target tiles may be exempt from the knowledge predicate, while
- * every intermediate tile must pass it.
+ * breadth-first traversal. Each legal neighbouring step has equal
+ * simulation-time cost. Target tiles may be exempt from the knowledge
+ * predicate, while diagonal side tiles and intermediate tiles must pass it.
  */
 export function findNearestPathToAnyTile(
   world: WorldState,
@@ -127,9 +170,13 @@ export function findNearestPathToAnyTile(
 
   const directions: readonly GridPoint[] = [
     { x: 1, y: 0 },
+    { x: 1, y: 1 },
     { x: 0, y: 1 },
+    { x: -1, y: 1 },
     { x: -1, y: 0 },
-    { x: 0, y: -1 }
+    { x: -1, y: -1 },
+    { x: 0, y: -1 },
+    { x: 1, y: -1 }
   ];
 
   let bestTargetIndex = -1;
@@ -158,13 +205,11 @@ export function findNearestPathToAnyTile(
     const y = Math.floor(currentIndex / world.width);
     for (const direction of directions) {
       const point = { x: x + direction.x, y: y + direction.y };
-      if (!isWalkableTile(world, point)) continue;
-
       const nextIndex = point.y * world.width + point.x;
       if (distances[nextIndex] !== -1) continue;
 
       const isTarget = targetTileIndices.has(nextIndex);
-      if (!isTarget && canTraverse && !canTraverse(point)) continue;
+      if (!canStepBetweenTiles(world, { x, y }, point, canTraverse, isTarget)) continue;
 
       distances[nextIndex] = currentDistance + 1;
       parents[nextIndex] = currentIndex;
@@ -270,7 +315,7 @@ export function findPath(
         x: currentPoint.x + direction.x,
         y: currentPoint.y + direction.y
       };
-      if (!isWalkableTile(world, point) || (canTraverse && !canTraverse(point))) continue;
+      if (!canStepBetweenWalkableTiles(world, currentPoint, point, canTraverse)) continue;
 
       const neighborIndex = point.y * world.width + point.x;
       if (closed[neighborIndex] === 1) continue;

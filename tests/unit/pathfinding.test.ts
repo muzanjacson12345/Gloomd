@@ -40,7 +40,13 @@ describe("grid pathfinding", () => {
     let previous = { x: 0, y: 1 };
     for (const point of path ?? []) {
       expect(world.tiles[point.y]?.[point.x]?.walkable).toBe(true);
-      expect(Math.abs(point.x - previous.x) + Math.abs(point.y - previous.y)).toBe(1);
+      const dx = Math.abs(point.x - previous.x);
+      const dy = Math.abs(point.y - previous.y);
+      expect(Math.max(dx, dy)).toBe(1);
+      if (dx === 1 && dy === 1) {
+        expect(world.tiles[previous.y]?.[point.x]?.walkable).toBe(true);
+        expect(world.tiles[point.y]?.[previous.x]?.walkable).toBe(true);
+      }
       previous = point;
     }
   });
@@ -182,6 +188,37 @@ describe("grid pathfinding", () => {
       { x: 1, y: 0 },
       new Set([1])
     )).toEqual({ point: { x: 1, y: 0 }, path: [] });
+  });
+
+  it("uses direct diagonal steps across open ground", () => {
+    const world = makeWorld([".....", ".....", ".....", ".....", "....."]);
+    const path = findPath(world, { x: 0, y: 0 }, { x: 4, y: 4 });
+
+    expect(path).toEqual([
+      { x: 1, y: 1 },
+      { x: 2, y: 2 },
+      { x: 3, y: 3 },
+      { x: 4, y: 4 }
+    ]);
+  });
+
+  it("never cuts diagonally between two blocked side tiles", () => {
+    const world = makeWorld([".#", "#."]);
+    expect(findPath(world, { x: 0, y: 0 }, { x: 1, y: 1 })).toBeNull();
+  });
+
+  it("routes around a tile marked as a dynamic obstacle", () => {
+    const world = makeWorld([".....", ".....", "....."]);
+    const occupied = { x: 2, y: 1 };
+    const route = findPath(
+      world,
+      { x: 1, y: 1 },
+      { x: 3, y: 1 },
+      (point) => point.x !== occupied.x || point.y !== occupied.y
+    );
+
+    expect(route).not.toBeNull();
+    expect(route).not.toContainEqual(occupied);
   });
 
 });
