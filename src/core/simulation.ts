@@ -1809,13 +1809,35 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
         const first = agentsById.get(exchange.firstAgentId);
         const second = agentsById.get(exchange.secondAgentId);
         if (!first || !second) continue;
-        emit(
-          world,
-          emitted,
-          first,
-          "knowledge_shared",
-          `${first.name} and ${second.name} compared notes and exchanged ${exchange.sharedTileCount} map discoveries.`
-        );
+        if (exchange.sharedTileCount > 0) {
+          emit(
+            world,
+            emitted,
+            first,
+            "knowledge_shared",
+            `${first.name} and ${second.name} compared notes and exchanged ${exchange.sharedTileCount} map discoveries.`
+          );
+        }
+        if (exchange.teacherId && exchange.learnerId && exchange.taughtSkill) {
+          const teacher = agentsById.get(exchange.teacherId);
+          const learner = agentsById.get(exchange.learnerId);
+          if (teacher && learner) {
+            const skillVerbs = {
+              foraging: "forage",
+              fishing: "fish",
+              hauling: "haul materials",
+              building: "build",
+              farming: "farm"
+            } as const;
+            emit(
+              world,
+              emitted,
+              teacher,
+              "skill_taught",
+              `${teacher.name} showed ${learner.name} how to ${skillVerbs[exchange.taughtSkill]}; ${learner.name}'s ${exchange.taughtSkill} skill improved slightly.`
+            );
+          }
+        }
       }
     }
   }

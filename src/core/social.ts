@@ -1,14 +1,20 @@
 import { computeVisibleTiles } from "./vision";
-import type { Agent, WorldState } from "./types";
+import type { Agent, AgentSkills, WorldState } from "./types";
 
 const MAX_MAP_NOTES_PER_PERSON_PER_MEETING = 48;
 const MAX_SOCIAL_DISTANCE = 3;
+const MIN_MENTORING_SKILL_GAP = 10;
+const SKILL_LEARNING_PER_MEETING = 0.2;
+const WORK_SKILLS = ["foraging", "fishing", "hauling", "building", "farming"] as const satisfies readonly (keyof AgentSkills)[];
 
 export interface MapKnowledgeExchange {
   firstAgentId: string;
   secondAgentId: string;
   /** Total new map notes received by both participants during this meeting. */
   sharedTileCount: number;
+  teacherId?: string;
+  learnerId?: string;
+  taughtSkill?: keyof AgentSkills;
 }
 
 function manhattanDistance(first: Agent, second: Agent): number {
@@ -38,6 +44,8 @@ export function exchangeNearbyMapKnowledge(world: WorldState): MapKnowledgeExcha
   const snapshots = new Map<Agent, Set<number>>();
   const pendingNotes = new Map<Agent, Set<number>>();
   const visibleTiles = new Map<Agent, Set<number>>();
+  const skillSnapshots = new Map<Agent, AgentSkills>();
+  const mentoredAgents = new Set<Agent>();
 
   const notesKnownAtStart = (agent: Agent): Set<number> => {
     let known = snapshots.get(agent);
@@ -46,6 +54,41 @@ export function exchangeNearbyMapKnowledge(world: WorldState): MapKnowledgeExcha
       snapshots.set(agent, known);
     }
     return known;
+  };
+
+  const skillsKnownAtStart = (agent: Agent): AgentSkills => {
+    let skills = skillSnapshots.get(agent);
+    if (!skills) {
+      skills = {
+        foraging: agent.skills?.foraging ?? 0,
+        fishing: agent.skills?.fishing ?? 0,
+        hauling: agent.skills?.hauling ?? 0,
+        building: agent.skills?.building ?? 0,
+        farming: agent.skills?.farming ?? 0
+      };
+      skillSnapshots.set(agent, skills);
+    }
+    return skills;
+  };
+
+  const chooseMentorship = (
+    first: Agent,
+    second: Agent
+  ): { teacher: Agent; learner: Agent; skill: keyof AgentSkills } | null => {
+    const firstSkills = skillsKnownAtStart(first);
+    const secondSkills = skillsKnownAtStart(second);
+    let best: { teacher: Agent; learner: Agent; skill: keyof AgentSkills; gap: number } | null = null;
+    for (const skill of WORK_SKILLS) {
+      const firstGap = firstSkills[skill] - secondSkills[skill];
+      if (firstGap >= MIN_MENTORING_SKILL_GAP && (!best || firstGap > best.gap)) {
+        best = { teacher: first, learner: second, skill, gap: firstGap };
+      }
+      const secondGap = secondSkills[skill] - firstSkills[skill];
+      if (secondGap >= MIN_MENTORING_SKILL_GAP && (!best || secondGap > best.gap)) {
+        best = { teacher: second, learner: first, skill, gap: secondGap };
+      }
+    }
+    return best ? { teacher: best.teacher, learner: best.learner, skill: best.skill } : null;
   };
 
   const visibleFrom = (agent: Agent): Set<number> => {
@@ -99,11 +142,32 @@ export function exchangeNearbyMapKnowledge(world: WorldState): MapKnowledgeExcha
 
       const sharedTileCount =
         notesToShare(first, second) + notesToShare(second, first);
-      if (sharedTileCount > 0) {
+      let mentorship: ReturnType<typeof chooseMentorship> = null;
+      if (!mentoredAgents.has(first) && !mentoredAgents.has(second)) {
+        mentorship = chooseMentorship(first, second);
+      }
+      if (mentorship) {
+        mentoredAgents.add(mentorship.teacher);
+        mentoredAgents.add(mentorship.learner);
+        const learnerSkills = mentorship.learner.skills ?? {
+          foraging: 0, fishing: 0, hauling: 0, building: 0, farming: 0
+        };
+        mentorship.learner.skills = { ...learnerSkills };
+        mentorship.learner.skills[mentorship.skill] = Math.min(
+          100,
+          mentorship.learner.skills[mentorship.skill] + SKILL_LEARNING_PER_MEETING
+        );
+      }
+      if (sharedTileCount > 0 || mentorship) {
         exchanges.push({
           firstAgentId: first.id,
           secondAgentId: second.id,
-          sharedTileCount
+          sharedTileCount,
+          ...(mentorship ? {
+            teacherId: mentorship.teacher.id,
+            learnerId: mentorship.learner.id,
+            taughtSkill: mentorship.skill
+          } : {})
         });
       }
     }

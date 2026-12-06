@@ -109,6 +109,57 @@ describe("nearby social map-knowledge exchange", () => {
     expect(second.exploredTiles).toEqual([180]);
   });
 
+  it("lets a more experienced neighbour teach one real work skill", () => {
+    const world = makeWorld();
+    const teacher = makeAgent("teacher", 4, 4, [], 0);
+    teacher.skills = { foraging: 0, fishing: 0, hauling: 0, building: 0, farming: 32 };
+    const learner = makeAgent("learner", 5, 4, [], 0);
+    learner.skills = { foraging: 0, fishing: 0, hauling: 0, building: 0, farming: 10 };
+    world.agents.push(teacher, learner);
+
+    const exchanges = exchangeNearbyMapKnowledge(world);
+
+    expect(exchanges).toEqual([{
+      firstAgentId: teacher.id,
+      secondAgentId: learner.id,
+      sharedTileCount: 0,
+      teacherId: teacher.id,
+      learnerId: learner.id,
+      taughtSkill: "farming"
+    }]);
+    expect(learner.skills?.farming).toBeCloseTo(10.2);
+    expect(teacher.skills?.farming).toBe(32);
+  });
+
+  it("does not teach skills when the experience gap is too small", () => {
+    const world = makeWorld();
+    const first = makeAgent("first", 4, 4, []);
+    const second = makeAgent("second", 5, 4, []);
+    first.skills = { foraging: 0, fishing: 0, hauling: 0, building: 0, farming: 19.9 };
+    second.skills = { foraging: 0, fishing: 0, hauling: 0, building: 0, farming: 10 };
+    world.agents.push(first, second);
+
+    expect(exchangeNearbyMapKnowledge(world)).toEqual([]);
+    expect(second.skills.farming).toBe(10);
+  });
+
+  it("limits each inhabitant to one mentorship per social interval", () => {
+    const world = makeWorld();
+    const teacher = makeAgent("teacher", 4, 4, []);
+    teacher.skills = { foraging: 40, fishing: 0, hauling: 0, building: 0, farming: 0 };
+    const firstLearner = makeAgent("learner-a", 5, 4, []);
+    const secondLearner = makeAgent("learner-b", 4, 5, []);
+    firstLearner.skills = { foraging: 0, fishing: 0, hauling: 0, building: 0, farming: 0 };
+    secondLearner.skills = { foraging: 0, fishing: 0, hauling: 0, building: 0, farming: 0 };
+    world.agents.push(teacher, firstLearner, secondLearner);
+
+    const exchanges = exchangeNearbyMapKnowledge(world);
+    const lessons = exchanges.filter((exchange) => exchange.teacherId === teacher.id);
+
+    expect(lessons).toHaveLength(1);
+    expect((firstLearner.skills?.foraging ?? 0) + (secondLearner.skills?.foraging ?? 0)).toBeCloseTo(0.2);
+  });
+
   it("runs social exchanges on the simulation's calm interval and records a world event", () => {
     const world = makeWorld();
     world.tick = 29;
