@@ -1,7 +1,7 @@
 # GLOOMD — Local Knowledge Exchange
 
 **Date:** 2026-12-06  
-**Status:** First vertical slice implemented; automated verification pending.
+**Status:** Map exchange and bounded mentorship implemented; GitHub CI and Pages deployment passed on 2026-12-06. Live visual review remains pending.
 
 ## Purpose
 
@@ -15,8 +15,10 @@ Give inhabitants a first grounded social behaviour: when they meet, they can com
 - Each participant can transfer only tile knowledge already present in their own saved exploration memory.
 - A recipient gains at most 48 new private map notes during one exchange interval.
 - A person's notes are not added to the settlement-wide map just because a conversation happened. They become settlement knowledge when an informed inhabitant returns and publishes them through the existing map-sharing path.
-- Exchanges are evaluated every 30 world ticks, after agents have taken their normal actions. A world event is emitted only when new knowledge actually changes hands.
+- During the same encounter, a villager may mentor one neighbour in one work skill when their saved experience is at least 10 points higher. A learner gains only 0.2 skill points; skill levels are not copied.
+- Each villager can take part in at most one mentorship per interval. Skill comparisons use the values from the start of the interval so teaching cannot cascade through a group in one pass.
+- Exchanges are evaluated every 30 world ticks, after agents have taken their normal actions. Events are emitted only when map notes or skill experience actually change hands.
 
 ## Scope boundary
 
-This is not yet a full conversation, relationship, or teaching system. It transfers map knowledge, not invented facts, resource quantities, skills, beliefs, or memories of life events. Future work can add practical task knowledge and experience-based teaching after those systems have explicit state and tests.
+This is not yet a full conversation, relationship, or comprehensive teaching system. It transfers map knowledge and a very small amount of real work experience only; it does not transfer resource quantities, beliefs, or memories of life events. More detailed practical teaching and personal conversation memories remain future work.

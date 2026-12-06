@@ -249,7 +249,8 @@ Still not implemented:
 2. Relationships, households, families and cooperation.
 3. Information sharing, teaching and trade.
    - [x] First knowledge-sharing step: nearby inhabitants periodically exchange a bounded amount of private map knowledge when they can see one another; notes remain local until one participant returns and publishes them to the settlement map.
-   - [ ] Add personal conversation memories, practical resource/work knowledge and experience-based teaching.
+   - [x] First mentorship step: one nearby inhabitant with a 10-point work-skill advantage can teach one neighbour per encounter interval, granting a small skill gain; experience is not copied wholesale.
+   - [ ] Add personal conversation memories, practical resource/work knowledge and deeper experience-based teaching.
 4. New camps, migration and settlement splits.
 5. Leadership, collective rules, conflict, technology and culture.
 
