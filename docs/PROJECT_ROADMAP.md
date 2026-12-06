@@ -253,6 +253,7 @@ Still not implemented:
 2. Optimise using spatial indexing, update scheduling, culling and level-of-detail.
    - [x] Resource lookup now uses one nearest-target breadth-first traversal per agent instead of running a full A* route search for every matching resource node; route knowledge and deterministic resource-ID tie-breaking are preserved. Actual-device benchmarking remains outstanding.
    - [x] Close-zoom specialist sprites now use small neutral role-shaped headwear alongside their existing tools; headwear is hidden at wider views and adds no new runtime assets or dependencies.
+   - [x] Workforce reviews now resolve reachable fisher candidates only during a food shortage and reuse each result for assignment, avoiding redundant route searches when fishers are not needed.
 3. Benchmark on the user's modest PC.
 4. Tune resource rates, need rates, population and production cycles.
 5. Test saves, offline operation, browser resize, pause and high simulation speed.

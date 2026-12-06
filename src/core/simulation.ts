@@ -1151,9 +1151,15 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
   const farmerWorkers = hasActionableFarmWork(world)
     ? Math.min(2, Math.max(1, Math.ceil(living.length / 18)))
     : 0;
-  const reachableFishers = living.filter((agent) => nearestFish(world, agent, true) !== null).length;
-  const fisherWorkers = foodWorkers > 0 && reachableFishers > 0
-    ? Math.min(reachableFishers, Math.max(1, Math.ceil(foodWorkers / 4)))
+  // Fish are only relevant when the shared meal reserve is short. Resolve
+  // each inhabitant's reachable fish candidate once, then reuse that result
+  // during role assignment instead of repeating the same path search.
+  const reachableFisherCandidates = foodWorkers > 0
+    ? living.filter((agent) => nearestFish(world, agent, true) !== null)
+    : [];
+  const reachableFisherIds = new Set(reachableFisherCandidates.map((agent) => agent.id));
+  const fisherWorkers = reachableFisherCandidates.length > 0
+    ? Math.min(reachableFisherCandidates.length, Math.max(1, Math.ceil(foodWorkers / 4)))
     : 0;
 
   const unhoused = living.filter((agent) => agent.homeId === null).length;
@@ -1191,7 +1197,7 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
   };
 
   fillRole("fisher", fisherWorkers, "the communal meal reserve is low and reachable fish are available",
-    (agent) => nearestFish(world, agent, true) !== null);
+    (agent) => reachableFisherIds.has(agent.id));
   fillRole("farmer", farmerWorkers, "the settlement has seeds and suitable land for growing food");
   fillRole("forager", Math.max(0, foodWorkers - fisherWorkers), "the communal meal reserve is below its target");
   // Finish or adopt an already funded shelter before staffing background hauling.

@@ -749,6 +749,61 @@ describe("autonomous agents and consequential actions", () => {
     expect(world.resources[1]?.quantity).toBe(0);
   });
 
+  it("does not search for or assign fishers when the shared meal reserve is already full", () => {
+    const world = makeWorld();
+    world.stockpile.inventory.food = 5;
+    world.resources.push({
+      id: "available-fish-with-full-pantry",
+      kind: "fish",
+      x: 2,
+      y: 1,
+      quantity: 4,
+      maxQuantity: 4,
+      regrowEveryTicks: 720
+    });
+    const worker = makeAgent({
+      role: "generalist",
+      currentGoal: "wait",
+      roleChangedTick: -90,
+      homeId: "existing-home",
+      needs: { hunger: 0, thirst: 0, energy: 100, health: 100 }
+    });
+    world.agents.push(worker);
+
+    stepWorld(world, 30);
+
+    expect(worker.role).toBe("generalist");
+    expect(world.events.some((event) => event.kind === "job_changed" && event.message.includes("to fisher")))
+      .toBe(false);
+  });
+
+  it("assigns a reachable fisher when the shared meal reserve is short", () => {
+    const world = makeWorld();
+    world.resources.push({
+      id: "fish-for-shortage",
+      kind: "fish",
+      x: 2,
+      y: 1,
+      quantity: 4,
+      maxQuantity: 4,
+      regrowEveryTicks: 720
+    });
+    const worker = makeAgent({
+      role: "generalist",
+      currentGoal: "wait",
+      roleChangedTick: -90,
+      homeId: "existing-home",
+      needs: { hunger: 0, thirst: 0, energy: 100, health: 100 }
+    });
+    world.agents.push(worker);
+
+    stepWorld(world, 30);
+
+    expect(worker.role).toBe("fisher");
+    expect(world.events.some((event) => event.kind === "job_changed" && event.message.includes("to fisher")))
+      .toBe(true);
+  });
+
   it("lets an experienced fisher bring in a larger catch from a real fish node", () => {
     const world = makeWorld();
     const water = world.tiles[1]?.[3];
