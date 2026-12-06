@@ -305,6 +305,12 @@ export function findNearestFreshwaterBank(
     { x: 0, y: -1 },
     { x: 1, y: -1 }
   ];
+  const waterDirections: readonly GridPoint[] = [
+    { x: 1, y: 0 },
+    { x: 0, y: 1 },
+    { x: -1, y: 0 },
+    { x: 0, y: -1 }
+  ];
 
   const canTraverse = agent
     ? (point: GridPoint) => {
@@ -321,8 +327,9 @@ export function findNearestFreshwaterBank(
     const x = currentIndex % world.width;
     const y = Math.floor(currentIndex / world.width);
 
-    // A water tile is a target, never a node that the agent can enter.
-    for (const direction of directions) {
+    // Only cardinally adjacent land is a usable bank, even though travel
+    // across land can use diagonal steps.
+    for (const direction of waterDirections) {
       const waterX = x + direction.x;
       const waterY = y + direction.y;
       const waterDistance =

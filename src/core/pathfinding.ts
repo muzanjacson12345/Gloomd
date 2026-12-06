@@ -274,9 +274,13 @@ export function findPath(
   // A fixed right/down/left/up order keeps equally good routes reproducible.
   const directions: readonly GridPoint[] = [
     { x: 1, y: 0 },
+    { x: 1, y: 1 },
     { x: 0, y: 1 },
+    { x: -1, y: 1 },
     { x: -1, y: 0 },
-    { x: 0, y: -1 }
+    { x: -1, y: -1 },
+    { x: 0, y: -1 },
+    { x: 1, y: -1 }
   ];
 
   while (open.size > 0) {
