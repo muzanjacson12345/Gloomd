@@ -5,6 +5,10 @@ interface MotionSegment {
   to: GridPoint;
   elapsedMs: number;
   durationMs: number;
+  facingFromAngle: number;
+  facingToAngle: number;
+  facingElapsedMs: number;
+  facingDurationMs: number;
 }
 
 interface MotionTrack {
@@ -12,7 +16,22 @@ interface MotionTrack {
   segments: MotionSegment[];
   trail: GridPoint[];
   animationTimeMs: number;
-  facing: GridPoint;
+  facingAngle: number;
+}
+
+function normalizeAngle(angle: number): number {
+  while (angle > Math.PI) angle -= Math.PI * 2;
+  while (angle < -Math.PI) angle += Math.PI * 2;
+  return angle;
+}
+
+function facingVector(angle: number): GridPoint {
+  const x = Math.cos(angle);
+  const y = Math.sin(angle);
+  return {
+    x: Math.abs(x) < 1e-12 ? 0 : x,
+    y: Math.abs(y) < 1e-12 ? 0 : y
+  };
 }
 
 /**
@@ -52,7 +71,7 @@ export class AgentMotionAnimator {
         segments: [],
         trail: [{ ...from }],
         animationTimeMs: 0,
-        facing: { x: 0, y: -1 }
+        facingAngle: -Math.PI / 2
       };
       this.tracks.set(agentId, track);
     }
@@ -63,11 +82,26 @@ export class AgentMotionAnimator {
 
     if (segmentFrom.x === segmentTo.x && segmentFrom.y === segmentTo.y) return;
 
+    const directionAngle = Math.atan2(
+      segmentTo.y - segmentFrom.y,
+      segmentTo.x - segmentFrom.x
+    );
+    const previousAngle = track.segments.at(-1)?.facingToAngle ?? track.facingAngle;
+    const hasMovedBefore = track.trail.length > 1 || track.segments.length > 0;
+    const turn = normalizeAngle(directionAngle - previousAngle);
+    if (!hasMovedBefore) track.facingAngle = directionAngle;
+
     track.segments.push({
       from: segmentFrom,
       to: segmentTo,
       elapsedMs: 0,
-      durationMs
+      durationMs,
+      facingFromAngle: hasMovedBefore ? previousAngle : directionAngle,
+      facingToAngle: directionAngle,
+      facingElapsedMs: 0,
+      facingDurationMs: hasMovedBefore && Math.abs(turn) > 0.001
+        ? Math.min(100, durationMs * 0.5)
+        : 0
     });
   }
 
@@ -90,19 +124,21 @@ export class AgentMotionAnimator {
         track.animationTimeMs += consumed;
         remaining -= consumed;
 
+        segment.facingElapsedMs = Math.min(
+          segment.facingDurationMs,
+          segment.facingElapsedMs + consumed
+        );
         const progress = Math.min(1, segment.elapsedMs / segment.durationMs);
-        const eased = progress * progress * (3 - 2 * progress);
+        // Constant-speed interpolation avoids accelerating and stopping at
+        // every tile centre when the simulation queues one step per tick.
         track.position = {
-          x: segment.from.x + (segment.to.x - segment.from.x) * eased,
-          y: segment.from.y + (segment.to.y - segment.from.y) * eased
+          x: segment.from.x + (segment.to.x - segment.from.x) * progress,
+          y: segment.from.y + (segment.to.y - segment.from.y) * progress
         };
 
         if (progress >= 1) {
           track.position = { ...segment.to };
-          const dx = segment.to.x - segment.from.x;
-          const dy = segment.to.y - segment.from.y;
-          const length = Math.hypot(dx, dy);
-          if (length > 0) track.facing = { x: dx / length, y: dy / length };
+          track.facingAngle = segment.facingToAngle;
           track.segments.shift();
           track.trail.push({ ...segment.to });
           if (track.trail.length > this.trailLimit) {
@@ -118,20 +154,20 @@ export class AgentMotionAnimator {
     return position ? { ...position } : { ...fallback };
   }
 
-  /** Direction of the active step, or the last direction travelled. */
+  /** Smoothly rotates toward the active step, then retains the last heading. */
   getFacing(agentId: string): GridPoint {
     const track = this.tracks.get(agentId);
     if (!track) return { x: 0, y: -1 };
 
     const segment = track.segments[0];
-    if (segment) {
-      const dx = segment.to.x - segment.from.x;
-      const dy = segment.to.y - segment.from.y;
-      const length = Math.hypot(dx, dy);
-      if (length > 0) return { x: dx / length, y: dy / length };
+    if (!segment || segment.facingDurationMs === 0) {
+      return facingVector(track.facingAngle);
     }
 
-    return { ...track.facing };
+    const progress = Math.min(1, segment.facingElapsedMs / segment.facingDurationMs);
+    const eased = progress * progress * (3 - 2 * progress);
+    const turn = normalizeAngle(segment.facingToAngle - segment.facingFromAngle);
+    return facingVector(segment.facingFromAngle + turn * eased);
   }
 
   getTrail(agentId: string): GridPoint[] {

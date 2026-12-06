@@ -626,7 +626,9 @@ function startWorld(
     for (const agent of world.agents) {
       const prior = before.get(agent.id);
       if (!prior || !agent.alive) continue;
-      const distance = Math.abs(agent.x - prior.x) + Math.abs(agent.y - prior.y);
+      const deltaX = Math.abs(agent.x - prior.x);
+      const deltaY = Math.abs(agent.y - prior.y);
+      const distance = Math.max(deltaX, deltaY);
       if (distance === 1) {
         motion.enqueue(agent.id, prior, { x: agent.x, y: agent.y });
       } else if (distance > 1) {
