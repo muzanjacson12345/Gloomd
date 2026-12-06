@@ -1450,8 +1450,14 @@ function stepAgent(
   }
 
   if (agent.needs.hunger >= NEED_THRESHOLD) {
-    releaseAgentWorksites(world, agent.id);
+    // Keep a valid food/fish claim while its owner is still travelling to it.
+    // Clear unrelated work only when switching into meal seeking; a successful
+    // communal-ration trip always supersedes and releases the old resource claim.
+    if (agent.currentGoal !== "seek_food" && agent.currentGoal !== "seek_fish") {
+      releaseAgentWorksites(world, agent.id);
+    }
     if (collectSharedRation(world, agent, emitted)) {
+      releaseAgentWorksites(world, agent.id);
       // Walking to communal food does not itself protect an inhabitant from starvation.
       // Damage is applied during the journey, then naturally stops once a ration is carried.
       applySurvivalDamage(world, agent, emitted);
