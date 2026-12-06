@@ -14,6 +14,7 @@ import {
 import { findNearestPathToAnyTile, findPath, isWalkableTile } from "./pathfinding";
 import { findNearestUnexploredRoute, hasExploredTile, publishAgentExploration, recordAgentExploration } from "./exploration";
 import { computeVisibleTiles } from "./vision";
+import { exchangeNearbyMapKnowledge } from "./social";
 import { isWorksiteReserved, pruneWorksiteReservations, releaseAgentWorksites, releaseWorksite, reserveWorksite } from "./reservations";
 import type {
   Agent,
@@ -52,6 +53,7 @@ const MAX_STORED_EVENTS = 120;
 const MAX_FARMING_DISTANCE_FROM_STOCKPILE = 18;
 const SHELTER_SITE_SEARCH_RADIUS = 14;
 const SCOUT_MAX_NEW_TILES_PER_TRIP = 640;
+const SOCIAL_KNOWLEDGE_INTERVAL_TICKS = 30;
 
 interface Target {
   point: GridPoint;
@@ -1798,6 +1800,23 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
 
     for (const agent of world.agents) {
       stepAgent(world, agent, emitted);
+    }
+
+    if (world.tick % SOCIAL_KNOWLEDGE_INTERVAL_TICKS === 0) {
+      const exchanges = exchangeNearbyMapKnowledge(world);
+      const agentsById = new Map(world.agents.map((agent) => [agent.id, agent]));
+      for (const exchange of exchanges) {
+        const first = agentsById.get(exchange.firstAgentId);
+        const second = agentsById.get(exchange.secondAgentId);
+        if (!first || !second) continue;
+        emit(
+          world,
+          emitted,
+          first,
+          "knowledge_shared",
+          `${first.name} and ${second.name} compared notes and exchanged ${exchange.sharedTileCount} map discoveries.`
+        );
+      }
     }
   }
 

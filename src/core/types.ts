@@ -191,7 +191,7 @@ export interface Agent {
   destination?: GridPoint | null;
   /** Remaining grid route to destination, kept aligned with the latest decision. */
   plannedPath?: GridPoint[];
-  /** Tile indexes this inhabitant has personally discovered. */
+  /** Tile indexes this inhabitant has discovered or learned from another inhabitant. */
   exploredTiles?: number[];
   /** Current frontier tile chosen for purposeful exploration. */
   explorationTarget?: GridPoint | null;

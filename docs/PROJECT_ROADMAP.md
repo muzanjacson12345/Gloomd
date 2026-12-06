@@ -248,6 +248,8 @@ Still not implemented:
 1. Deeper experience-based specialisation and personal memory.
 2. Relationships, households, families and cooperation.
 3. Information sharing, teaching and trade.
+   - [x] First knowledge-sharing step: nearby inhabitants periodically exchange a bounded amount of private map knowledge when they can see one another; notes remain local until one participant returns and publishes them to the settlement map.
+   - [ ] Add personal conversation memories, practical resource/work knowledge and experience-based teaching.
 4. New camps, migration and settlement splits.
 5. Leadership, collective rules, conflict, technology and culture.
 
