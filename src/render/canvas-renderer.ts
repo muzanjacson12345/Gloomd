@@ -718,6 +718,78 @@ function drawStockpile(
   }
 }
 
+/**
+ * Small neutral headwear gives close-zoom specialists a second silhouette cue.
+ * It deliberately uses the same restrained material palette across jobs:
+ * no floating labels, bright role uniforms or extra wide-view detail.
+ */
+function drawRoleHeadwear(context: CanvasRenderingContext2D, role: AgentRole, bob: number): void {
+  if (role === "generalist") return;
+
+  context.save();
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.lineWidth = 0.045;
+  context.fillStyle = "#a99a75";
+  context.strokeStyle = "#625943";
+
+  switch (role) {
+    case "forager":
+      // A soft tied head-wrap, with a short knot tail at the back.
+      context.beginPath();
+      context.moveTo(-0.14, -0.40 - bob);
+      context.lineTo(0, -0.49 - bob);
+      context.lineTo(0.14, -0.40 - bob);
+      context.moveTo(0.11, -0.43 - bob);
+      context.lineTo(0.19, -0.48 - bob);
+      context.stroke();
+      break;
+    case "fisher":
+      // A compact rounded cap and short brim.
+      context.beginPath();
+      context.ellipse(0, -0.445 - bob, 0.13, 0.07, 0, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.beginPath();
+      context.moveTo(-0.15, -0.405 - bob);
+      context.lineTo(0.15, -0.405 - bob);
+      context.stroke();
+      break;
+    case "farmer":
+      // A wide sun-hat brim is the farmer's most recognisable cue.
+      context.beginPath();
+      context.ellipse(0, -0.405 - bob, 0.235, 0.035, 0, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.beginPath();
+      context.ellipse(0, -0.46 - bob, 0.13, 0.075, 0, Math.PI, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      break;
+    case "hauler":
+      // A low work cap with a forward visor.
+      context.fillRect(-0.13, -0.47 - bob, 0.25, 0.075);
+      context.strokeRect(-0.13, -0.47 - bob, 0.25, 0.075);
+      context.fillRect(0.03, -0.405 - bob, 0.16, 0.035);
+      context.strokeRect(0.03, -0.405 - bob, 0.16, 0.035);
+      break;
+    case "builder":
+      // A shallow hardhat dome, reinforced by a visible front brim and ridge.
+      context.beginPath();
+      context.ellipse(0, -0.455 - bob, 0.145, 0.08, 0, Math.PI, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.strokeRect(-0.17, -0.415 - bob, 0.34, 0.045);
+      context.beginPath();
+      context.moveTo(0, -0.53 - bob);
+      context.lineTo(0, -0.48 - bob);
+      context.stroke();
+      break;
+  }
+
+  context.restore();
+}
+
 function drawRoleTool(context: CanvasRenderingContext2D, role: AgentRole, bob: number): void {
   if (role === "generalist") return;
 
@@ -862,6 +934,8 @@ function drawAgentSprite(
 
   // Individual tools become readable at settlement/close zoom; wide views stay quiet.
   if (zoom >= 6) drawRoleTool(context, role, bob);
+  // Distinctive but neutral headwear appears only when an individual is inspectable.
+  if (zoom >= 8) drawRoleHeadwear(context, role, bob);
 
   context.restore();
 

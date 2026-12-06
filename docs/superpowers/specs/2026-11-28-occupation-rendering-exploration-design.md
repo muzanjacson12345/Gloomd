@@ -5,7 +5,7 @@
 
 ## Goals
 
-- Keep each inhabitant's current occupation and task visible in the People roster/profile, with small muted work-tool silhouettes on individual sprites at close zoom and a compact live count summary by job; do not add floating badges or role-coloured clothing.
+- Keep each inhabitant's current occupation and task visible in the People roster/profile, with small muted work-tool silhouettes and simple neutral profession-shaped headwear on individual sprites at close zoom and a compact live count summary by job; do not add floating badges or role-coloured clothing.
 - Reduce terrain-layer cost on ordinary desktop hardware.
 - Stop repeated idle redraw work while the simulation is paused.
 - Place map controls and information panels in non-overlapping desktop regions.
@@ -14,7 +14,7 @@
 
 ## Occupation language
 
-`src/core/role-visuals.ts` supplies occupation labels and matching tool descriptions for the People roster, selected-person profile and map key. The People panel also summarises how many living inhabitants hold each job. Close-zoom sprites show a small held tool (basket, fishing rod, hoe, hand cart or hammer). There are no floating job badges or role-coloured clothes; wide zoom remains visually quiet.
+`src/core/role-visuals.ts` supplies occupation labels and matching tool descriptions for the People roster, selected-person profile and map key. The People panel also summarises how many living inhabitants hold each job. Close-zoom sprites show a small held tool (basket, fishing rod, hoe, hand cart or hammer) and neutral headwear silhouettes (head-wrap, cap, sun hat, work cap or hardhat) to reinforce role recognition. There are no floating job badges or role-coloured clothes; wide zoom remains visually quiet.
 
 ## Rendering strategy
 
