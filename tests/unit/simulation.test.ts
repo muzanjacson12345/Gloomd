@@ -142,6 +142,85 @@ describe("autonomous agents and consequential actions", () => {
     expect(agent.currentGoal).not.toBe("seek_food");
   });
 
+  it("keeps following its claimed food patch when a nearer patch appears", () => {
+    const world = makeWorld();
+    world.resources.push({
+      id: "original-food",
+      kind: "wild_food",
+      x: 6,
+      y: 1,
+      quantity: 3,
+      maxQuantity: 3,
+      regrowEveryTicks: null
+    });
+    const agent = makeAgent();
+    world.agents.push(agent);
+
+    stepWorld(world);
+    expect(agent.destination).toEqual({ x: 6, y: 1 });
+    expect(agent.x).toBe(2);
+    expect(agent.y).toBe(1);
+
+    world.resources.push({
+      id: "new-nearer-food",
+      kind: "wild_food",
+      x: 2,
+      y: 2,
+      quantity: 3,
+      maxQuantity: 3,
+      regrowEveryTicks: null
+    });
+
+    stepWorld(world);
+
+    expect(agent.x).toBe(3);
+    expect(agent.y).toBe(1);
+    expect(agent.destination).toEqual({ x: 6, y: 1 });
+    expect(world.workReservations?.some((reservation) =>
+      reservation.agentId === agent.id && reservation.targetId === "original-food"
+    )).toBe(true);
+  });
+
+  it("abandons a claimed food route when its next tile becomes blocked", () => {
+    const world = makeWorld();
+    world.resources.push({
+      id: "blocked-route-food",
+      kind: "wild_food",
+      x: 6,
+      y: 1,
+      quantity: 3,
+      maxQuantity: 3,
+      regrowEveryTicks: null
+    });
+    const agent = makeAgent();
+    world.agents.push(agent);
+
+    stepWorld(world);
+    expect(agent.destination).toEqual({ x: 6, y: 1 });
+
+    const nextTile = world.tiles[1]?.[3];
+    if (!nextTile) throw new Error("Expected next route tile to exist");
+    nextTile.walkable = false;
+    nextTile.terrain = "mountain";
+    world.resources.push({
+      id: "alternative-food",
+      kind: "wild_food",
+      x: 2,
+      y: 2,
+      quantity: 2,
+      maxQuantity: 2,
+      regrowEveryTicks: null
+    });
+
+    stepWorld(world, 2);
+
+    expect(world.workReservations?.some((reservation) =>
+      reservation.agentId === agent.id && reservation.targetId === "blocked-route-food"
+    )).toBe(false);
+    expect(agent.inventory.food).toBeGreaterThan(0);
+    expect(world.events.some((event) => event.kind === "gather_food")).toBe(true);
+  });
+
   it("gathers only reachable food and transfers the exact quantity to inventory", () => {
     const world = makeWorld();
     world.resources.push({

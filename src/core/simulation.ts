@@ -743,13 +743,59 @@ function sharedFoodReserveTarget(world: WorldState): number {
   return Math.min(world.stockpile.capacityPerResource, livingPopulation * FOOD_BUFFER_PER_INHABITANT);
 }
 
+/**
+ * Reuse the resource and remaining route already claimed by a food worker.
+ * Re-planning every minute makes workers churn between nearby patches and
+ * repeats a full map search while their current route is still valid.
+ */
+function getReservedMealTarget(world: WorldState, agent: Agent): Target | null {
+  if (agent.currentGoal !== "seek_food" && agent.currentGoal !== "seek_fish") return null;
+
+  const reservation = (world.workReservations ?? []).find((candidate) =>
+    candidate.agentId === agent.id && candidate.kind === "resource"
+  );
+  if (!reservation) return null;
+
+  const resource = world.resources.find((candidate) => candidate.id === reservation.targetId);
+  const isMealResource = resource?.kind === "wild_food" || resource?.kind === "fish";
+  const atTarget = Boolean(resource && agent.x === resource.x && agent.y === resource.y);
+  const path = agent.plannedPath ?? [];
+  const destinationMatches = resource !== undefined &&
+    agent.destination?.x === resource.x &&
+    agent.destination?.y === resource.y &&
+    reservation.x === resource.x &&
+    reservation.y === resource.y;
+  const nextStepIsValid = path.length > 0
+    ? isWalkableTile(world, path[0]!)
+    : atTarget;
+
+  if (!resource || !isMealResource || !isResourceHarvestable(resource) ||
+      !destinationMatches || !nextStepIsValid) {
+    // The resource may have depleted or the world may have changed since the
+    // route was claimed. Release it now and let the worker select a new patch.
+    releaseAgentWorksites(world, agent.id);
+    agent.currentGoal = "wait";
+    agent.destination = null;
+    agent.plannedPath = [];
+    return null;
+  }
+
+  return {
+    point: { x: resource.x, y: resource.y },
+    path: path.map((point) => ({ ...point })),
+    resource
+  };
+}
+
 /** Gather one real meal unit. A true result means the agent acted or is travelling. */
 function gatherMealUnit(
   world: WorldState,
   agent: Agent,
   emitted: WorldEvent[]
 ): boolean {
-  const fishTarget = agent.role === "fisher" ? nearestFish(world, agent, true) : null;
+  const reservedTarget = getReservedMealTarget(world, agent);
+  const fishTarget = reservedTarget ??
+    (agent.role === "fisher" ? nearestFish(world, agent, true) : null);
   const target = fishTarget ?? nearestFood(world, agent, true);
   if (!target?.resource) {
     // A previously claimed patch can become unreachable after the map changes.
