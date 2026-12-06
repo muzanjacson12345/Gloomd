@@ -814,6 +814,7 @@ describe("autonomous agents and consequential actions", () => {
 
   it("does not search for or assign fishers when the shared meal reserve is already full", () => {
     const world = makeWorld();
+    world.tick = 89;
     world.stockpile.inventory.food = 5;
     world.resources.push({
       id: "available-fish-with-full-pantry",
@@ -827,13 +828,13 @@ describe("autonomous agents and consequential actions", () => {
     const worker = makeAgent({
       role: "generalist",
       currentGoal: "wait",
-      roleChangedTick: -90,
+      roleChangedTick: 0,
       homeId: "existing-home",
       needs: { hunger: 0, thirst: 0, energy: 100, health: 100 }
     });
     world.agents.push(worker);
 
-    stepWorld(world, 30);
+    stepWorld(world);
 
     expect(worker.role).toBe("generalist");
     expect(world.events.some((event) => event.kind === "job_changed" && event.message.includes("to fisher")))
@@ -854,13 +855,13 @@ describe("autonomous agents and consequential actions", () => {
     const worker = makeAgent({
       role: "generalist",
       currentGoal: "wait",
-      roleChangedTick: -90,
+      roleChangedTick: 0,
       homeId: "existing-home",
       needs: { hunger: 0, thirst: 0, energy: 100, health: 100 }
     });
     world.agents.push(worker);
 
-    stepWorld(world, 30);
+    stepWorld(world);
 
     expect(worker.role).toBe("fisher");
     expect(world.events.some((event) => event.kind === "job_changed" && event.message.includes("to fisher")))
