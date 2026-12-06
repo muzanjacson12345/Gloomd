@@ -6,6 +6,7 @@ import { computeVisibleTiles } from "../core/vision";
 import type { WorldSelectionRect } from "../ui/selection";
 import type { AgentMotionAnimator } from "./motion";
 import { getTerrainBaseColour, terrainVariation } from "./terrain-style";
+import { ROLE_VISUALS } from "../core/role-visuals";
 
 export interface RenderLayers {
   terrain?: boolean;
@@ -444,6 +445,17 @@ function drawResources(
     }
     if (resource.quantity <= 0) continue;
 
+    if (zoom < 4) {
+      const markerColours: Record<ResourceKind, string> = {
+        wild_food: "#c9856c", fish: "#73aeb0", wood: "#91ad78", stone: "#c0c6c0"
+      };
+      context.fillStyle = markerColours[resource.kind];
+      context.beginPath();
+      context.arc(resource.x + 0.5, resource.y + 0.5, 0.16, 0, Math.PI * 2);
+      context.fill();
+      continue;
+    }
+
     switch (resource.kind) {
       case "wild_food":
         drawFood(context, resource.x, resource.y);
@@ -780,11 +792,6 @@ function drawRoleTool(context: CanvasRenderingContext2D, role: AgentRole, bob: n
   context.restore();
 }
 
-const ROLE_MARKER_COLOURS: Record<AgentRole, string> = {
-  forager: "#d2a16e", fisher: "#79b8c0", farmer: "#91b879",
-  hauler: "#c0a16c", builder: "#c58d72", generalist: "#a9b3a4"
-};
-
 function drawAgentSprite(
   context: CanvasRenderingContext2D,
   position: GridPoint,
@@ -814,7 +821,7 @@ function drawAgentSprite(
   context.fill();
 
   // Every inhabitant has a clean circular base marker; its muted rim identifies the profession.
-  context.strokeStyle = selected ? "#f0d99f" : ROLE_MARKER_COLOURS[role];
+  context.strokeStyle = selected ? "#f0d99f" : ROLE_VISUALS[role].markerColor;
   context.lineWidth = selected ? 0.105 : 0.065;
   context.beginPath();
   context.arc(0, -0.02, 0.46, 0, Math.PI * 2);

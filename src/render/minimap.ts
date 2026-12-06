@@ -1,6 +1,7 @@
 import type { WorldState } from "../core/types";
 import type { Camera, ViewportSize } from "./camera";
 import { getTerrainBaseColour } from "./terrain-style";
+import { ROLE_VISUALS } from "../core/role-visuals";
 
 export interface MiniMapPoint { x: number; y: number; }
 export interface MiniMapWorldSize { width: number; height: number; }
@@ -103,14 +104,10 @@ export function drawMiniMap(
     context.fillRect(point.x - 1.15, point.y - 1.15, 2.3, 2.3);
   }
 
-  const roleColours: Record<string, string> = {
-    forager: "#d2a16e", fisher: "#79b8c0", farmer: "#91b879",
-    hauler: "#c0a16c", builder: "#c58d72", generalist: "#a9b3a4"
-  };
   for (const agent of world.agents) {
     if (!agent.alive) continue;
     const point = worldToMiniMap({ x: agent.x + 0.5, y: agent.y + 0.5 }, world, { width, height });
-    context.fillStyle = roleColours[agent.role] ?? "#d2bd8b";
+    context.fillStyle = ROLE_VISUALS[agent.role].markerColor;
     context.beginPath();
     context.arc(point.x, point.y, 1.45, 0, Math.PI * 2);
     context.fill();

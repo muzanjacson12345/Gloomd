@@ -749,6 +749,23 @@ describe("autonomous agents and consequential actions", () => {
     expect(world.resources[1]?.quantity).toBe(0);
   });
 
+  it("lets an experienced fisher bring in a larger catch from a real fish node", () => {
+    const world = makeWorld();
+    const water = world.tiles[1]?.[3];
+    if (!water) throw new Error("Freshwater test tile missing");
+    water.terrain = "river";
+    water.waterKind = "freshwater";
+    water.walkable = false;
+    world.resources.push({ id: "experienced-fisher-school", kind: "fish", x: 2, y: 1, quantity: 3, maxQuantity: 3, regrowEveryTicks: 720 });
+    const fisher = makeAgent({ role: "fisher", currentGoal: "seek_fish", x: 1, y: 1,
+      skills: { foraging: 0, fishing: 60, hauling: 0, building: 0, farming: 0 },
+      needs: { hunger: 0, thirst: 0, energy: 100, health: 100 } });
+    world.agents.push(fisher);
+    stepWorld(world, 2);
+    expect(fisher.inventory.fish).toBe(3);
+    expect(world.resources[0]?.quantity).toBe(0);
+  });
+
   it("lets a fisher travel to a freshwater bank, catch fish and eat the catch", () => {
     const world = makeWorld();
     const water = world.tiles[1]?.[3];
