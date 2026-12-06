@@ -85,17 +85,38 @@ export function drawMiniMap(
     }
   }
 
+  const resourceColours: Record<string, string> = {
+    wood: "#91ad78", stone: "#c0c6c0", wild_food: "#c9856c", fish: "#73b0b5"
+  };
+  for (const resource of world.resources) {
+    if (resource.quantity <= 0) continue;
+    const point = worldToMiniMap({ x: resource.x + 0.5, y: resource.y + 0.5 }, world, { width, height });
+    context.fillStyle = resourceColours[resource.kind] ?? "#d0c8ad";
+    context.beginPath();
+    context.arc(point.x, point.y, 1.05, 0, Math.PI * 2);
+    context.fill();
+  }
+
   for (const building of world.buildings) {
     const point = worldToMiniMap({ x: building.x + 0.5, y: building.y + 0.5 }, world, { width, height });
     context.fillStyle = building.status === "complete" ? "#e0cea0" : "#a98a6b";
     context.fillRect(point.x - 1.15, point.y - 1.15, 2.3, 2.3);
   }
 
-  context.fillStyle = "#d2bd8b";
+  const roleColours: Record<string, string> = {
+    forager: "#d2a16e", fisher: "#79b8c0", farmer: "#91b879",
+    hauler: "#c0a16c", builder: "#c58d72", generalist: "#a9b3a4"
+  };
   for (const agent of world.agents) {
     if (!agent.alive) continue;
     const point = worldToMiniMap({ x: agent.x + 0.5, y: agent.y + 0.5 }, world, { width, height });
-    context.fillRect(point.x - 0.65, point.y - 0.65, 1.3, 1.3);
+    context.fillStyle = roleColours[agent.role] ?? "#d2bd8b";
+    context.beginPath();
+    context.arc(point.x, point.y, 1.45, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = "#17231c";
+    context.lineWidth = 0.55;
+    context.stroke();
   }
 
   const halfWidth = width / (2 * camera.zoom);

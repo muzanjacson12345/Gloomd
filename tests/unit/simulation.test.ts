@@ -80,6 +80,21 @@ function makeHauler(overrides: Partial<Agent> = {}): Agent & {
 }
 
 describe("autonomous agents and consequential actions", () => {
+  it("keeps resting until energy has recovered instead of restarting work at the first few points", () => {
+    const world = makeWorld();
+    const agent = makeAgent({
+      needs: { hunger: 0, thirst: 0, energy: 20, health: 100 },
+      currentGoal: "rest",
+      role: "generalist"
+    });
+    world.agents.push(agent);
+
+    stepWorld(world, 20);
+
+    expect(agent.currentGoal).toBe("rest");
+    expect(agent.needs.energy).toBe(60);
+  });
+
   it("spawns the requested population on unique walkable tiles", () => {
     const world = createWorld(77, { width: 32, height: 24 });
     const agents = createStarterAgents(world, 30);

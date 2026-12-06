@@ -41,6 +41,7 @@ const FOOD_RESTORE = 35;
 const WATER_RESTORE = 45;
 const OUTDOOR_REST_RECOVERY = 2;
 const SHELTER_REST_RECOVERY = 4;
+const REST_RECOVERY_TARGET = 65;
 const SHELTER_MATERIALS = { wood: 5, stone: 2 } as const;
 const SHELTER_WORK_TICKS = 12;
 const HAULER_LOAD_CAPACITY = 3;
@@ -748,10 +749,15 @@ function gatherMealUnit(
 
   const caughtFish = target.resource.kind === "fish";
   agent.currentGoal = caughtFish ? "seek_fish" : "seek_food";
-  if (!reserveWorksite(world, agent.id, "resource", target.resource.id, target.point.x, target.point.y)) return true;
+  if (!reserveWorksite(world, agent.id, "resource", target.resource.id, target.point.x, target.point.y)) {
+    agent.currentGoal = "wait";
+    return false;
+  }
   if (!moveToward(world, agent, target)) return true;
 
-  const gathered = takeResource(world, target.resource.id, 1);
+  const skillLevel = caughtFish ? (agent.skills?.fishing ?? 0) : (agent.skills?.foraging ?? 0);
+  const harvestAmount = Math.min(3, 1 + Math.floor(skillLevel / 30));
+  const gathered = takeResource(world, target.resource.id, harvestAmount);
   releaseWorksite(world, agent.id, "resource", target.resource.id);
   if (gathered <= 0) {
     agent.currentGoal = "wait";
@@ -760,7 +766,7 @@ function gatherMealUnit(
     return true;
   }
 
-  increaseSkill(agent, caughtFish ? "fishing" : "foraging", 0.25);
+  increaseSkill(agent, caughtFish ? "fishing" : "foraging", 1);
   if (caughtFish) {
     addFood(agent, "fish", gathered, world.tick, target.resource.expiresAtTick ?? undefined);
     agent.currentGoal = "fish";
@@ -1139,9 +1145,10 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
   const farmerWorkers = hasActionableFarmWork(world)
     ? Math.min(2, Math.max(1, Math.ceil(living.length / 18)))
     : 0;
-  const reachableFishers = living.filter((agent) => agent.role === "fisher" && !remaining.has(agent)).length +
-    available.filter((agent) => nearestFish(world, agent) !== null).length;
-  const fisherWorkers = Math.min(Math.floor(foodWorkers / 4), reachableFishers);
+  const reachableFishers = living.filter((agent) => nearestFish(world, agent, true) !== null).length;
+  const fisherWorkers = foodWorkers > 0 && reachableFishers > 0
+    ? Math.min(reachableFishers, Math.max(1, Math.ceil(foodWorkers / 4)))
+    : 0;
 
   const unhoused = living.filter((agent) => agent.homeId === null).length;
   const activeProjects = world.buildings.filter((building) => building.status === "under_construction").length;
@@ -1178,7 +1185,7 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
   };
 
   fillRole("fisher", fisherWorkers, "the communal meal reserve is low and reachable fish are available",
-    (agent) => nearestFish(world, agent) !== null);
+    (agent) => nearestFish(world, agent, true) !== null);
   fillRole("farmer", farmerWorkers, "the settlement has seeds and suitable land for growing food");
   fillRole("forager", Math.max(0, foodWorkers - fisherWorkers), "the communal meal reserve is below its target");
   // Finish or adopt an already funded shelter before staffing background hauling.
@@ -1390,7 +1397,8 @@ function stepAgent(
     return;
   }
 
-  if (agent.needs.energy <= 20) {
+  if (agent.needs.energy <= 20 ||
+      (agent.currentGoal === "rest" && agent.needs.energy < REST_RECOVERY_TARGET)) {
     releaseAgentWorksites(world, agent.id);
     agent.currentGoal = "rest";
     if (!sheltered) {

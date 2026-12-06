@@ -298,7 +298,19 @@ function drawTerrainDetails(
       if (tile.waterKind !== "none") {
         drawShoreline(context, world, x, y, zoom);
         drawWaterTexture(context, x, y, tile, zoom);
-      } else if (zoom >= 11.5) {
+      } else if (zoom >= 4) {
+        if (tile.terrain === "forest" && zoom < 11.5) {
+          context.save();
+          context.fillStyle = "#20392b";
+          context.beginPath();
+          context.arc(x + 0.5, y + 0.48, 0.24, 0, Math.PI * 2);
+          context.fill();
+          context.fillStyle = "#52734b";
+          context.beginPath();
+          context.arc(x + 0.45, y + 0.42, 0.15, 0, Math.PI * 2);
+          context.fill();
+          context.restore();
+        } else if (zoom >= 11.5) {
         switch (tile.terrain) {
           case "grassland": drawGrassTexture(context, x, y, tile); break;
           case "beach": drawBeachTexture(context, x, y); break;
@@ -307,6 +319,7 @@ function drawTerrainDetails(
           case "mountain": drawMountainPeak(context, x, y, tile.elevation); break;
           case "water":
           case "river": break;
+        }
         }
       }
     }
@@ -402,7 +415,7 @@ function drawResources(
   bounds: WorldBounds,
   zoom: number
 ): void {
-  if (zoom < 4) return;
+  if (zoom < 2.2) return;
 
   for (const resource of resources) {
     if (!isInsideBounds(resource.x, resource.y, bounds)) continue;
@@ -767,6 +780,11 @@ function drawRoleTool(context: CanvasRenderingContext2D, role: AgentRole, bob: n
   context.restore();
 }
 
+const ROLE_MARKER_COLOURS: Record<AgentRole, string> = {
+  forager: "#d2a16e", fisher: "#79b8c0", farmer: "#91b879",
+  hauler: "#c0a16c", builder: "#c58d72", generalist: "#a9b3a4"
+};
+
 function drawAgentSprite(
   context: CanvasRenderingContext2D,
   position: GridPoint,
@@ -795,13 +813,12 @@ function drawAgentSprite(
   context.ellipse(0, 0.33, 0.26, 0.09, 0, 0, Math.PI * 2);
   context.fill();
 
-  if (selected) {
-    context.strokeStyle = "#e5d5a3";
-    context.lineWidth = 0.075;
-    context.beginPath();
-    context.arc(0, -0.02, 0.48, 0, Math.PI * 2);
-    context.stroke();
-  }
+  // Every inhabitant has a clean circular base marker; its muted rim identifies the profession.
+  context.strokeStyle = selected ? "#f0d99f" : ROLE_MARKER_COLOURS[role];
+  context.lineWidth = selected ? 0.105 : 0.065;
+  context.beginPath();
+  context.arc(0, -0.02, 0.46, 0, Math.PI * 2);
+  context.stroke();
 
   if (cargoColour) {
     // A small pack sits behind the body and remains readable at close zoom.
@@ -837,7 +854,7 @@ function drawAgentSprite(
   context.fill();
 
   // Individual tools become readable at settlement/close zoom; wide views stay quiet.
-  if (zoom >= 10) drawRoleTool(context, role, bob);
+  if (zoom >= 6) drawRoleTool(context, role, bob);
 
   context.restore();
 
