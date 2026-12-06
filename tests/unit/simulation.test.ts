@@ -780,7 +780,7 @@ describe("autonomous agents and consequential actions", () => {
 
   it("does not reassign an explorer before their current scouting trip returns", () => {
     const world = makeWorld();
-    world.tick = 89;
+    world.tick = 119;
     world.resources.push({
       id: "reachable-fish-during-scout-trip",
       kind: "fish",
@@ -802,7 +802,7 @@ describe("autonomous agents and consequential actions", () => {
     });
     world.agents.push(scout);
 
-    // Tick 90 triggers a workforce review. Without the expedition lock, the
+    // Tick 120 triggers a workforce review. Without the expedition lock, the
     // reachable fish patch would make this generalist a fisher and assignRole
     // would reset their exploration phase and discard the current frontier.
     stepWorld(world);
@@ -814,7 +814,7 @@ describe("autonomous agents and consequential actions", () => {
 
   it("does not search for or assign fishers when the shared meal reserve is already full", () => {
     const world = makeWorld();
-    world.tick = 89;
+    world.tick = 119;
     world.stockpile.inventory.food = 5;
     world.resources.push({
       id: "available-fish-with-full-pantry",
@@ -843,6 +843,7 @@ describe("autonomous agents and consequential actions", () => {
 
   it("assigns a reachable fisher when the shared meal reserve is short", () => {
     const world = makeWorld();
+    world.tick = 119;
     world.resources.push({
       id: "fish-for-shortage",
       kind: "fish",
