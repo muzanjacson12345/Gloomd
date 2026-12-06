@@ -1,6 +1,6 @@
 # GLOOMD — project roadmap and durable decisions
 
-**Last reviewed:** 2026-12-05  
+**Last reviewed:** 2026-12-06  
 **Status:** Living project plan; update as milestones are delivered.  
 **Main repository:** https://github.com/muzanjacson12345/Gloomd  
 **Live site:** https://muzanjacson12345.github.io/Gloomd/
@@ -251,6 +251,7 @@ Still not implemented:
 ### Stage 6 — performance, balancing and release quality
 1. Measure frame rate, simulation ticks per second, memory and input latency on the live cached terrain renderer; code-level caching is implemented, but hardware benchmarking is not yet complete.
 2. Optimise using spatial indexing, update scheduling, culling and level-of-detail.
+   - [x] Resource lookup now uses one nearest-target breadth-first traversal per agent instead of running a full A* route search for every matching resource node; route knowledge and deterministic resource-ID tie-breaking are preserved. Actual-device benchmarking remains outstanding.
 3. Benchmark on the user's modest PC.
 4. Tune resource rates, need rates, population and production cycles.
 5. Test saves, offline operation, browser resize, pause and high simulation speed.

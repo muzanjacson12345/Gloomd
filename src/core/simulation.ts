@@ -11,7 +11,7 @@ import {
   spoilExpiredFood,
   transferFood
 } from "./food";
-import { findPath, isWalkableTile } from "./pathfinding";
+import { findNearestPathToAnyTile, findPath, isWalkableTile } from "./pathfinding";
 import { findNearestUnexploredRoute, hasExploredTile, publishAgentExploration, recordAgentExploration } from "./exploration";
 import { computeVisibleTiles } from "./vision";
 import { isWorksiteReserved, pruneWorksiteReservations, releaseAgentWorksites, releaseWorksite, reserveWorksite } from "./reservations";
@@ -214,8 +214,8 @@ function nearestResource(
   kind: ResourceKind,
   includeKnownRemote = false
 ): Target | null {
-  let best: Target | null = null;
   const visibleTiles = getLocallyVisibleTileIndices(world, agent);
+  const candidates = new Map<number, ResourceNode>();
 
   for (const resource of world.resources) {
     if (resource.kind !== kind || !isResourceHarvestable(resource) ||
@@ -227,26 +227,32 @@ function nearestResource(
     if (resourceDistance > agent.perceptionRadius &&
         (!includeKnownRemote || !hasExploredTile(agent, resourceIndex, world))) continue;
 
-    const path = findPath(world, agent, point, (routePoint) => {
-      // The resource itself may be locally sensed through the wider search
-      // radius, but every intermediate step must be visible or already mapped.
-      if (routePoint.x === point.x && routePoint.y === point.y) return true;
-      const routeIndex = routePoint.y * world.width + routePoint.x;
-      return visibleTiles.has(routeIndex) || hasExploredTile(agent, routeIndex, world);
-    });
-    if (path === null) continue;
-
-    if (
-      !best ||
-      path.length < best.path.length ||
-      (path.length === best.path.length &&
-        resource.id.localeCompare(best.resource?.id ?? "") < 0)
-    ) {
-      best = { point, path, resource };
+    // Multiple drops can share a tile. Keep the same stable ID tie-break used
+    // by the previous exhaustive per-resource search.
+    const previous = candidates.get(resourceIndex);
+    if (!previous || resource.id.localeCompare(previous.id) < 0) {
+      candidates.set(resourceIndex, resource);
     }
   }
 
-  return best;
+  if (candidates.size === 0) return null;
+
+  const route = findNearestPathToAnyTile(
+    world,
+    agent,
+    new Set(candidates.keys()),
+    (routePoint) => {
+      const routeIndex = routePoint.y * world.width + routePoint.x;
+      return visibleTiles.has(routeIndex) || hasExploredTile(agent, routeIndex, world);
+    },
+    (leftIndex, rightIndex) =>
+      candidates.get(leftIndex)!.id.localeCompare(candidates.get(rightIndex)!.id)
+  );
+  if (!route) return null;
+
+  const resourceIndex = route.point.y * world.width + route.point.x;
+  const resource = candidates.get(resourceIndex);
+  return resource ? { ...route, resource } : null;
 }
 
 function nearestFood(world: WorldState, agent: Agent, includeKnownRemote = false): Target | null {

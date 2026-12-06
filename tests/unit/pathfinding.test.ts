@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findPath } from "../../src/core/pathfinding";
+import { findNearestPathToAnyTile, findPath } from "../../src/core/pathfinding";
 import type { Tile, WorldState } from "../../src/core/types";
 
 function makeWorld(rows: string[]): WorldState {
@@ -116,6 +116,72 @@ describe("grid pathfinding", () => {
       { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 },
       { x: 4, y: 0 }, { x: 5, y: 0 }, { x: 6, y: 0 }
     ]);
+  });
+
+
+  it("finds the nearest reachable target in one breadth-first traversal", () => {
+    const world = makeWorld([".....", ".###.", "....."]);
+    const nearIndex = 2;
+    const farIndex = world.width + 4;
+    const route = findNearestPathToAnyTile(
+      world,
+      { x: 0, y: 1 },
+      new Set([farIndex, nearIndex])
+    );
+
+    expect(route?.point).toEqual({ x: 2, y: 0 });
+    expect(route?.path).toHaveLength(3);
+    expect(route?.path.at(-1)).toEqual({ x: 2, y: 0 });
+  });
+
+  it("uses a stable target comparator when candidates are equally close", () => {
+    const world = makeWorld(["....", "....", "...."]);
+    const targetIds = new Map([
+      [world.width + 2, "z-resource"],
+      [world.width, "a-resource"]
+    ]);
+    const route = findNearestPathToAnyTile(
+      world,
+      { x: 1, y: 1 },
+      new Set(targetIds.keys()),
+      undefined,
+      (left, right) => targetIds.get(left)!.localeCompare(targetIds.get(right)!)
+    );
+
+    expect(route?.point).toEqual({ x: 0, y: 1 });
+    expect(route?.path).toHaveLength(1);
+  });
+
+  it("keeps intermediate routes constrained while allowing a sensed target tile", () => {
+    const world = makeWorld(["......."]);
+    const target = new Set([6]);
+    const partiallyKnown = new Set([1, 5, 6]);
+    expect(findNearestPathToAnyTile(
+      world,
+      { x: 0, y: 0 },
+      target,
+      (point) => partiallyKnown.has(point.x)
+    )).toBeNull();
+
+    const knownRoute = findNearestPathToAnyTile(
+      world,
+      { x: 0, y: 0 },
+      target,
+      (point) => point.x >= 1 && point.x <= 5
+    );
+    expect(knownRoute?.path).toEqual([
+      { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 },
+      { x: 4, y: 0 }, { x: 5, y: 0 }, { x: 6, y: 0 }
+    ]);
+  });
+
+  it("returns an empty path when the agent already occupies a target tile", () => {
+    const world = makeWorld(["..."]);
+    expect(findNearestPathToAnyTile(
+      world,
+      { x: 1, y: 0 },
+      new Set([1])
+    )).toEqual({ point: { x: 1, y: 0 }, path: [] });
   });
 
 });

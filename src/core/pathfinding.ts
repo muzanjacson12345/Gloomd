@@ -94,6 +94,107 @@ function heuristic(a: GridPoint, b: GridPoint): number {
   return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 }
 
+/**
+ * Find the closest reachable tile from a set of candidate targets in one
+ * breadth-first traversal. Grid movement has uniform four-way cost, so BFS
+ * gives the same shortest-route guarantee as running A* separately for every
+ * candidate. Target tiles may be exempt from the knowledge predicate, while
+ * every intermediate tile must pass it.
+ */
+export function findNearestPathToAnyTile(
+  world: WorldState,
+  start: GridPoint,
+  targetTileIndices: ReadonlySet<number>,
+  canTraverse?: (point: GridPoint) => boolean,
+  compareTargets?: (leftTileIndex: number, rightTileIndex: number) => number
+): { point: GridPoint; path: GridPoint[] } | null {
+  if (!isWalkableTile(world, start) || targetTileIndices.size === 0) return null;
+
+  const total = world.width * world.height;
+  const startIndex = start.y * world.width + start.x;
+  if (targetTileIndices.has(startIndex)) {
+    return { point: { ...start }, path: [] };
+  }
+
+  const distances = new Int32Array(total);
+  distances.fill(-1);
+  const parents = new Int32Array(total);
+  parents.fill(-1);
+  const queue = new Int32Array(total);
+  let tail = 0;
+  queue[tail++] = startIndex;
+  distances[startIndex] = 0;
+
+  const directions: readonly GridPoint[] = [
+    { x: 1, y: 0 },
+    { x: 0, y: 1 },
+    { x: -1, y: 0 },
+    { x: 0, y: -1 }
+  ];
+
+  let bestTargetIndex = -1;
+  let bestDistance = Number.POSITIVE_INFINITY;
+
+  for (let head = 0; head < tail; head += 1) {
+    const currentIndex = queue[head]!;
+    const currentDistance = distances[currentIndex]!;
+    if (currentDistance > bestDistance) break;
+
+    if (targetTileIndices.has(currentIndex)) {
+      if (
+        bestTargetIndex < 0 ||
+        (compareTargets
+          ? compareTargets(currentIndex, bestTargetIndex)
+          : currentIndex - bestTargetIndex) < 0
+      ) {
+        bestTargetIndex = currentIndex;
+        bestDistance = currentDistance;
+      }
+      continue;
+    }
+    if (currentDistance >= bestDistance) continue;
+
+    const x = currentIndex % world.width;
+    const y = Math.floor(currentIndex / world.width);
+    for (const direction of directions) {
+      const point = { x: x + direction.x, y: y + direction.y };
+      if (!isWalkableTile(world, point)) continue;
+
+      const nextIndex = point.y * world.width + point.x;
+      if (distances[nextIndex] !== -1) continue;
+
+      const isTarget = targetTileIndices.has(nextIndex);
+      if (!isTarget && canTraverse && !canTraverse(point)) continue;
+
+      distances[nextIndex] = currentDistance + 1;
+      parents[nextIndex] = currentIndex;
+      queue[tail++] = nextIndex;
+    }
+  }
+
+  if (bestTargetIndex < 0) return null;
+
+  const reversedPath: GridPoint[] = [];
+  let cursor = bestTargetIndex;
+  while (cursor !== startIndex) {
+    reversedPath.push({
+      x: cursor % world.width,
+      y: Math.floor(cursor / world.width)
+    });
+    cursor = parents[cursor] ?? -1;
+    if (cursor < 0) return null;
+  }
+  reversedPath.reverse();
+
+  return {
+    point: {
+      x: bestTargetIndex % world.width,
+      y: Math.floor(bestTargetIndex / world.width)
+    },
+    path: reversedPath
+  };
+}
+
 export function findPath(
   world: WorldState,
   start: GridPoint,
