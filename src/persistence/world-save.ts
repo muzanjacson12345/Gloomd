@@ -3,7 +3,7 @@ import { FISH_SHELF_LIFE_TICKS, FOOD_SHELF_LIFE_TICKS } from "../core/food";
 import { CROP_GROWTH_TICKS } from "../core/farming";
 
 export const WORLD_SAVE_FORMAT = "gloomd-world-save" as const;
-export const WORLD_SAVE_VERSION = 7 as const;
+export const WORLD_SAVE_VERSION = 8 as const;
 
 export interface WorldSave {
   format: typeof WORLD_SAVE_FORMAT;
@@ -146,6 +146,8 @@ function isAgent(value: unknown, width: number, height: number): value is Agent 
       ["idle", "outbound", "returning"].includes(String(value.explorationPhase))) &&
     (value.starvationTicks === undefined || (isInteger(value.starvationTicks) && value.starvationTicks >= 0)) &&
     (value.dehydrationTicks === undefined || (isInteger(value.dehydrationTicks) && value.dehydrationTicks >= 0)) &&
+    (value.movementProgress === undefined ||
+      (isFiniteNumber(value.movementProgress) && value.movementProgress >= 0 && value.movementProgress <= 3)) &&
     typeof value.alive === "boolean" &&
     (value.homeId === null || typeof value.homeId === "string") &&
     (value.buildingId === null || typeof value.buildingId === "string");
@@ -232,8 +234,9 @@ function isWorldState(value: unknown): value is WorldState {
 
 function cloneWorld(world: WorldState): WorldState {
   const snapshot = JSON.parse(JSON.stringify(world)) as WorldState;
-  // Worksite reservations are temporary and are always rebuilt after load.
+  // Worksite reservations and rendered movement costs are transient.
   delete snapshot.workReservations;
+  for (const agent of snapshot.agents) delete agent.lastMovementCost;
   return snapshot;
 }
 
@@ -371,6 +374,9 @@ function migrateWorldSave(parsed: unknown): unknown {
         agent.explorationPhase = "idle";
       }
       if (!isInteger(agent.roleChangedTick) || agent.roleChangedTick < 0) agent.roleChangedTick = 0;
+      if (!isFiniteNumber(agent.movementProgress) ||
+          agent.movementProgress < 0 || agent.movementProgress > 3) agent.movementProgress = 0;
+      delete agent.lastMovementCost;
       migrateFoodFreshness(agent, currentTick);
     }
   }
@@ -394,7 +400,7 @@ export function parseWorldSave(serialized: string): WorldSave {
   if (parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 &&
       parsed.schemaVersion !== 3 && parsed.schemaVersion !== 4 &&
       parsed.schemaVersion !== 5 && parsed.schemaVersion !== 6 &&
-      parsed.schemaVersion !== WORLD_SAVE_VERSION) {
+      parsed.schemaVersion !== 7 && parsed.schemaVersion !== WORLD_SAVE_VERSION) {
     throw new Error(`Unsupported GLOOMD save version: ${String(parsed.schemaVersion)}.`);
   }
 

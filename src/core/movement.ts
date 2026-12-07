@@ -1,0 +1,44 @@
+import type { Agent, GridPoint, TerrainType, WorldState } from "./types";
+
+export const MOVEMENT_PROGRESS_PER_TICK = 1;
+const TERRAIN_MOVEMENT_COST: Record<TerrainType, number> = {
+  grassland: 1, beach: 1.12, forest: 1.25, hill: 1.45,
+  water: Number.POSITIVE_INFINITY, river: Number.POSITIVE_INFINITY, mountain: Number.POSITIVE_INFINITY
+};
+
+export function getTerrainMovementCost(world: WorldState, point: GridPoint): number {
+  const terrain = world.tiles[point.y]?.[point.x]?.terrain;
+  return terrain ? TERRAIN_MOVEMENT_COST[terrain] : Number.POSITIVE_INFINITY;
+}
+export function getCarriedLoadMultiplier(agent: Agent | undefined): number {
+  if (!agent) return 1;
+  const inventory = agent.inventory;
+  const load = inventory.food * 0.35 + inventory.fish * 0.35 + inventory.wood + inventory.stone * 1.25;
+  return 1 + Math.min(0.4, load * 0.04);
+}
+/** Shared by path planning, authoritative step timing and visual interpolation. */
+export function getMovementStepCost(world: WorldState, agent: Agent | undefined, from: GridPoint, to: GridPoint): number {
+  const dx = Math.abs(to.x - from.x), dy = Math.abs(to.y - from.y);
+  if ((dx === 0 && dy === 0) || Math.max(dx, dy) !== 1) return Number.POSITIVE_INFINITY;
+  const fromCost = getTerrainMovementCost(world, from), toCost = getTerrainMovementCost(world, to);
+  if (!Number.isFinite(fromCost) || !Number.isFinite(toCost)) return Number.POSITIVE_INFINITY;
+  return (dx === 1 && dy === 1 ? Math.SQRT2 : 1) *
+    ((fromCost + toCost) / 2) * getCarriedLoadMultiplier(agent);
+}
+/** Accrue one minute of movement work and commit at most one legal adjacent grid step. */
+export function advanceAgentOneStep(world: WorldState, agent: Agent, destination: GridPoint): boolean {
+  const from = { x: agent.x, y: agent.y };
+  const stepCost = getMovementStepCost(world, agent, from, destination);
+  if (!Number.isFinite(stepCost)) return false;
+  const accumulated = (agent.movementProgress ?? 0) + MOVEMENT_PROGRESS_PER_TICK;
+  if (accumulated + 1e-9 < stepCost) {
+    agent.movementProgress = accumulated;
+    return false;
+  }
+  agent.movementProgress = Math.max(0, accumulated - stepCost);
+  agent.lastMovementCost = stepCost;
+  agent.x = destination.x;
+  agent.y = destination.y;
+  agent.needs.energy = Math.max(0, agent.needs.energy - 0.5);
+  return true;
+}

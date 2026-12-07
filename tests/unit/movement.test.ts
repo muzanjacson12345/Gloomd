@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { advanceAgentOneStep, getCarriedLoadMultiplier, getMovementStepCost } from "../../src/core/movement";
+import type { Agent, Tile, WorldState } from "../../src/core/types";
+function makeWorld(): WorldState {
+  const tiles: Tile[][] = Array.from({ length: 4 }, () =>
+    Array.from({ length: 4 }, () => ({ terrain: "grassland", elevation: 0.4, moisture: 0.4, waterKind: "none", walkable: true }))
+  );
+  return { seed: 1, randomState: 1, width: 4, height: 4, tiles, resources: [],
+    stockpile: { id: "store", x: 3, y: 3, inventory: { food: 0, fish: 0, wood: 0, stone: 0 }, capacityPerResource: 120 },
+    buildings: [], agents: [], tick: 0, events: [] };
+}
+function makeAgent(overrides: Partial<Agent> = {}): Agent {
+  return { id: "walker", name: "Ari", ageYears: 25, x: 0, y: 0,
+    traits: { curiosity: 0.5, diligence: 0.5, sociability: 0.5 },
+    needs: { hunger: 0, thirst: 0, energy: 100, health: 100 },
+    inventory: { food: 0, fish: 0, wood: 0, stone: 0 },
+    role: "generalist", currentGoal: "explore", perceptionRadius: 8,
+    alive: true, homeId: null, buildingId: null, movementProgress: 0, ...overrides };
+}
+describe("authoritative movement cost", () => {
+  it("takes longer to move diagonally than cardinally", () => {
+    const world = makeWorld(), agent = makeAgent();
+    expect(getMovementStepCost(world, agent, { x: 0, y: 0 }, { x: 1, y: 0 })).toBe(1);
+    expect(getMovementStepCost(world, agent, { x: 0, y: 0 }, { x: 1, y: 1 })).toBeCloseTo(Math.SQRT2, 8);
+  });
+  it("accumulates movement work before committing a diagonal grid step", () => {
+    const world = makeWorld(), agent = makeAgent();
+    expect(advanceAgentOneStep(world, agent, { x: 1, y: 1 })).toBe(false);
+    expect(agent.x).toBe(0); expect(agent.y).toBe(0); expect(agent.movementProgress).toBe(1);
+    expect(advanceAgentOneStep(world, agent, { x: 1, y: 1 })).toBe(true);
+    expect(agent.x).toBe(1); expect(agent.y).toBe(1);
+    expect(agent.lastMovementCost).toBeCloseTo(Math.SQRT2, 8);
+    expect(agent.movementProgress).toBeCloseTo(2 - Math.SQRT2, 8);
+  });
+  it("slows travel through forests and hills", () => {
+    const world = makeWorld(), agent = makeAgent();
+    const grass = getMovementStepCost(world, agent, { x: 0, y: 0 }, { x: 1, y: 0 });
+    world.tiles[0]![1]!.terrain = "forest";
+    const forest = getMovementStepCost(world, agent, { x: 0, y: 0 }, { x: 1, y: 0 });
+    world.tiles[0]![1]!.terrain = "hill";
+    const hill = getMovementStepCost(world, agent, { x: 0, y: 0 }, { x: 1, y: 0 });
+    expect(forest).toBeGreaterThan(grass); expect(hill).toBeGreaterThan(forest);
+  });
+  it("slows loaded inhabitants", () => {
+    const world = makeWorld(), empty = makeAgent();
+    const loaded = makeAgent({ inventory: { food: 2, fish: 1, wood: 3, stone: 2 } });
+    expect(getCarriedLoadMultiplier(empty)).toBe(1);
+    expect(getMovementStepCost(world, loaded, { x: 0, y: 0 }, { x: 1, y: 0 }))
+      .toBeGreaterThan(getMovementStepCost(world, empty, { x: 0, y: 0 }, { x: 1, y: 0 }));
+  });
+});

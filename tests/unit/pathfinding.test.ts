@@ -221,4 +221,22 @@ describe("grid pathfinding", () => {
     expect(route).not.toContainEqual(occupied);
   });
 
+
+  it("prefers a longer grass route when a direct route crosses costly terrain", () => {
+    const world = makeWorld([".....", ".....", "....."]);
+    for (const x of [1, 2, 3]) world.tiles[1]![x]!.terrain = "hill";
+    const route = findPath(world, { x: 0, y: 1 }, { x: 4, y: 1 }, undefined,
+      (from, to) => (from.x !== to.x && from.y !== to.y ? Math.SQRT2 : 1) *
+        (world.tiles[to.y]?.[to.x]?.terrain === "hill" ? 5 : 1));
+    expect(route).not.toBeNull();
+    expect(route?.some((point) => point.y === 1 && point.x >= 1 && point.x <= 3)).toBe(false);
+  });
+  it("uses weighted travel time rather than tile count to choose a target", () => {
+    const world = makeWorld(["...", "...", "..."]);
+    world.tiles[0]![1]!.terrain = "hill";
+    const route = findNearestPathToAnyTile(world, { x: 0, y: 0 },
+      new Set([1, world.width * 2]), undefined, undefined,
+      (_from, to) => to.x === 1 && to.y === 0 ? 5 : 1);
+    expect(route?.point).toEqual({ x: 0, y: 2 });
+  });
 });

@@ -1,5 +1,6 @@
 import { computeVisibleTiles } from "./vision";
-import { canStepBetweenWalkableTiles } from "./pathfinding";
+import { findNearestPathToAnyTile, isOccupiedByOtherAgent } from "./pathfinding";
+import { getMovementStepCost } from "./movement";
 import type { Agent, GridPoint, WorldState } from "./types";
 
 export interface ExplorationRoute {
@@ -90,75 +91,30 @@ export function findNearestUnexploredRoute(
   reservedTileIndices: ReadonlySet<number> = new Set<number>()
 ): ExplorationRoute | null {
   if (agent.explorationComplete) return null;
-  const startIndex = agent.y * world.width + agent.x;
   const total = world.width * world.height;
   const personal = getKnownTiles(agent, agent.exploredTiles ?? (agent.exploredTiles = []), agentKnowledge);
   const shared = getKnownTiles(world, world.exploredTiles ?? (world.exploredTiles = []), settlementKnowledge);
-  const isKnown = (tileIndex: number): boolean =>
-    personal.values.has(tileIndex) || shared.values.has(tileIndex);
-  const parents = new Int32Array(total);
-  parents.fill(-1);
-  const visited = new Uint8Array(total);
-  const queue = new Int32Array(total);
-  let tail = 0;
-  queue[tail++] = startIndex;
-  visited[startIndex] = 1;
-
-  const directions: readonly GridPoint[] = [
-    { x: 1, y: 0 },
-    { x: 1, y: 1 },
-    { x: 0, y: 1 },
-    { x: -1, y: 1 },
-    { x: -1, y: 0 },
-    { x: -1, y: -1 },
-    { x: 0, y: -1 },
-    { x: 1, y: -1 }
-  ];
-  let anotherAgentOwnsFrontier = false;
-
-  for (let head = 0; head < tail; head += 1) {
-    const current = queue[head]!;
-    if (current !== startIndex && !isKnown(current)) {
-      if (reservedTileIndices.has(current)) {
-        anotherAgentOwnsFrontier = true;
-      } else {
-        const reversed: GridPoint[] = [];
-      let cursor = current;
-      while (cursor !== startIndex) {
-        reversed.push({
-          x: cursor % world.width,
-          y: Math.floor(cursor / world.width)
-        });
-        cursor = parents[cursor] ?? -1;
-        if (cursor < 0) return null;
-      }
-        reversed.reverse();
-        return {
-          point: { x: current % world.width, y: Math.floor(current / world.width) },
-          path: reversed
-        };
-      }
-    }
-
-    const x = current % world.width;
-    const y = Math.floor(current / world.width);
-    for (const direction of directions) {
-      const point = { x: x + direction.x, y: y + direction.y };
-      if (!canStepBetweenWalkableTiles(world, { x, y }, point)) continue;
-      const next = point.y * world.width + point.x;
-      if (visited[next] === 1) continue;
-      visited[next] = 1;
-      parents[next] = current;
-      queue[tail++] = next;
-    }
+  const isKnown = (index: number): boolean => personal.values.has(index) || shared.values.has(index);
+  const available = new Set<number>(), claimed = new Set<number>();
+  for (let index = 0; index < total; index += 1) {
+    const point = { x: index % world.width, y: Math.floor(index / world.width) };
+    if (isKnown(index) || !world.tiles[point.y]?.[point.x]?.walkable ||
+        isOccupiedByOtherAgent(world, agent.id, point)) continue;
+    if (reservedTileIndices.has(index)) claimed.add(index);
+    else available.add(index);
   }
-
-  // Another scout owning an unknown frontier does not mean the reachable map is complete.
-  agent.explorationComplete = !anotherAgentOwnsFrontier;
+  const canTraverse = (point: GridPoint) => {
+    const index = point.y * world.width + point.x;
+    return !isOccupiedByOtherAgent(world, agent.id, point) && isKnown(index);
+  };
+  const stepCost = (from: GridPoint, to: GridPoint) => getMovementStepCost(world, agent, from, to);
+  const route = findNearestPathToAnyTile(world, agent, available, canTraverse, undefined, stepCost);
+  if (route) return route;
+  const claimedRoute = findNearestPathToAnyTile(world, agent, claimed, canTraverse, undefined, stepCost);
+  agent.explorationComplete = claimedRoute === null;
   agent.explorationTarget = null;
   return null;
 }
-
 export type TileKnowledgeState = "unknown" | "personal" | "shared";
 
 /** The settlement's public map, with private discoveries shown separately. */

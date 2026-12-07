@@ -630,7 +630,8 @@ function startWorld(
       const deltaY = Math.abs(agent.y - prior.y);
       const distance = Math.max(deltaX, deltaY);
       if (distance === 1) {
-        motion.enqueue(agent.id, prior, { x: agent.x, y: agent.y });
+        motion.enqueue(agent.id, prior, { x: agent.x, y: agent.y },
+          SIMULATION_STEP_MS * (agent.lastMovementCost ?? 1));
       } else if (distance > 1) {
         // Defensive recovery: preserve every orthogonal tile in any future multi-step action.
         let cursor = { ...prior };

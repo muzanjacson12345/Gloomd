@@ -7,6 +7,11 @@ interface OpenNode {
   priority: number;
 }
 
+export type PathStepCost = (from: GridPoint, to: GridPoint) => number;
+function gridStepCost(from: GridPoint, to: GridPoint): number {
+  return from.x !== to.x && from.y !== to.y ? Math.SQRT2 : 1;
+}
+
 class MinHeap {
   private readonly values: OpenNode[] = [];
 
@@ -144,107 +149,91 @@ function heuristic(a: GridPoint, b: GridPoint): number {
  * simulation-time cost. Target tiles may be exempt from the knowledge
  * predicate, while diagonal side tiles and intermediate tiles must pass it.
  */
+/**
+ * Dijkstra search returns the reachable target with the lowest accumulated travel cost.
+ * A target may be outside canTraverse (for example, the first unknown frontier tile).
+ */
 export function findNearestPathToAnyTile(
   world: WorldState,
   start: GridPoint,
   targetTileIndices: ReadonlySet<number>,
   canTraverse?: (point: GridPoint) => boolean,
-  compareTargets?: (leftTileIndex: number, rightTileIndex: number) => number
+  compareTargets?: (leftTileIndex: number, rightTileIndex: number) => number,
+  getStepCost?: PathStepCost
 ): { point: GridPoint; path: GridPoint[] } | null {
   if (!isWalkableTile(world, start) || targetTileIndices.size === 0) return null;
-
   const total = world.width * world.height;
   const startIndex = start.y * world.width + start.x;
-  if (targetTileIndices.has(startIndex)) {
-    return { point: { ...start }, path: [] };
-  }
-
-  const distances = new Int32Array(total);
-  distances.fill(-1);
+  if (targetTileIndices.has(startIndex)) return { point: { ...start }, path: [] };
+  const costs = new Float64Array(total);
+  costs.fill(Number.POSITIVE_INFINITY);
+  costs[startIndex] = 0;
   const parents = new Int32Array(total);
   parents.fill(-1);
-  const queue = new Int32Array(total);
-  let tail = 0;
-  queue[tail++] = startIndex;
-  distances[startIndex] = 0;
-
+  const closed = new Uint8Array(total);
+  const open = new MinHeap();
+  open.push({ index: startIndex, cost: 0, estimate: 0, priority: 0 });
   const directions: readonly GridPoint[] = [
-    { x: 1, y: 0 },
-    { x: 1, y: 1 },
-    { x: 0, y: 1 },
-    { x: -1, y: 1 },
-    { x: -1, y: 0 },
-    { x: -1, y: -1 },
-    { x: 0, y: -1 },
-    { x: 1, y: -1 }
+    { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }, { x: -1, y: 1 },
+    { x: -1, y: 0 }, { x: -1, y: -1 }, { x: 0, y: -1 }, { x: 1, y: -1 }
   ];
-
-  let bestTargetIndex = -1;
-  let bestDistance = Number.POSITIVE_INFINITY;
-
-  for (let head = 0; head < tail; head += 1) {
-    const currentIndex = queue[head]!;
-    const currentDistance = distances[currentIndex]!;
-    if (currentDistance > bestDistance) break;
-
-    if (targetTileIndices.has(currentIndex)) {
-      if (
-        bestTargetIndex < 0 ||
-        (compareTargets
-          ? compareTargets(currentIndex, bestTargetIndex)
-          : currentIndex - bestTargetIndex) < 0
-      ) {
-        bestTargetIndex = currentIndex;
-        bestDistance = currentDistance;
+  let bestTargetIndex = -1, bestCost = Number.POSITIVE_INFINITY;
+  while (open.size > 0) {
+    const current = open.pop();
+    if (!current) break;
+    if (current.cost !== costs[current.index] || closed[current.index] === 1) continue;
+    if (current.cost > bestCost + 1e-9) break;
+    if (targetTileIndices.has(current.index)) {
+      if (bestTargetIndex < 0 ||
+          (compareTargets
+            ? compareTargets(current.index, bestTargetIndex)
+            : current.index - bestTargetIndex) < 0) {
+        bestTargetIndex = current.index;
+        bestCost = current.cost;
       }
       continue;
     }
-    if (currentDistance >= bestDistance) continue;
-
-    const x = currentIndex % world.width;
-    const y = Math.floor(currentIndex / world.width);
+    if (current.cost >= bestCost) continue;
+    closed[current.index] = 1;
+    const currentPoint = { x: current.index % world.width, y: Math.floor(current.index / world.width) };
     for (const direction of directions) {
-      const point = { x: x + direction.x, y: y + direction.y };
+      const point = { x: currentPoint.x + direction.x, y: currentPoint.y + direction.y };
       const nextIndex = point.y * world.width + point.x;
-      if (distances[nextIndex] !== -1) continue;
-
+      if (closed[nextIndex] === 1) continue;
       const isTarget = targetTileIndices.has(nextIndex);
-      if (!canStepBetweenTiles(world, { x, y }, point, canTraverse, isTarget)) continue;
-
-      distances[nextIndex] = currentDistance + 1;
-      parents[nextIndex] = currentIndex;
-      queue[tail++] = nextIndex;
+      if (!canStepBetweenTiles(world, currentPoint, point, canTraverse, isTarget)) continue;
+      const stepCost = getStepCost?.(currentPoint, point) ?? gridStepCost(currentPoint, point);
+      if (!Number.isFinite(stepCost) || stepCost <= 0) continue;
+      const nextCost = current.cost + stepCost;
+      if (nextCost + 1e-9 >= costs[nextIndex]!) continue;
+      costs[nextIndex] = nextCost;
+      parents[nextIndex] = current.index;
+      open.push({ index: nextIndex, cost: nextCost, estimate: 0, priority: nextCost });
     }
   }
-
   if (bestTargetIndex < 0) return null;
-
   const reversedPath: GridPoint[] = [];
   let cursor = bestTargetIndex;
   while (cursor !== startIndex) {
-    reversedPath.push({
-      x: cursor % world.width,
-      y: Math.floor(cursor / world.width)
-    });
+    reversedPath.push({ x: cursor % world.width, y: Math.floor(cursor / world.width) });
     cursor = parents[cursor] ?? -1;
     if (cursor < 0) return null;
   }
   reversedPath.reverse();
-
-  return {
-    point: {
-      x: bestTargetIndex % world.width,
-      y: Math.floor(bestTargetIndex / world.width)
-    },
-    path: reversedPath
-  };
+  return { point: { x: bestTargetIndex % world.width, y: Math.floor(bestTargetIndex / world.width) }, path: reversedPath };
+}
+function octileHeuristic(a: GridPoint, b: GridPoint): number {
+  const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+  const diagonal = Math.min(dx, dy);
+  return diagonal * Math.SQRT2 + Math.max(dx, dy) - diagonal;
 }
 
 export function findPath(
   world: WorldState,
   start: GridPoint,
   goal: GridPoint,
-  canTraverse?: (point: GridPoint) => boolean
+  canTraverse?: (point: GridPoint) => boolean,
+  getStepCost?: PathStepCost
 ): GridPoint[] | null {
   if (!isWalkableTile(world, start) || !isWalkableTile(world, goal) ||
       (canTraverse && !canTraverse(goal))) return null;
@@ -262,7 +251,7 @@ export function findPath(
 
   const closed = new Uint8Array(total);
   const open = new MinHeap();
-  const startEstimate = heuristic(start, goal);
+  const startEstimate = octileHeuristic(start, goal);
 
   open.push({
     index: startIndex,
@@ -324,13 +313,15 @@ export function findPath(
       const neighborIndex = point.y * world.width + point.x;
       if (closed[neighborIndex] === 1) continue;
 
-      const nextCost = current.cost + 1;
+      const stepCost = getStepCost?.(currentPoint, point) ?? gridStepCost(currentPoint, point);
+      if (!Number.isFinite(stepCost) || stepCost <= 0) continue;
+      const nextCost = current.cost + stepCost;
       if (nextCost >= costs[neighborIndex]!) continue;
 
       costs[neighborIndex] = nextCost;
       parents[neighborIndex] = current.index;
 
-      const estimate = heuristic(point, goal);
+      const estimate = octileHeuristic(point, goal);
       open.push({
         index: neighborIndex,
         cost: nextCost,

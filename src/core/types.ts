@@ -191,6 +191,10 @@ export interface Agent {
   destination?: GridPoint | null;
   /** Remaining grid route to destination, kept aligned with the latest decision. */
   plannedPath?: GridPoint[];
+  /** Fractional movement work banked toward the next authoritative grid step. */
+  movementProgress?: number;
+  /** Transient last-step travel cost for animation timing; never saved. */
+  lastMovementCost?: number;
   /** Tile indexes this inhabitant has discovered or learned from another inhabitant. */
   exploredTiles?: number[];
   /** Current frontier tile chosen for purposeful exploration. */

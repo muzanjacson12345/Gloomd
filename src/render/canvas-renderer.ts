@@ -7,6 +7,7 @@ import type { WorldSelectionRect } from "../ui/selection";
 import type { AgentMotionAnimator } from "./motion";
 import { getTerrainBaseColour, terrainVariation } from "./terrain-style";
 import { ROLE_VISUALS } from "../core/role-visuals";
+import { getGoalLineColour } from "./goal-colours";
 
 export interface RenderLayers {
   terrain?: boolean;
@@ -1246,8 +1247,8 @@ function drawAgentOverlays(
 
     if (layers.showRoutes && zoom >= 2 && agent.plannedPath && agent.plannedPath.length > 0) {
       context.save();
-      context.strokeStyle = overlayColour;
-      context.lineWidth = 0.075;
+      context.strokeStyle = getGoalLineColour(agent.currentGoal);
+      context.lineWidth = 0.085;
       context.lineCap = "round";
       context.lineJoin = "round";
       context.setLineDash([0.22, 0.16]);
@@ -1266,9 +1267,10 @@ function drawAgentOverlays(
     if (layers.showTargets && zoom >= 2 && agent.destination) {
       const target = agent.destination;
       context.save();
-      context.strokeStyle = overlayColour;
-      context.fillStyle = overlayColour;
-      context.lineWidth = 0.075;
+      const destinationColour = getGoalLineColour(agent.currentGoal);
+      context.strokeStyle = destinationColour;
+      context.fillStyle = destinationColour;
+      context.lineWidth = 0.085;
       context.beginPath();
       context.arc(target.x + 0.5, target.y + 0.5, 0.34, 0, Math.PI * 2);
       context.globalAlpha = 0.16;

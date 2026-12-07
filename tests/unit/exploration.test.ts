@@ -126,4 +126,14 @@ describe("inhabitant exploration memory", () => {
     expect((world.exploredTiles ?? []).every((index) => hasExploredTile(second, index, world))).toBe(true);
   });
 
+
+  it("does not route an expedition through unknown intermediate tiles", () => {
+    const world = flatWorld(94), agent = makeAgent(8, 8);
+    agent.exploredTiles = [8 * world.width + 8, 8 * world.width + 7];
+    const route = findNearestUnexploredRoute(world, agent);
+    expect(route).not.toBeNull();
+    if (route) expect(route.path.slice(0, -1).every((point) =>
+      hasExploredTile(agent, point.y * world.width + point.x, world)
+    )).toBe(true);
+  });
 });

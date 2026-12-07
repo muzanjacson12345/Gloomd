@@ -112,6 +112,7 @@ export function createStarterAgents(
       sightRadius: 7,
       destination: null,
       plannedPath: [],
+      movementProgress: 0,
       exploredTiles: [],
       explorationTarget: null,
       explorationComplete: false,

@@ -21,6 +21,7 @@ import {
 import { findNearestUnexploredRoute, hasExploredTile, publishAgentExploration, recordAgentExploration } from "./exploration";
 import { computeVisibleTiles } from "./vision";
 import { exchangeNearbyMapKnowledge } from "./social";
+import { advanceAgentOneStep, getMovementStepCost } from "./movement";
 import { isWorksiteReserved, pruneWorksiteReservations, releaseAgentWorksites, releaseWorksite, reserveWorksite } from "./reservations";
 import type {
   Agent,
@@ -255,7 +256,8 @@ function nearestResource(
       return visibleTiles.has(routeIndex) || hasExploredTile(agent, routeIndex, world);
     },
     (leftIndex, rightIndex) =>
-      candidates.get(leftIndex)!.id.localeCompare(candidates.get(rightIndex)!.id)
+      candidates.get(leftIndex)!.id.localeCompare(candidates.get(rightIndex)!.id),
+    (from, to) => getMovementStepCost(world, agent, from, to)
   );
   if (!route) return null;
 
@@ -283,35 +285,29 @@ export function findNearestFreshwaterBank(
   perceptionRadius: number,
   agent?: Agent
 ): GridPoint[] | null {
-  if (
-    !Number.isFinite(perceptionRadius) ||
-    perceptionRadius < 0 ||
-    !isWalkableTile(world, start)
-  ) {
-    return null;
-  }
-
+  if (!Number.isFinite(perceptionRadius) || perceptionRadius < 0 || !isWalkableTile(world, start)) return null;
   const visibleTiles = agent ? getLocallyVisibleTileIndices(world, agent) : null;
-  const startIndex = start.y * world.width + start.x;
-  const queue: number[] = [startIndex];
-  const parents = new Map<number, number | null>([[startIndex, null]]);
-  const directions: readonly GridPoint[] = [
-    { x: 1, y: 0 },
-    { x: 1, y: 1 },
-    { x: 0, y: 1 },
-    { x: -1, y: 1 },
-    { x: -1, y: 0 },
-    { x: -1, y: -1 },
-    { x: 0, y: -1 },
-    { x: 1, y: -1 }
-  ];
   const waterDirections: readonly GridPoint[] = [
-    { x: 1, y: 0 },
-    { x: 0, y: 1 },
-    { x: -1, y: 0 },
-    { x: 0, y: -1 }
+    { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 0, y: -1 }
   ];
-
+  const targets = new Set<number>();
+  for (let y = 0; y < world.height; y += 1) {
+    for (let x = 0; x < world.width; x += 1) {
+      const point = { x, y };
+      if (!isWalkableTile(world, point) || (agent && isOccupiedByOtherAgent(world, agent.id, point))) continue;
+      const isUsableBank = waterDirections.some((direction) => {
+        const wx = x + direction.x, wy = y + direction.y;
+        const index = wy * world.width + wx;
+        const waterDistance = Math.abs(wx - start.x) + Math.abs(wy - start.y);
+        const known = agent !== undefined &&
+          (Boolean(visibleTiles?.has(index)) || hasExploredTile(agent, index, world));
+        return (waterDistance <= perceptionRadius || known) &&
+          world.tiles[wy]?.[wx]?.waterKind === "freshwater";
+      });
+      if (isUsableBank) targets.add(y * world.width + x);
+    }
+  }
+  if (targets.size === 0) return null;
   const canTraverse = agent
     ? (point: GridPoint) => {
         const index = point.y * world.width + point.x;
@@ -319,62 +315,10 @@ export function findNearestFreshwaterBank(
           (Boolean(visibleTiles?.has(index)) || hasExploredTile(agent, index, world));
       }
     : (point: GridPoint) => distance(point, start) <= perceptionRadius;
-
-  for (let head = 0; head < queue.length; head += 1) {
-    const currentIndex = queue[head];
-    if (currentIndex === undefined) continue;
-
-    const x = currentIndex % world.width;
-    const y = Math.floor(currentIndex / world.width);
-
-    // Only cardinally adjacent land is a usable bank, even though travel
-    // across land can use diagonal steps.
-    for (const direction of waterDirections) {
-      const waterX = x + direction.x;
-      const waterY = y + direction.y;
-      const waterDistance =
-        Math.abs(waterX - start.x) + Math.abs(waterY - start.y);
-
-      const waterIndex = waterY * world.width + waterX;
-      const waterIsKnown = agent !== undefined &&
-        (Boolean(visibleTiles?.has(waterIndex)) || hasExploredTile(agent, waterIndex, world));
-      if (
-        (waterDistance <= perceptionRadius || waterIsKnown) &&
-        world.tiles[waterY]?.[waterX]?.waterKind === "freshwater"
-      ) {
-        const path: GridPoint[] = [];
-        let cursor = currentIndex;
-
-        while (cursor !== startIndex) {
-          path.push({
-            x: cursor % world.width,
-            y: Math.floor(cursor / world.width)
-          });
-          const parent = parents.get(cursor);
-          if (parent === undefined || parent === null) return null;
-          cursor = parent;
-        }
-
-        path.reverse();
-        return path;
-      }
-    }
-
-    for (const direction of directions) {
-      const point = { x: x + direction.x, y: y + direction.y };
-      if (!canStepBetweenWalkableTiles(world, { x, y }, point, canTraverse)) continue;
-
-      const nextIndex = point.y * world.width + point.x;
-      if (parents.has(nextIndex)) continue;
-
-      parents.set(nextIndex, currentIndex);
-      queue.push(nextIndex);
-    }
-  }
-
-  return null;
+  const route = findNearestPathToAnyTile(world, start, targets, canTraverse, undefined,
+    (from, to) => getMovementStepCost(world, agent, from, to));
+  return route?.path ?? null;
 }
-
 function getCurrentFreshwaterTarget(world: WorldState, agent: Agent): Target | null {
   if (agent.currentGoal !== "seek_water" || !agent.destination) return null;
 
@@ -434,7 +378,8 @@ function nearestShelterRestTarget(world: WorldState, agent: Agent): Target | nul
     for (const offset of approaches) {
       const point = { x: shelter.x + offset.x, y: shelter.y + offset.y };
       if (!isWalkableTile(world, point)) continue;
-      const path = findPath(world, agent, point);
+      const path = findPath(world, agent, point, undefined,
+      (from, to) => getMovementStepCost(world, agent, from, to));
       if (path === null || path.length === 0) continue;
       if (!best || path.length < best.path.length) best = { point, path };
     }
@@ -450,7 +395,8 @@ function moveToward(world: WorldState, agent: Agent, target: Target): boolean {
   if (first && !canStepBetweenWalkableTiles(world, agent, first, canTraverse)) {
     // People are dynamic obstacles. Keep the chosen goal, but repair its route
     // around the currently occupied tile whenever another safe route exists.
-    const repaired = findPath(world, agent, target.point, canTraverse);
+    const repaired = findPath(world, agent, target.point, canTraverse,
+      (from, to) => getMovementStepCost(world, agent, from, to));
     if (repaired === null) {
       agent.destination = { ...target.point };
       agent.plannedPath = path;
@@ -465,34 +411,34 @@ function moveToward(world: WorldState, agent: Agent, target: Target): boolean {
   if (!next) return true;
 
   if (!canStepBetweenWalkableTiles(world, agent, next, canTraverse)) return false;
-  agent.x = next.x;
-  agent.y = next.y;
+  if (!advanceAgentOneStep(world, agent, next)) return false;
   agent.plannedPath = path.slice(1).map((point) => ({ ...point }));
-  agent.needs.energy = Math.max(0, agent.needs.energy - 0.5);
   return false;
 }
 
 function moveAlongExplorationRoute(world: WorldState, agent: Agent): boolean {
   let path = agent.plannedPath ?? [];
   let next = path[0];
-  const canTraverse = (point: GridPoint) =>
-    !isOccupiedByOtherAgent(world, agent.id, point);
-
-  if (next && !canStepBetweenWalkableTiles(world, agent, next, canTraverse)) {
-    const target = agent.explorationTarget;
-    const repaired = target ? findPath(world, agent, target, canTraverse) : null;
+  const target = agent.explorationTarget;
+  const canTraverse = (point: GridPoint) => {
+    const frontier = Boolean(target && point.x === target.x && point.y === target.y);
+    const index = point.y * world.width + point.x;
+    return !isOccupiedByOtherAgent(world, agent.id, point) &&
+      (frontier || hasExploredTile(agent, index, world));
+  };
+  const stepIsValid = (point: GridPoint) =>
+    canTraverse(point) && canStepBetweenWalkableTiles(world, agent, point, canTraverse);
+  if (next && !stepIsValid(next)) {
+    const repaired = target ? findPath(world, agent, target, canTraverse,
+      (from, to) => getMovementStepCost(world, agent, from, to)) : null;
     if (repaired === null || repaired.length === 0) return false;
     path = repaired;
     agent.plannedPath = repaired.map((point) => ({ ...point }));
     next = path[0];
   }
-
-  if (!next || !canStepBetweenWalkableTiles(world, agent, next, canTraverse)) return false;
-  agent.x = next.x;
-  agent.y = next.y;
+  if (!next || !stepIsValid(next)) return false;
+  if (!advanceAgentOneStep(world, agent, next)) return true;
   agent.plannedPath = path.slice(1).map((point) => ({ ...point }));
-  agent.needs.energy = Math.max(0, agent.needs.energy - 0.5);
-  const target = agent.explorationTarget;
   if (target && agent.x === target.x && agent.y === target.y) {
     agent.explorationTarget = null;
     agent.destination = null;
@@ -818,7 +764,8 @@ function nearestStockpileAccess(world: WorldState, agent: Agent): Target | null 
       world,
       agent,
       point,
-      (routePoint) => !isOccupiedByOtherAgent(world, agent.id, routePoint)
+      (routePoint) => !isOccupiedByOtherAgent(world, agent.id, routePoint),
+      (from, to) => getMovementStepCost(world, agent, from, to)
     );
     if (path === null) continue;
     if (!best || path.length < best.path.length) {
@@ -1081,7 +1028,8 @@ function nearestFarmPlot(world: WorldState, agent: Agent, stage: FarmPlot["stage
 
       // If a new obstacle invalidated the stored route, try the same claimed
       // field again before releasing it and looking for another one.
-      const repairedPath = findPath(world, agent, point);
+      const repairedPath = findPath(world, agent, point, undefined,
+      (from, to) => getMovementStepCost(world, agent, from, to));
       if (repairedPath !== null) {
         return { point, path: repairedPath, farmPlot: reservedPlot };
       }
@@ -1101,7 +1049,8 @@ function nearestFarmPlot(world: WorldState, agent: Agent, stage: FarmPlot["stage
     if (tendingOnly && world.tick - farmPlot.lastTendedTick < FARM_TEND_INTERVAL_TICKS) continue;
     const point = { x: farmPlot.x, y: farmPlot.y };
     // Fields are shared settlement assets, not privately owned by their first farmer.
-    const path = findPath(world, agent, point);
+    const path = findPath(world, agent, point, undefined,
+      (from, to) => getMovementStepCost(world, agent, from, to));
     if (path === null) continue;
     if (!best || path.length < best.path.length ||
         (path.length === best.path.length && farmPlot.id.localeCompare(best.farmPlot.id) < 0)) {
@@ -1130,7 +1079,8 @@ function nearestFarmableTile(world: WorldState, agent: Agent): Target | null {
     a.y - b.y || a.x - b.x
   );
   for (const point of candidates) {
-    const path = findPath(world, agent, point);
+    const path = findPath(world, agent, point, undefined,
+      (from, to) => getMovementStepCost(world, agent, from, to));
     if (path !== null) return { point, path };
   }
   return null;
@@ -1515,7 +1465,8 @@ function nearestShelterWorkTarget(
 
   for (const point of positions) {
     if (!isWalkableTile(world, point)) continue;
-    const path = findPath(world, agent, point);
+    const path = findPath(world, agent, point, undefined,
+      (from, to) => getMovementStepCost(world, agent, from, to));
     if (path === null) continue;
     if (!best || path.length < best.path.length) {
       best = { point, path };
@@ -1848,6 +1799,7 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
     }
 
     for (const agent of world.agents) {
+      agent.lastMovementCost = undefined;
       stepAgent(world, agent, emitted);
     }
 

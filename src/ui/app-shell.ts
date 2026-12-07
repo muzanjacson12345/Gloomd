@@ -1,5 +1,6 @@
 import { MAP_SYMBOL_LEGEND_ITEMS, TERRAIN_LEGEND_ITEMS } from "../render/terrain-style";
 import { ROLE_VISUALS } from "../core/role-visuals";
+import { ROUTE_COLOUR_KEY, ROUTE_COLOURS } from "../render/goal-colours";
 
 export type AgentNeed = "hunger" | "thirst" | "energy" | "health";
 export interface NeedDisplay { fill: HTMLElement; value: HTMLElement; }
@@ -108,7 +109,13 @@ export function createAppShell(root: HTMLElement): AppShell {
         <label class="overlay-option"><input type="checkbox" data-overlay="trails"> <span>Recent travel trails</span></label>
         <label class="overlay-option"><input type="checkbox" data-overlay="vision"> <span>Line of sight</span></label>
         <label class="overlay-option"><input type="checkbox" data-overlay="targets"> <span>Destinations</span></label>
-        <p class="overlay-note">Overlays apply to selected inhabitants only.</p>
+        <p class="overlay-note">Routes and destination markers use each inhabitant's current task colour. Trails keep their inhabitant colour.</p>
+        <div class="route-colour-key" aria-label="Route and destination colour key">
+          <span class="route-colour-key-heading">TASK COLOURS</span>
+          <div class="route-colour-key-grid">
+            ${ROUTE_COLOUR_KEY.map((item) => `<span class="route-colour-key-item"><i style="background:${ROUTE_COLOURS[item.group]}"></i>${item.label}</span>`).join("")}
+          </div>
+        </div>
       </aside>
       <aside id="map-legend" class="map-legend" aria-label="Map key" hidden>
         <div class="map-legend-heading">

@@ -31,7 +31,7 @@ describe("versioned world saves", () => {
     const save = createWorldSave(world, start, 1000);
     const restored = parseWorldSave(serializeWorldSave(save));
 
-    expect(restored.schemaVersion).toBe(7);
+    expect(restored.schemaVersion).toBe(8);
     expect(restored.savedAt).toBe(1000);
     expect(restored.startingPoint).toEqual(start);
     expect(restored.world).toEqual(world);
@@ -81,7 +81,9 @@ describe("versioned world saves", () => {
     agent.explorationPublishedCount = 1;
     agent.explorationPhase = "returning";
 
+    agent.movementProgress = 0.375;
     const restored = parseWorldSave(serializeWorldSave(createWorldSave(world, start, 1000)));
+    expect(restored.world.agents[0]?.movementProgress).toBe(0.375);
     expect(restored.world.agents[0]?.exploredTiles).toEqual(agent.exploredTiles);
     expect(restored.world.agents[0]?.explorationTarget).toEqual(agent.explorationTarget);
     expect(restored.world.agents[0]?.explorationComplete).toBe(false);
@@ -172,6 +174,7 @@ describe("versioned world saves", () => {
     };
     legacy.schemaVersion = 1;
     for (const agent of legacy.world.agents) {
+      delete agent.movementProgress;
       delete (agent.inventory as Partial<typeof agent.inventory>).fish;
       delete agent.foodFreshness;
     }
@@ -212,6 +215,7 @@ describe("versioned world saves", () => {
     expect(restored.world.agents.every((agent) => agent.explorationRecordIndex === -1)).toBe(true);
     expect(restored.world.agents.every((agent) => agent.explorationPublishedCount === 0)).toBe(true);
     expect(restored.world.agents.every((agent) => agent.explorationPhase === "idle")).toBe(true);
+    expect(restored.world.agents.every((agent) => agent.movementProgress === 0)).toBe(true);
     expect(restored.world.exploredTiles).toEqual([]);
   });
 
@@ -247,7 +251,7 @@ describe("versioned world saves", () => {
 
     const restored = parseWorldSave(JSON.stringify(versionTwo));
     const migratedStand = restored.world.resources.find((resource) => resource.id === "old-forest-stand");
-    expect(restored.schemaVersion).toBe(7);
+    expect(restored.schemaVersion).toBe(8);
     expect(restored.world.stockpile.foodFreshness?.food).toHaveLength(2);
     expect(restored.world.stockpile.foodFreshness?.fish).toHaveLength(1);
     expect(migratedStand).toMatchObject({
@@ -278,7 +282,7 @@ describe("versioned world saves", () => {
     delete versionFive.world.farmPlots?.[0]?.soilFertility;
 
     const restored = parseWorldSave(JSON.stringify(versionFive));
-    expect(restored.schemaVersion).toBe(7);
+    expect(restored.schemaVersion).toBe(8);
     expect(restored.world.farmPlots?.[0]).toMatchObject({
       id: "legacy-farm",
       soilMoisture: 0.55,
@@ -309,7 +313,7 @@ describe("versioned world saves", () => {
     delete versionSix.world.farmPlots?.[0]?.cropType;
 
     const restored = parseWorldSave(JSON.stringify(versionSix));
-    expect(restored.schemaVersion).toBe(7);
+    expect(restored.schemaVersion).toBe(8);
     expect(restored.world.farmPlots?.[0]).toMatchObject({
       id: "v6-grain-field",
       stage: "growing",
