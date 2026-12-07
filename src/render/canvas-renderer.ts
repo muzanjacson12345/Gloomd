@@ -7,7 +7,7 @@ import type { WorldSelectionRect } from "../ui/selection";
 import type { AgentMotionAnimator } from "./motion";
 import { getTerrainBaseColour, terrainVariation } from "./terrain-style";
 import { ROLE_VISUALS } from "../core/role-visuals";
-import { getAgentMovementPreview, getAgentVisualPosition } from "../core/movement";
+import { getAgentVisualPosition } from "../core/movement";
 import { getGoalLineColour } from "./goal-colours";
 import { getChangedTerrainDetailChunkKeys } from "./terrain-cache";
 
@@ -1230,7 +1230,6 @@ function drawAgentOverlays(
     const startX = visual.x + 0.5;
     const startY = visual.y + 0.5;
 
-    const overlayColour = getAgentOverlayColour(agent.id);
     const taskColour = getGoalLineColour(agent.currentGoal);
 
     if (layers.showTrails && motion && zoom >= 3) {
