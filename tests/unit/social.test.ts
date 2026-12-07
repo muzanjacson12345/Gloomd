@@ -210,7 +210,7 @@ describe("recent personal experiences shared between neighbours", () => {
     world.agents.push(first, middle, last);
     exchangeNearbyMapKnowledge(world);
     expect(middle.memories?.some((memory) => memory.id === "event-private-harvest")).toBe(true);
-    expect(last.memories?.some((memory) => memory.id === "event-private-harvest")).toBe(false);
+    expect((last.memories ?? []).some((memory) => memory.id === "event-private-harvest")).toBe(false);
   });
 
   it("does not repeatedly share an experience the neighbour already knows", () => {
