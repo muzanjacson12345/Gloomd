@@ -272,6 +272,7 @@ Still not implemented:
    - [x] Food-search workers now immediately release an old resource claim when the current patch has no valid known route, preventing a stale claim from blocking another worker for the rest of the tick.
    - [x] The minimap terrain raster is now cached per world/map size; routine minimap updates redraw only moving resource, inhabitant and camera markers rather than resampling every terrain pixel.
    - [x] Terrain-detail cache invalidation is now local to changed 16×16 forest chunks; personal/shared exploration overlays paint only newly discovered tiles rather than rebuilding a whole-world image on every discovery.
+   - [x] NPC searches reuse generation-stamped pathfinding buffers; occupancy, building and reservation checks are indexed; line-of-sight results are cached within a bounded LRU; valid shelter and stockpile journeys reuse their planned paths; mixed resource lists are indexed by kind. Decision rules, needs, skills, movement costs and collision semantics are unchanged.
 3. Benchmark on the user's modest PC.
 4. Tune resource rates, need rates, population and production cycles.
 5. Test saves, offline operation, browser resize, pause and high simulation speed.

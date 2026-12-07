@@ -26,6 +26,7 @@
 - Update the exploration overlay incrementally as private/shared tile lists grow. Rebuild its full-world raster only when the world/source arrays are replaced, shortened, or the living-agent set changes.
 - Cache the minimap's sampled terrain raster per tile grid and minimap dimensions; update only resource, inhabitant, stockpile and camera markers during ordinary redraws.
 - Limit normal active map redraw to 30 frames per second. While paused, map redraw occurs only in response to user input or other explicit UI changes.
+- The NPC simulation uses generation-stamped reusable pathfinding buffers, per-tick occupied-tile indexing, cached building blockers, bounded line-of-sight results, and reservation/resource indexes. Valid routes to stockpiles and shelters are reused until the next step becomes invalid. These changes are intended to reduce duplicate calculation without changing inhabitant needs, priorities, skills, learning or route rules.
 - Keep Canvas 2D and avoid new runtime dependencies. This is a rendering optimization, not a claim of a measured frame-rate target; actual PC/browser benchmarking remains outstanding.
 
 ## Shared farming

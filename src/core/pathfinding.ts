@@ -1,4 +1,4 @@
-import type { GridPoint, WorldState } from "./types";
+import type { Agent, GridPoint, WorldState } from "./types";
 
 interface OpenNode {
   index: number;
@@ -8,6 +8,86 @@ interface OpenNode {
 }
 
 export type PathStepCost = (from: GridPoint, to: GridPoint) => number;
+
+interface PathfindingWorkspace {
+  readonly size: number;
+  readonly costs: Float64Array;
+  readonly parents: Int32Array;
+  readonly discoveredAt: Uint32Array;
+  readonly closedAt: Uint32Array;
+  generation: number;
+}
+const pathfindingWorkspaces = new WeakMap<WorldState, PathfindingWorkspace>();
+function getPathfindingWorkspace(world: WorldState): PathfindingWorkspace {
+  const size = world.width * world.height;
+  const existing = pathfindingWorkspaces.get(world);
+  if (existing?.size === size) return existing;
+  const workspace = {
+    size, costs: new Float64Array(size), parents: new Int32Array(size),
+    discoveredAt: new Uint32Array(size), closedAt: new Uint32Array(size), generation: 0
+  };
+  pathfindingWorkspaces.set(world, workspace);
+  return workspace;
+}
+function beginPathSearch(workspace: PathfindingWorkspace): number {
+  if (workspace.generation >= 0xffff_fffe) {
+    workspace.discoveredAt.fill(0);
+    workspace.closedAt.fill(0);
+    workspace.generation = 0;
+  }
+  workspace.generation += 1;
+  return workspace.generation;
+}
+interface BuildingTileIndex {
+  source: WorldState["buildings"];
+  length: number;
+  values: Set<number>;
+}
+const buildingTileIndices = new WeakMap<WorldState, BuildingTileIndex>();
+function getBuildingTileIndices(world: WorldState): Set<number> {
+  const existing = buildingTileIndices.get(world);
+  if (existing && existing.source === world.buildings && existing.length === world.buildings.length) return existing.values;
+  const values = new Set<number>();
+  for (const building of world.buildings) values.add(building.y * world.width + building.x);
+  buildingTileIndices.set(world, { source: world.buildings, length: world.buildings.length, values });
+  return values;
+}
+interface AgentOccupancyIndex {
+  tick: number;
+  source: Agent[];
+  length: number;
+  byTile: Map<number, Set<Agent>>;
+}
+const agentOccupancyIndices = new WeakMap<WorldState, AgentOccupancyIndex>();
+function getAgentOccupancyIndex(world: WorldState): AgentOccupancyIndex {
+  const existing = agentOccupancyIndices.get(world);
+  if (existing && existing.tick === world.tick && existing.source === world.agents && existing.length === world.agents.length) return existing;
+  const byTile = new Map<number, Set<Agent>>();
+  for (const agent of world.agents) {
+    if (!agent.alive) continue;
+    const index = agent.y * world.width + agent.x;
+    let occupants = byTile.get(index);
+    if (!occupants) { occupants = new Set<Agent>(); byTile.set(index, occupants); }
+    occupants.add(agent);
+  }
+  const refreshed = { tick: world.tick, source: world.agents, length: world.agents.length, byTile };
+  agentOccupancyIndices.set(world, refreshed);
+  return refreshed;
+}
+/** Keep the per-tick occupied-tile index in sync with authoritative movement. */
+export function updateAgentOccupancyIndex(world: WorldState, agent: Agent, from: GridPoint, to: GridPoint): void {
+  const index = agentOccupancyIndices.get(world);
+  if (!index || index.tick !== world.tick || index.source !== world.agents || index.length !== world.agents.length) return;
+  const fromIndex = from.y * world.width + from.x;
+  const previous = index.byTile.get(fromIndex);
+  previous?.delete(agent);
+  if (previous?.size === 0) index.byTile.delete(fromIndex);
+  const toIndex = to.y * world.width + to.x;
+  let next = index.byTile.get(toIndex);
+  if (!next) { next = new Set<Agent>(); index.byTile.set(toIndex, next); }
+  next.add(agent);
+}
+
 function gridStepCost(from: GridPoint, to: GridPoint): number {
   return from.x !== to.x && from.y !== to.y ? Math.SQRT2 : 1;
 }
@@ -85,25 +165,18 @@ function isInside(world: WorldState, point: GridPoint): boolean {
 }
 
 export function isWalkableTile(world: WorldState, point: GridPoint): boolean {
-  if (!isInside(world, point) || !world.tiles[point.y]?.[point.x]?.walkable) {
-    return false;
-  }
-
+  if (!isInside(world, point) || !world.tiles[point.y]?.[point.x]?.walkable) return false;
   if (world.stockpile.x === point.x && world.stockpile.y === point.y) return false;
-  return !world.buildings.some(
-    (building) => building.x === point.x && building.y === point.y
-  );
+  return !getBuildingTileIndices(world).has(point.y * world.width + point.x);
 }
 
 /** True when another living inhabitant currently occupies this tile. */
-export function isOccupiedByOtherAgent(
-  world: WorldState,
-  agentId: string,
-  point: GridPoint
-): boolean {
-  return world.agents.some((agent) =>
-    agent.alive && agent.id !== agentId && agent.x === point.x && agent.y === point.y
-  );
+export function isOccupiedByOtherAgent(world: WorldState, agentId: string, point: GridPoint): boolean {
+  if (!isInside(world, point)) return false;
+  const occupants = getAgentOccupancyIndex(world).byTile.get(point.y * world.width + point.x);
+  if (!occupants) return false;
+  for (const agent of occupants) if (agent.alive && agent.id !== agentId) return true;
+  return false;
 }
 
 function canStepBetweenTiles(
@@ -158,15 +231,13 @@ export function findNearestPathToAnyTile(
   getStepCost?: PathStepCost
 ): { point: GridPoint; path: GridPoint[] } | null {
   if (!isWalkableTile(world, start) || targetTileIndices.size === 0) return null;
-  const total = world.width * world.height;
   const startIndex = start.y * world.width + start.x;
   if (targetTileIndices.has(startIndex)) return { point: { ...start }, path: [] };
-  const costs = new Float64Array(total);
-  costs.fill(Number.POSITIVE_INFINITY);
-  costs[startIndex] = 0;
-  const parents = new Int32Array(total);
-  parents.fill(-1);
-  const closed = new Uint8Array(total);
+  const workspace = getPathfindingWorkspace(world);
+  const generation = beginPathSearch(workspace);
+  workspace.discoveredAt[startIndex] = generation;
+  workspace.costs[startIndex] = 0;
+  workspace.parents[startIndex] = -1;
   const open = new MinHeap();
   open.push({ index: startIndex, cost: 0, estimate: 0, priority: 0 });
   const directions: readonly GridPoint[] = [
@@ -177,7 +248,9 @@ export function findNearestPathToAnyTile(
   while (open.size > 0) {
     const current = open.pop();
     if (!current) break;
-    if (current.cost !== costs[current.index] || closed[current.index] === 1) continue;
+    if (workspace.discoveredAt[current.index] !== generation ||
+        current.cost !== workspace.costs[current.index] ||
+        workspace.closedAt[current.index] === generation) continue;
     if (current.cost > bestCost + 1e-9) break;
     if (targetTileIndices.has(current.index)) {
       if (bestTargetIndex < 0 ||
@@ -190,20 +263,24 @@ export function findNearestPathToAnyTile(
       continue;
     }
     if (current.cost >= bestCost) continue;
-    closed[current.index] = 1;
+    workspace.closedAt[current.index] = generation;
     const currentPoint = { x: current.index % world.width, y: Math.floor(current.index / world.width) };
     for (const direction of directions) {
       const point = { x: currentPoint.x + direction.x, y: currentPoint.y + direction.y };
       const nextIndex = point.y * world.width + point.x;
-      if (closed[nextIndex] === 1) continue;
+      if (workspace.closedAt[nextIndex] === generation) continue;
       const isTarget = targetTileIndices.has(nextIndex);
       if (!canStepBetweenTiles(world, currentPoint, point, canTraverse, isTarget)) continue;
       const stepCost = getStepCost?.(currentPoint, point) ?? gridStepCost(currentPoint, point);
       if (!Number.isFinite(stepCost) || stepCost <= 0) continue;
       const nextCost = current.cost + stepCost;
-      if (nextCost + 1e-9 >= costs[nextIndex]!) continue;
-      costs[nextIndex] = nextCost;
-      parents[nextIndex] = current.index;
+      const previousCost = workspace.discoveredAt[nextIndex] === generation
+        ? workspace.costs[nextIndex]!
+        : Number.POSITIVE_INFINITY;
+      if (nextCost + 1e-9 >= previousCost) continue;
+      workspace.discoveredAt[nextIndex] = generation;
+      workspace.costs[nextIndex] = nextCost;
+      workspace.parents[nextIndex] = current.index;
       open.push({ index: nextIndex, cost: nextCost, estimate: 0, priority: nextCost });
     }
   }
@@ -212,7 +289,7 @@ export function findNearestPathToAnyTile(
   let cursor = bestTargetIndex;
   while (cursor !== startIndex) {
     reversedPath.push({ x: cursor % world.width, y: Math.floor(cursor / world.width) });
-    cursor = parents[cursor] ?? -1;
+    cursor = workspace.parents[cursor] ?? -1;
     if (cursor < 0) return null;
   }
   reversedPath.reverse();
@@ -235,17 +312,13 @@ export function findPath(
       (canTraverse && !canTraverse(goal))) return null;
   if (start.x === goal.x && start.y === goal.y) return [];
 
-  const total = world.width * world.height;
   const startIndex = start.y * world.width + start.x;
   const goalIndex = goal.y * world.width + goal.x;
-  const costs = new Float64Array(total);
-  costs.fill(Number.POSITIVE_INFINITY);
-  costs[startIndex] = 0;
-
-  const parents = new Int32Array(total);
-  parents.fill(-1);
-
-  const closed = new Uint8Array(total);
+  const workspace = getPathfindingWorkspace(world);
+  const generation = beginPathSearch(workspace);
+  workspace.discoveredAt[startIndex] = generation;
+  workspace.costs[startIndex] = 0;
+  workspace.parents[startIndex] = -1;
   const open = new MinHeap();
   const startEstimate = octileHeuristic(start, goal);
 
@@ -272,7 +345,9 @@ export function findPath(
     const current = open.pop();
     if (!current) break;
 
-    if (current.cost !== costs[current.index] || closed[current.index] === 1) {
+    if (workspace.discoveredAt[current.index] !== generation ||
+        current.cost !== workspace.costs[current.index] ||
+        workspace.closedAt[current.index] === generation) {
       continue;
     }
 
@@ -285,7 +360,7 @@ export function findPath(
           x: cursor % world.width,
           y: Math.floor(cursor / world.width)
         });
-        cursor = parents[cursor] ?? -1;
+        cursor = workspace.parents[cursor] ?? -1;
         if (cursor < 0) return null;
       }
 
@@ -293,7 +368,7 @@ export function findPath(
       return reversed;
     }
 
-    closed[current.index] = 1;
+    workspace.closedAt[current.index] = generation;
     const currentPoint = {
       x: current.index % world.width,
       y: Math.floor(current.index / world.width)
@@ -307,15 +382,19 @@ export function findPath(
       if (!canStepBetweenWalkableTiles(world, currentPoint, point, canTraverse)) continue;
 
       const neighborIndex = point.y * world.width + point.x;
-      if (closed[neighborIndex] === 1) continue;
+      if (workspace.closedAt[neighborIndex] === generation) continue;
 
       const stepCost = getStepCost?.(currentPoint, point) ?? gridStepCost(currentPoint, point);
       if (!Number.isFinite(stepCost) || stepCost <= 0) continue;
       const nextCost = current.cost + stepCost;
-      if (nextCost >= costs[neighborIndex]!) continue;
+      const previousCost = workspace.discoveredAt[neighborIndex] === generation
+        ? workspace.costs[neighborIndex]!
+        : Number.POSITIVE_INFINITY;
+      if (nextCost >= previousCost) continue;
 
-      costs[neighborIndex] = nextCost;
-      parents[neighborIndex] = current.index;
+      workspace.discoveredAt[neighborIndex] = generation;
+      workspace.costs[neighborIndex] = nextCost;
+      workspace.parents[neighborIndex] = current.index;
 
       const estimate = octileHeuristic(point, goal);
       open.push({

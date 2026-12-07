@@ -1,6 +1,27 @@
-import type { GridPoint, WorldState } from "./types";
+import type { GridPoint, Tile, WorldState } from "./types";
 
-function blocksSight(world: WorldState, point: GridPoint): boolean {
+interface VisibilityCache {
+  tiles: Tile[][];
+  buildings: WorldState["buildings"];
+  buildingCount: number;
+  values: Map<string, GridPoint[]>;
+}
+const visibilityCaches = new WeakMap<WorldState, VisibilityCache>();
+const MAX_CACHED_VISIBILITY_ORIGINS = 128;
+function getVisibilityCache(world: WorldState): VisibilityCache {
+  const existing = visibilityCaches.get(world);
+  if (existing && existing.tiles === world.tiles &&
+      existing.buildings === world.buildings &&
+      existing.buildingCount === world.buildings.length) return existing;
+  const refreshed: VisibilityCache = {
+    tiles: world.tiles, buildings: world.buildings,
+    buildingCount: world.buildings.length, values: new Map()
+  };
+  visibilityCaches.set(world, refreshed);
+  return refreshed;
+}
+
+function blocksSight(world: WorldState, point: GridPoint, buildingIndices: ReadonlySet<number>): boolean {
   const tile = world.tiles[point.y]?.[point.x];
   if (!tile) return true;
   if (
@@ -9,7 +30,7 @@ function blocksSight(world: WorldState, point: GridPoint): boolean {
     tile.terrain === "forest" ||
     tile.waterKind !== "none"
   ) return true;
-  return world.buildings.some((building) => building.x === point.x && building.y === point.y);
+  return buildingIndices.has(point.y * world.width + point.x);
 }
 
 /** Returns visible tile coordinates within radius, including the blocking edge tile. */
@@ -28,7 +49,16 @@ export function computeVisibleTiles(
     return [];
   }
 
-  const visible = new Map<string, GridPoint>();
+  const cache = getVisibilityCache(world);
+  const cacheKey = `${origin.x}:${origin.y}:${radius}`;
+  const cached = cache.values.get(cacheKey);
+  if (cached) {
+    cache.values.delete(cacheKey);
+    cache.values.set(cacheKey, cached);
+    return cached;
+  }
+  const buildingIndices = new Set(world.buildings.map((building) => building.y * world.width + building.x));
+  const visible = new Map<string, GridPoint[] extends never ? never : GridPoint>();
   const add = (point: GridPoint) => visible.set(`${point.x}:${point.y}`, point);
 
   const hasLineOfSight = (target: GridPoint): boolean => {
@@ -52,7 +82,7 @@ export function computeVisibleTiles(
       }
 
       if (x === target.x && y === target.y) return true;
-      if (blocksSight(world, { x, y })) return false;
+      if (blocksSight(world, { x, y }, buildingIndices)) return false;
     }
     return true;
   };
@@ -67,5 +97,11 @@ export function computeVisibleTiles(
     }
   }
 
-  return [...visible.values()];
+  const result = [...visible.values()];
+  cache.values.set(cacheKey, result);
+  if (cache.values.size > MAX_CACHED_VISIBILITY_ORIGINS) {
+    const oldest = cache.values.keys().next().value as string | undefined;
+    if (oldest !== undefined) cache.values.delete(oldest);
+  }
+  return result;
 }

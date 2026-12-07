@@ -63,7 +63,7 @@ const SHELTER_SITE_SEARCH_RADIUS = 14;
 const SCOUT_MAX_NEW_TILES_PER_TRIP = 640;
 const SOCIAL_KNOWLEDGE_INTERVAL_TICKS = 30;
 
-interface Target {
+export interface Target {
   point: GridPoint;
   path: GridPoint[];
   resource?: ResourceNode;
@@ -212,12 +212,37 @@ function applySurvivalDamage(
   return true;
 }
 
+const visibleIndexSets = new WeakMap<GridPoint[], Set<number>>();
 function getLocallyVisibleTileIndices(world: WorldState, agent: Agent): Set<number> {
   const sightRadius = agent.sightRadius === undefined || !Number.isFinite(agent.sightRadius)
     ? 7
     : Math.max(0, Math.floor(agent.sightRadius));
-  return new Set(computeVisibleTiles(world, agent, sightRadius)
-    .map((point) => point.y * world.width + point.x));
+  const visible = computeVisibleTiles(world, agent, sightRadius);
+  let indices = visibleIndexSets.get(visible);
+  if (!indices) {
+    indices = new Set(visible.map((point) => point.y * world.width + point.x));
+    visibleIndexSets.set(visible, indices);
+  }
+  return indices;
+}
+
+interface ResourceKindIndex {
+  source: ResourceNode[];
+  length: number;
+  byKind: Record<ResourceKind, ResourceNode[]>;
+}
+const resourceKindIndexes = new WeakMap<WorldState, ResourceKindIndex>();
+function getResourcesOfKind(world: WorldState, kind: ResourceKind): readonly ResourceNode[] {
+  const existing = resourceKindIndexes.get(world);
+  if (existing && existing.source === world.resources && existing.length === world.resources.length) {
+    return existing.byKind[kind];
+  }
+  const byKind: Record<ResourceKind, ResourceNode[]> = {
+    wild_food: [], fish: [], wood: [], stone: []
+  };
+  for (const resource of world.resources) byKind[resource.kind].push(resource);
+  resourceKindIndexes.set(world, { source: world.resources, length: world.resources.length, byKind });
+  return byKind[kind];
 }
 
 function nearestResource(
@@ -229,8 +254,8 @@ function nearestResource(
   const visibleTiles = getLocallyVisibleTileIndices(world, agent);
   const candidates = new Map<number, ResourceNode>();
 
-  for (const resource of world.resources) {
-    if (resource.kind !== kind || !isResourceHarvestable(resource) ||
+  for (const resource of getResourcesOfKind(world, kind)) {
+    if (!isResourceHarvestable(resource) ||
         isWorksiteReserved(world, "resource", resource.id, agent.id)) continue;
 
     const point = { x: resource.x, y: resource.y };
@@ -382,7 +407,32 @@ function isSheltered(world: WorldState, agent: Agent): boolean {
   );
 }
 
-function nearestShelterRestTarget(world: WorldState, agent: Agent): Target | null {
+function getReusableAdjacentPath(
+  world: WorldState,
+  agent: Agent,
+  isValidDestination: (point: GridPoint) => boolean
+): Target | null {
+  const point = agent.destination;
+  if (!point || !isWalkableTile(world, point) || !isValidDestination(point)) return null;
+  const path = agent.plannedPath ?? [];
+  if (path.length === 0) {
+    if (agent.x !== point.x || agent.y !== point.y) return null;
+  } else if (!isWalkableTile(world, path[0]!)) {
+    return null;
+  }
+  return { point: { x: point.x, y: point.y }, path };
+}
+
+export function nearestShelterRestTarget(world: WorldState, agent: Agent): Target | null {
+  if (agent.currentGoal === "rest") {
+    const stored = getReusableAdjacentPath(world, agent, (point) =>
+      world.buildings.some((building) =>
+        building.status === "complete" &&
+        Math.abs(point.x - building.x) + Math.abs(point.y - building.y) === 1
+      )
+    );
+    if (stored) return stored;
+  }
   const approaches = [
     { x: 0, y: -1 },
     { x: 1, y: 0 },
@@ -405,7 +455,7 @@ function nearestShelterRestTarget(world: WorldState, agent: Agent): Target | nul
 }
 
 function moveToward(world: WorldState, agent: Agent, target: Target): boolean {
-  let path = target.path.map((point) => ({ ...point }));
+  let path = target.path;
   const canTraverse = (point: GridPoint) =>
     !isOccupiedByOtherAgent(world, agent.id, point);
   const first = path[0];
@@ -423,7 +473,7 @@ function moveToward(world: WorldState, agent: Agent, target: Target): boolean {
   }
 
   agent.destination = { ...target.point };
-  agent.plannedPath = path.map((point) => ({ ...point }));
+  agent.plannedPath = path;
   const next = path[0];
   if (!next) return true;
 
@@ -764,8 +814,19 @@ function gatherHaulerMaterial(
   return true;
 }
 
-function nearestStockpileAccess(world: WorldState, agent: Agent): Target | null {
+export function nearestStockpileAccess(world: WorldState, agent: Agent): Target | null {
   const store = world.stockpile;
+  if (
+    agent.currentGoal === "deliver_food" ||
+    agent.currentGoal === "deliver_resources" ||
+    agent.currentGoal === "seek_shared_food" ||
+    agent.explorationPhase === "returning"
+  ) {
+    const stored = getReusableAdjacentPath(world, agent, (point) =>
+      Math.abs(point.x - store.x) + Math.abs(point.y - store.y) === 1
+    );
+    if (stored) return stored;
+  }
   // Fixed order gives stable tie-breaking for adjacent delivery tiles.
   const accessTiles: readonly GridPoint[] = [
     { x: store.x + 1, y: store.y },
@@ -799,6 +860,7 @@ function deliverCarriedMaterials(
   emitted: WorldEvent[]
 ): void {
   if (agent.inventory.wood <= 0 && agent.inventory.stone <= 0) return;
+  agent.currentGoal = "deliver_resources";
 
   const target = nearestStockpileAccess(world, agent);
   if (!target) {

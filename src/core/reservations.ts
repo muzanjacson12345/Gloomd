@@ -1,7 +1,42 @@
-import type { WorkReservationKind, WorldState } from "./types";
+import type { WorkReservation, WorkReservationKind, WorldState } from "./types";
 
 const RESOURCE_GOALS = new Set(["seek_food", "seek_fish", "gather_wood", "gather_stone"]);
 const FARM_GOALS = new Set(["plant_crop", "tend_crop", "harvest_crop", "clear_failed_field"]);
+
+interface ReservationLookup {
+  tick: number;
+  source: WorkReservation[] | undefined;
+  length: number;
+  agents: WorldState["agents"];
+  agentCount: number;
+  byTarget: Map<string, WorkReservation[]>;
+}
+const reservationLookups = new WeakMap<WorldState, ReservationLookup>();
+function reservationKey(kind: WorkReservationKind, targetId: string): string {
+  return kind + "\\u0000" + targetId;
+}
+function getReservationLookup(world: WorldState): ReservationLookup {
+  const source = world.workReservations;
+  const length = source?.length ?? 0;
+  const existing = reservationLookups.get(world);
+  if (existing && existing.tick === world.tick && existing.source === source &&
+      existing.length === length && existing.agents === world.agents &&
+      existing.agentCount === world.agents.length) return existing;
+
+  const livingAgentIds = new Set(world.agents.filter((agent) => agent.alive).map((agent) => agent.id));
+  const byTarget = new Map<string, WorkReservation[]>();
+  for (const reservation of source ?? []) {
+    if (!livingAgentIds.has(reservation.agentId)) continue;
+    const key = reservationKey(reservation.kind, reservation.targetId);
+    const matches = byTarget.get(key) ?? [];
+    matches.push(reservation);
+    byTarget.set(key, matches);
+  }
+  const refreshed = { tick: world.tick, source, length, agents: world.agents,
+    agentCount: world.agents.length, byTarget };
+  reservationLookups.set(world, refreshed);
+  return refreshed;
+}
 
 export function isWorksiteReserved(
   world: WorldState,
@@ -9,11 +44,8 @@ export function isWorksiteReserved(
   targetId: string,
   exceptAgentId?: string
 ): boolean {
-  return (world.workReservations ?? []).some((reservation) =>
-    reservation.kind === kind && reservation.targetId === targetId &&
-    reservation.agentId !== exceptAgentId &&
-    world.agents.some((agent) => agent.id === reservation.agentId && agent.alive)
-  );
+  const matches = getReservationLookup(world).byTarget.get(reservationKey(kind, targetId));
+  return Boolean(matches?.some((reservation) => reservation.agentId !== exceptAgentId));
 }
 
 export function reserveWorksite(
@@ -41,10 +73,8 @@ export function getWorkReservation(
   kind: WorkReservationKind,
   targetId: string
 ): { agentId: string; x: number; y: number } | undefined {
-  return (world.workReservations ?? []).find((candidate) =>
-    candidate.kind === kind && candidate.targetId === targetId &&
-    world.agents.some((agent) => agent.id === candidate.agentId && agent.alive)
-  );
+  const match = getReservationLookup(world).byTarget.get(reservationKey(kind, targetId))?.[0];
+  return match ? { agentId: match.agentId, x: match.x, y: match.y } : undefined;
 }
 
 export function releaseAgentWorksites(world: WorldState, agentId: string): void {
@@ -67,8 +97,9 @@ export function releaseWorksite(
 /** Remove claims held by dead, reassigned, or no-longer-working inhabitants. */
 export function pruneWorksiteReservations(world: WorldState): void {
   if (!world.workReservations?.length) return;
+  const livingAgents = new Map(world.agents.filter((agent) => agent.alive).map((agent) => [agent.id, agent]));
   world.workReservations = world.workReservations.filter((reservation) => {
-    const agent = world.agents.find((candidate) => candidate.id === reservation.agentId && candidate.alive);
+    const agent = livingAgents.get(reservation.agentId);
     if (!agent) return false;
     if (reservation.kind === "resource") {
       return RESOURCE_GOALS.has(agent.currentGoal) &&
