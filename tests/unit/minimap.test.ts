@@ -30,7 +30,6 @@ describe("minimap coordinates", () => {
   });
 });
 
-
 describe("minimap symbols", () => {
   it("renders resource markers and profession-coloured circular people", () => {
     const world = createWorld(31, { width: 16, height: 16 });
@@ -49,8 +48,8 @@ describe("minimap symbols", () => {
     } as unknown as CanvasRenderingContext2D;
     drawMiniMap(context, world, createCamera(world.width, world.height, 1));
     expect(calls.arc).toBeGreaterThan(1);
+  });
 
-  
   it("rasterizes static terrain once and reuses it while minimap markers move", () => {
     const world = createWorld(63, { width: 16, height: 16 });
     let imageBuilds = 0;
@@ -102,6 +101,5 @@ describe("minimap symbols", () => {
         Reflect.deleteProperty(globalThis, "document");
       }
     }
-  });
   });
 });
