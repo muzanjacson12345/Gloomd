@@ -437,7 +437,7 @@ describe("Canvas world renderer", () => {
     }
   });
 
-  it("uses solid, dashed and dotted lines to distinguish movement stages of one task", () => {
+  it("uses a solid destination arrow, dashed planned route and dotted travel history", () => {
     const world = createWorld(42, { width: 16, height: 16 });
     world.agents = [{
       id: "route-worker",

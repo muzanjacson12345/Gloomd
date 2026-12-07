@@ -1,4 +1,4 @@
-import { canStepBetweenWalkableTiles, isOccupiedByOtherAgent, updateAgentOccupancyIndex } from "./pathfinding";
+import { canStepBetweenWalkableTiles, updateAgentOccupancyIndex } from "./pathfinding";
 import type { Agent, GridPoint, TerrainType, WorldState } from "./types";
 
 export const MOVEMENT_PROGRESS_PER_TICK = 1;
@@ -50,8 +50,7 @@ export function getAgentMovementPreview(world: WorldState, agent: Agent): GridPo
   const next = agent.plannedPath?.[0];
   const accumulated = agent.movementProgress ?? 0;
   if (!next || accumulated <= 0) return null;
-  const canTraverse = (point: GridPoint) => !isOccupiedByOtherAgent(world, agent.id, point);
-  if (!canStepBetweenWalkableTiles(world, agent, next, canTraverse)) return null;
+  if (!canStepBetweenWalkableTiles(world, agent, next)) return null;
   const stepCost = getMovementStepCost(world, agent, agent, next);
   if (!Number.isFinite(stepCost) || stepCost <= 0) return null;
   const progress = Math.max(0, Math.min(1, accumulated / stepCost));

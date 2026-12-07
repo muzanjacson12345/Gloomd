@@ -15,7 +15,6 @@ import {
   canStepBetweenWalkableTiles,
   findNearestPathToAnyTile,
   findPath,
-  isOccupiedByOtherAgent,
   isWalkableTile
 } from "./pathfinding";
 import { findNearestUnexploredRoute, hasExploredTile, publishAgentExploration, recordAgentExploration } from "./exploration";
@@ -54,7 +53,7 @@ const REST_RECOVERY_TARGET = 65;
 const SHELTER_MATERIALS = { wood: 5, stone: 2 } as const;
 const SHELTER_WORK_TICKS = 12;
 const HAULER_LOAD_CAPACITY = 3;
-const FOOD_BUFFER_PER_INHABITANT = 2;
+const FOOD_BUFFER_PER_INHABITANT = 4;
 const JOB_REVIEW_INTERVAL_TICKS = 30;
 const MINIMUM_JOB_TENURE_TICKS = 90;
 const MAX_STORED_EVENTS = 120;
@@ -262,7 +261,6 @@ function nearestResource(
         isWorksiteReserved(world, "resource", resource.id, agent.id)) continue;
 
     const point = { x: resource.x, y: resource.y };
-    if (isOccupiedByOtherAgent(world, agent.id, point)) continue;
     const resourceDistance = distance(agent, point);
     const resourceIndex = resource.y * world.width + resource.x;
     if (resourceDistance > agent.perceptionRadius &&
@@ -347,8 +345,7 @@ export function findNearestFreshwaterBank(
 
     for (const direction of waterDirections) {
       const point = { x: waterX - direction.x, y: waterY - direction.y };
-      if (!isWalkableTile(world, point) ||
-          (agent && isOccupiedByOtherAgent(world, agent.id, point))) continue;
+      if (!isWalkableTile(world, point)) continue;
       targets.add(point.y * world.width + point.x);
     }
   }
@@ -356,8 +353,7 @@ export function findNearestFreshwaterBank(
   const canTraverse = agent
     ? (point: GridPoint) => {
         const index = point.y * world.width + point.x;
-        return !isOccupiedByOtherAgent(world, agent.id, point) &&
-          (Boolean(visibleTiles?.has(index)) || hasExploredTile(agent, index, world));
+        return Boolean(visibleTiles?.has(index)) || hasExploredTile(agent, index, world);
       }
     : (point: GridPoint) => distance(point, start) <= perceptionRadius;
   const route = findNearestPathToAnyTile(world, start, targets, canTraverse, undefined,
@@ -458,29 +454,14 @@ export function nearestShelterRestTarget(world: WorldState, agent: Agent): Targe
 }
 
 function moveToward(world: WorldState, agent: Agent, target: Target): boolean {
-  let path = target.path;
-  const canTraverse = (point: GridPoint) =>
-    !isOccupiedByOtherAgent(world, agent.id, point);
-  const first = path[0];
-  if (first && !canStepBetweenWalkableTiles(world, agent, first, canTraverse)) {
-    // People are dynamic obstacles. Keep the chosen goal, but repair its route
-    // around the currently occupied tile whenever another safe route exists.
-    const repaired = findPath(world, agent, target.point, canTraverse,
-      (from, to) => getMovementStepCost(world, agent, from, to));
-    if (repaired === null) {
-      agent.destination = { ...target.point };
-      agent.plannedPath = path;
-      return false;
-    }
-    path = repaired;
-  }
-
+  const path = target.path;
   agent.destination = { ...target.point };
   agent.plannedPath = path;
   const next = path[0];
   if (!next) return true;
 
-  if (!canStepBetweenWalkableTiles(world, agent, next, canTraverse)) return false;
+  // Inhabitants may pass through one another; terrain and structures remain obstacles.
+  if (!canStepBetweenWalkableTiles(world, agent, next)) return false;
   if (!advanceAgentOneStep(world, agent, next)) return false;
   agent.plannedPath = path.slice(1).map((point) => ({ ...point }));
   return false;
@@ -493,8 +474,7 @@ function moveAlongExplorationRoute(world: WorldState, agent: Agent): boolean {
   const canTraverse = (point: GridPoint) => {
     const frontier = Boolean(target && point.x === target.x && point.y === target.y);
     const index = point.y * world.width + point.x;
-    return !isOccupiedByOtherAgent(world, agent.id, point) &&
-      (frontier || hasExploredTile(agent, index, world));
+    return frontier || hasExploredTile(agent, index, world);
   };
   const stepIsValid = (point: GridPoint) =>
     canTraverse(point) && canStepBetweenWalkableTiles(world, agent, point, canTraverse);
@@ -679,7 +659,9 @@ function shelterMaterialReserveTarget(world: WorldState): { wood: number; stone:
     Math.floor(capacity / SHELTER_MATERIALS.wood),
     Math.floor(capacity / SHELTER_MATERIALS.stone)
   ));
-  const desiredBundles = Math.min(maxCompleteBundles, Math.max(1, Math.ceil(livingPopulation / 5)));
+  // Keep roughly one spare shelter recipe for every three residents, even
+  // once the first homes are built, so hauling remains useful between projects.
+  const desiredBundles = Math.min(maxCompleteBundles, Math.max(1, Math.ceil(livingPopulation / 3)));
   return {
     wood: desiredBundles * SHELTER_MATERIALS.wood,
     stone: desiredBundles * SHELTER_MATERIALS.stone
@@ -864,7 +846,7 @@ export function nearestStockpileAccess(world: WorldState, agent: Agent): Target 
       world,
       agent,
       point,
-      (routePoint) => !isOccupiedByOtherAgent(world, agent.id, routePoint),
+      undefined,
       (from, to) => getMovementStepCost(world, agent, from, to)
     );
     if (path === null) continue;
@@ -1440,7 +1422,10 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
 
   const foodDeficit = Math.max(0, sharedFoodReserveTarget(world) - committedFoodUnits(world));
   const foodWorkers = foodDeficit > 0
-    ? Math.min(living.length, Math.max(1, Math.ceil(foodDeficit / 4), Math.ceil(living.length * 0.3)))
+    ? Math.min(
+        Math.ceil(living.length / 2),
+        Math.max(1, Math.ceil(foodDeficit / 6), Math.ceil(living.length * 0.3))
+      )
     : 0;
   const farmerWorkers = hasActionableFarmWork(world)
     ? Math.min(2, Math.max(1, Math.ceil(living.length / 18)))

@@ -80,7 +80,7 @@ describe("adaptive work allocation", () => {
     const world = makeWorld();
     const worker = makeWorker("worker-a", "generalist", null);
     world.agents.push(worker);
-    world.stockpile.inventory.food = 2;
+    world.stockpile.inventory.food = 4;
     world.resources.push({
       id: "reachable-wood-for-hauler",
       kind: "wood",
@@ -185,6 +185,45 @@ describe("adaptive work allocation", () => {
     expect(world.resources[0]?.quantity).toBe(2);
   });
 
+  it("lets a forager pass through a resting villager on a one-tile-wide food route", () => {
+    const world = makeWorld(12);
+    world.stockpile.x = 0;
+    world.stockpile.y = 0;
+    for (let y = 0; y < world.height; y += 1) {
+      for (let x = 0; x < world.width; x += 1) {
+        const tile = world.tiles[y]?.[x];
+        if (tile) tile.walkable = y === 4;
+      }
+    }
+
+    const blocker = makeWorker("resting-worker", "generalist", "home-a");
+    blocker.x = 3;
+    blocker.y = 4;
+    blocker.needs.energy = 0;
+
+    const forager = makeWorker("passing-forager", "forager", "home-b");
+    forager.x = 2;
+    forager.y = 4;
+    forager.needs.hunger = 65;
+
+    world.agents.push(blocker, forager);
+    world.resources.push({
+      id: "food-beyond-resting-worker",
+      kind: "wild_food",
+      x: 4,
+      y: 4,
+      quantity: 1,
+      maxQuantity: 1,
+      regrowEveryTicks: 240
+    });
+
+    stepWorld(world, 3);
+
+    expect(forager.inventory.food).toBe(1);
+    expect(forager.x).toBe(4);
+    expect(forager.y).toBe(4);
+  });
+
   it("sends a forager on a bounded resource search when no food is within local perception", () => {
     const world = makeWorld();
     world.stockpile.x = 3;
@@ -259,7 +298,7 @@ describe("adaptive work allocation", () => {
     const world = makeWorld();
     world.stockpile.x = 3;
     world.stockpile.y = 2;
-    world.stockpile.inventory.food = 20;
+    world.stockpile.inventory.food = 40;
     world.stockpile.inventory.wood = 20;
     world.stockpile.inventory.stone = 20;
     const workers = Array.from({ length: 10 }, (_, index) =>
@@ -281,7 +320,7 @@ describe("adaptive work allocation", () => {
     const world = makeWorld();
     world.stockpile.x = 3;
     world.stockpile.y = 2;
-    world.stockpile.inventory.food = 20;
+    world.stockpile.inventory.food = 40;
     world.stockpile.inventory.wood = 20;
     world.stockpile.inventory.stone = 20;
     const workers = Array.from({ length: 10 }, (_, index) =>
@@ -389,7 +428,7 @@ describe("adaptive work allocation", () => {
 
     world.stockpile.inventory.wood = 5;
     world.stockpile.inventory.stone = 2;
-    world.stockpile.inventory.food = 4;
+    world.stockpile.inventory.food = 8;
     world.tick = 209;
     stepWorld(world);
 

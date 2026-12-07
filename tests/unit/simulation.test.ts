@@ -1379,7 +1379,7 @@ describe("autonomous agents and consequential actions", () => {
 
   it("lets a replacement builder resume an unfinished shelter after the original builder dies", () => {
     const world = makeWorld();
-    world.stockpile.inventory.food = 2;
+    world.stockpile.inventory.food = 4;
 
     const original = makeBuilder();
     original.id = "builder-who-died";

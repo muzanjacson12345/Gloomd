@@ -1,5 +1,5 @@
 import { computeVisibleTiles } from "./vision";
-import { findNearestPathToAnyTile, isOccupiedByOtherAgent } from "./pathfinding";
+import { findNearestPathToAnyTile } from "./pathfinding";
 import { getMovementStepCost } from "./movement";
 import type { Agent, GridPoint, WorldState } from "./types";
 
@@ -98,14 +98,13 @@ export function findNearestUnexploredRoute(
   const available = new Set<number>(), claimed = new Set<number>();
   for (let index = 0; index < total; index += 1) {
     const point = { x: index % world.width, y: Math.floor(index / world.width) };
-    if (isKnown(index) || !world.tiles[point.y]?.[point.x]?.walkable ||
-        isOccupiedByOtherAgent(world, agent.id, point)) continue;
+    if (isKnown(index) || !world.tiles[point.y]?.[point.x]?.walkable) continue;
     if (reservedTileIndices.has(index)) claimed.add(index);
     else available.add(index);
   }
   const canTraverse = (point: GridPoint) => {
     const index = point.y * world.width + point.x;
-    return !isOccupiedByOtherAgent(world, agent.id, point) && isKnown(index);
+    return isKnown(index);
   };
   const stepCost = (from: GridPoint, to: GridPoint) => getMovementStepCost(world, agent, from, to);
   const route = findNearestPathToAnyTile(world, agent, available, canTraverse, undefined, stepCost);

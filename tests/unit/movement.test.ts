@@ -43,6 +43,22 @@ describe("authoritative movement cost", () => {
     expect(preview?.y).toBeCloseTo(1 / Math.SQRT2, 8);
   });
 
+  it("shows and commits movement into a tile currently occupied by another villager", () => {
+    const world = makeWorld();
+    const blocker = makeAgent({ id: "blocker", x: 1, y: 0 });
+    const mover = makeAgent({
+      id: "mover", x: 0, y: 0,
+      plannedPath: [{ x: 1, y: 0 }],
+      movementProgress: 0.5
+    });
+    world.agents = [blocker, mover];
+
+    expect(getAgentMovementPreview(world, mover)).not.toBeNull();
+    expect(advanceAgentOneStep(world, mover, { x: 1, y: 0 })).toBe(true);
+    expect(mover.x).toBe(blocker.x);
+    expect(mover.y).toBe(blocker.y);
+  });
+
   it("does not replace an in-flight committed-step animation with the next-step preview", () => {
     const world = makeWorld(), agent = makeAgent();
     agent.plannedPath = [{ x: 1, y: 1 }];

@@ -110,10 +110,10 @@ export function createAppShell(root: HTMLElement): AppShell {
         <label class="overlay-option"><input type="checkbox" data-overlay="trails"> <span>Recent travel trails</span></label>
         <label class="overlay-option"><input type="checkbox" data-overlay="vision"> <span>Line of sight</span></label>
         <label class="overlay-option"><input type="checkbox" data-overlay="targets"> <span>Destinations</span></label>
-        <p class="overlay-note">Colour identifies the villager's current task. Line pattern tells you whether it is the next step, the planned journey or a recently travelled trail. The ring marks the destination.</p>
+        <p class="overlay-note">The task colour stays the same. The line pattern shows what the villager is doing relative to its destination.</p>
         <div class="route-style-key" aria-label="Meaning of route line styles">
-          <div class="route-style-item"><i class="line-style-swatch is-solid"></i><span><strong>SOLID</strong> Next movement step</span></div>
-          <div class="route-style-item"><i class="line-style-swatch is-dashed"></i><span><strong>DASHED</strong> Remaining planned route</span></div>
+          <div class="route-style-item"><i class="line-style-swatch is-solid"></i><span><strong>SOLID ARROW</strong> Direct bearing to the destination, not the walkable route</span></div>
+          <div class="route-style-item"><i class="line-style-swatch is-dashed"></i><span><strong>DASHED</strong> Actual planned route around obstacles</span></div>
           <div class="route-style-item"><i class="line-style-swatch is-dotted"></i><span><strong>DOTTED</strong> Recent path already travelled</span></div>
         </div>
         <div class="route-colour-key" aria-label="Route and destination colour key">
@@ -124,10 +124,10 @@ export function createAppShell(root: HTMLElement): AppShell {
         </div>
         <div class="overlay-knowledge-key" aria-label="Map knowledge colours">
           <span class="route-colour-key-heading">MAP KNOWLEDGE</span>
-          <div class="knowledge-key-row"><i class="knowledge-swatch is-unknown"></i><span><strong>DARK</strong> Unknown — nobody living has mapped it</span></div>
+          <div class="knowledge-key-row"><i class="knowledge-swatch is-unknown"></i><span><strong>NO TINT</strong> Unknown — the terrain stays visible</span></div>
           <div class="knowledge-key-row"><i class="knowledge-swatch is-personal"></i><span><strong>AMBER</strong> Private notes — at least one villager has seen it</span></div>
           <div class="knowledge-key-row"><i class="knowledge-swatch is-shared"></i><span><strong>GREEN</strong> Shared map — recorded for the settlement</span></div>
-          <p class="overlay-note">This is a collective overview: amber notes are not automatically known by everyone. Nearby villagers who can see one another may exchange notes, but the notes stay private until a villager returns within one tile of the stockpile.</p>
+          <p class="overlay-note">Amber and green are light tints, not solid tiles, so you can see the terrain underneath. Amber is private knowledge; it is not automatically known by everyone. Nearby villagers who can see one another may exchange notes, and discoveries are published to the settlement map when a villager returns within one tile of the stockpile.</p>
         </div>
       </aside>
       <aside id="map-legend" class="map-legend" aria-label="Map key" hidden>
@@ -161,16 +161,16 @@ export function createAppShell(root: HTMLElement): AppShell {
         <section class="map-legend-section">
           <span class="map-legend-label">MAP KNOWLEDGE</span>
           <div class="map-legend-grid">
-            <span class="map-legend-item"><i class="map-legend-swatch" style="background:#080e0b"></i><span>UNKNOWN</span></span>
+            <span class="map-legend-item"><i class="map-legend-swatch is-unknown"></i><span>UNKNOWN · NO TINT</span></span>
             <span class="map-legend-item"><i class="map-legend-swatch" style="background:#b08445"></i><span>PERSONAL NOTES</span></span>
             <span class="map-legend-item"><i class="map-legend-swatch" style="background:#5b825d"></i><span>SHARED MAP</span></span>
           </div>
-          <p class="map-legend-note">Dark means nobody living has mapped this ground. Amber means at least one villager has private notes, not that everyone knows it. Nearby villagers who can see one another may exchange notes; a villager publishes its notes to the settlement map when it returns within one tile of the stockpile.</p>
+          <p class="map-legend-note">Unmarked terrain is unknown. Amber is a subtle personal discovery tint; green is a subtle shared-map tint. Both leave the terrain visible underneath. Nearby villagers who can see one another may exchange notes; a villager publishes its notes to the settlement map when it returns within one tile of the stockpile.</p>
         </section>
       </aside>
       <nav class="layer-tools" aria-label="Visible map layers">
         <button class="layer-button is-active" data-layer="terrain" type="button" aria-pressed="true">LAND</button>
-        <button class="layer-button is-active" data-layer="knowledge" type="button" aria-pressed="true" title="Dark = unknown; amber = a villager's private notes; green = shared settlement knowledge">KNOWLEDGE</button>
+        <button class="layer-button is-active" data-layer="knowledge" type="button" aria-pressed="true" title="No tint = unknown; amber = private notes; green = shared settlement map">KNOWLEDGE</button>
         <button class="layer-button is-active" data-layer="resources" type="button" aria-pressed="true">RESOURCES</button>
         <button class="layer-button is-active" data-layer="agents" type="button" aria-pressed="true">PEOPLE</button>
         <button class="layer-button is-active" data-layer="buildings" type="button" aria-pressed="true">HOMES</button>

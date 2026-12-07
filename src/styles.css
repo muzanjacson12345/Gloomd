@@ -994,3 +994,11 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .knowledge-swatch.is-unknown { background: #080e0b; }
 .knowledge-swatch.is-personal { background: #b08445; }
 .knowledge-swatch.is-shared { background: #5b825d; }
+
+
+/* Unknown terrain is shown with no tint, not an opaque black tile. */
+.knowledge-swatch.is-unknown,
+.map-legend-swatch.is-unknown {
+  background: transparent !important;
+  border-style: dashed;
+}

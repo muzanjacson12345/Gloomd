@@ -1043,11 +1043,34 @@ function drawAgents(
     return;
   }
 
+  const positions = new Map<Agent, GridPoint>();
+  const occupantsByTile = new Map<string, Agent[]>();
   for (const agent of visible) {
     const position = getAgentVisualPosition(world, agent, motion?.getPosition(agent.id, agent) ?? agent);
+    positions.set(agent, position);
+    const key = Math.floor(position.x) + ":" + Math.floor(position.y);
+    const occupants = occupantsByTile.get(key) ?? [];
+    occupants.push(agent);
+    occupantsByTile.set(key, occupants);
+  }
+
+  for (const agent of visible) {
+    const position = positions.get(agent) ?? getAgentVisualPosition(world, agent);
+    const key = Math.floor(position.x) + ":" + Math.floor(position.y);
+    const group = occupantsByTile.get(key) ?? [];
+    let renderPosition = position;
+    if (group.length > 1) {
+      const index = group.indexOf(agent);
+      const angle = -Math.PI / 2 + (Math.PI * 2 * index) / group.length;
+      const radius = Math.min(0.18, 0.09 + group.length * 0.018);
+      renderPosition = {
+        x: position.x + Math.cos(angle) * radius,
+        y: position.y + Math.sin(angle) * radius
+      };
+    }
     drawAgentSprite(
       context,
-      position,
+      renderPosition,
       selectedIds.has(agent.id),
       (motion?.isMoving(agent.id) ?? false) || (agent.movementProgress ?? 0) > 0,
       motion?.getWalkCycle(agent.id) ?? Math.sin((agent.movementProgress ?? 0) * Math.PI),
@@ -1061,8 +1084,8 @@ function drawAgents(
 
 
 const EMPTY_EXPLORATION: number[] = [];
-const SHARED_KNOWLEDGE_FILL = "rgba(91, 130, 93, 0.2823529412)";
-const PERSONAL_KNOWLEDGE_FILL = "rgba(176, 132, 69, 0.5882352941)";
+const SHARED_KNOWLEDGE_FILL = "rgba(91, 130, 93, 0.16)";
+const PERSONAL_KNOWLEDGE_FILL = "rgba(176, 132, 69, 0.2)";
 
 const ACTIVITY_COLOURS: Record<AgentGoal, string> = {
   seek_food: "#c9856c",
@@ -1254,41 +1277,67 @@ function drawAgentOverlays(
       }
     }
 
-    if (layers.showRoutes && zoom >= 2 && agent.plannedPath && agent.plannedPath.length > 0) {
-      const nextStep = agent.plannedPath[0];
-      if (nextStep) {
+    if (layers.showRoutes && zoom >= 2) {
+      if (agent.destination) {
+        const endX = agent.destination.x + 0.5;
+        const endY = agent.destination.y + 0.5;
+        const deltaX = endX - startX;
+        const deltaY = endY - startY;
+        const length = Math.hypot(deltaX, deltaY);
+        if (length > 0.65) {
+          const unitX = deltaX / length;
+          const unitY = deltaY / length;
+          const headLength = Math.min(0.36, Math.max(0.2, length * 0.14));
+          const baseX = endX - unitX * headLength;
+          const baseY = endY - unitY * headLength;
+          const wingX = -unitY * headLength * 0.58;
+          const wingY = unitX * headLength * 0.58;
+
+          // SOLID ARROW: direct bearing to the task destination. It is not
+          // the walkable route; obstacles can make the dashed route bend away.
+          context.save();
+          context.lineCap = "round";
+          context.lineJoin = "round";
+          context.setLineDash([]);
+          context.globalAlpha = 0.9;
+          context.strokeStyle = "#17231c";
+          context.lineWidth = 0.18;
+          context.beginPath();
+          context.moveTo(startX, startY);
+          context.lineTo(endX, endY);
+          context.moveTo(baseX + wingX, baseY + wingY);
+          context.lineTo(endX, endY);
+          context.lineTo(baseX - wingX, baseY - wingY);
+          context.stroke();
+
+          context.strokeStyle = taskColour;
+          context.lineWidth = 0.075;
+          context.beginPath();
+          context.moveTo(startX, startY);
+          context.lineTo(endX, endY);
+          context.moveTo(baseX + wingX, baseY + wingY);
+          context.lineTo(endX, endY);
+          context.lineTo(baseX - wingX, baseY - wingY);
+          context.stroke();
+          context.restore();
+        }
+      }
+
+      // DASHED: the actual planned walkable route around terrain and structures.
+      if (agent.plannedPath && agent.plannedPath.length > 0) {
         context.save();
         context.strokeStyle = taskColour;
+        context.globalAlpha = 0.9;
+        context.lineWidth = 0.085;
         context.lineCap = "round";
         context.lineJoin = "round";
-
-        // SOLID: the step currently being taken (including an in-flight animation).
-        const isAnimatingStep = motion?.isMoving(agent.id) ?? false;
-        const immediateEnd = isAnimatingStep
-          ? { x: agent.x + 0.5, y: agent.y + 0.5 }
-          : { x: nextStep.x + 0.5, y: nextStep.y + 0.5 };
-        context.globalAlpha = 0.98;
-        context.lineWidth = 0.12;
-        context.setLineDash([]);
+        context.setLineDash([0.28, 0.18]);
         context.beginPath();
         context.moveTo(startX, startY);
-        context.lineTo(immediateEnd.x, immediateEnd.y);
-        context.stroke();
-
-        // DASHED: the rest of the planned route beyond the immediate step.
-        const remainingStartIndex = isAnimatingStep ? 0 : 1;
-        if (agent.plannedPath.length > remainingStartIndex) {
-          context.globalAlpha = 0.82;
-          context.lineWidth = 0.085;
-          context.setLineDash([0.28, 0.18]);
-          context.beginPath();
-          context.moveTo(immediateEnd.x, immediateEnd.y);
-          for (let index = remainingStartIndex; index < agent.plannedPath.length; index += 1) {
-            const point = agent.plannedPath[index];
-            if (point) context.lineTo(point.x + 0.5, point.y + 0.5);
-          }
-          context.stroke();
+        for (const point of agent.plannedPath) {
+          context.lineTo(point.x + 0.5, point.y + 0.5);
         }
+        context.stroke();
         context.restore();
       }
     }
@@ -1350,8 +1399,13 @@ export class CanvasWorldRenderer {
     const context = this.knowledgeContext;
     const world = this.knowledgeWorld;
     if (!context || !world || !Number.isInteger(index) || index < 0 || index >= world.width * world.height) return;
+    const x = index % world.width;
+    const y = Math.floor(index / world.width);
+    // A tile may change from private amber to shared green. Clear its old
+    // pixel first so successive colours never accumulate into a muddy block.
+    context.clearRect(x, y, 1, 1);
     context.fillStyle = fill;
-    context.fillRect(index % world.width, Math.floor(index / world.width), 1, 1);
+    context.fillRect(x, y, 1, 1);
   }
 
   private ensureKnowledgeOverlay(world: WorldState): HTMLCanvasElement | null {
@@ -1448,12 +1502,8 @@ export class CanvasWorldRenderer {
         image.data[offset + 1] = 132;
         image.data[offset + 2] = 69;
         image.data[offset + 3] = 150;
-      } else {
-        image.data[offset] = 8;
-        image.data[offset + 1] = 14;
-        image.data[offset + 2] = 11;
-        image.data[offset + 3] = 226;
       }
+      // Unknown terrain remains transparent: the land itself is still visible.
     }
     offscreen.putImageData(image, 0, 0);
     this.knowledgeWorld = world;
