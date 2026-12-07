@@ -1,4 +1,5 @@
 import { createStarterAgents } from "../core/agents";
+import { getAgentVisualPosition } from "../core/movement";
 import { stepWorld } from "../core/simulation";
 import { FixedStepClock } from "./fixed-step-clock";
 import { CanvasWorldRenderer, resizeCanvas } from "../render/canvas-renderer";
@@ -359,7 +360,7 @@ function startWorld(
           world.agents,
           worldPoint,
           Math.max(0.6, 10 / camera.zoom),
-          (candidate) => motion.getPosition(candidate.id, candidate)
+          (candidate) => getAgentVisualPosition(world, candidate, motion.getPosition(candidate.id, candidate))
         );
         if (selectionMode) {
           toggleAgentInGroup(agent?.id ?? null);
@@ -378,7 +379,7 @@ function startWorld(
         const ids = selectAgentsInWorldRect(
           world.agents,
           worldRect,
-          (candidate) => motion.getPosition(candidate.id, candidate)
+          (candidate) => getAgentVisualPosition(world, candidate, motion.getPosition(candidate.id, candidate))
         );
         selectionRect = null;
         setSelectedAgents(ids);
@@ -402,7 +403,7 @@ function startWorld(
     if (!agentId) return;
     const agent = world.agents.find((candidate) => candidate.id === agentId && candidate.alive);
     if (!agent) return;
-    const position = motion.getPosition(agent.id, agent);
+    const position = getAgentVisualPosition(world, agent, motion.getPosition(agent.id, agent));
     setCameraCenter(camera, { x: position.x + 0.5, y: position.y + 0.5 });
     selectAgent(agent.id);
   };
@@ -585,7 +586,7 @@ function startWorld(
     if (!agent) return;
     followingAgentId = followingAgentId === agent.id ? null : agent.id;
     if (followingAgentId) {
-      const position = motion.getPosition(agent.id, agent);
+      const position = getAgentVisualPosition(world, agent, motion.getPosition(agent.id, agent));
       setCameraCenter(camera, { x: position.x + 0.5, y: position.y + 0.5 });
     }
     updateReadouts();
@@ -673,7 +674,7 @@ function startWorld(
       ? world.agents.find((agent) => agent.id === followingAgentId && agent.alive)
       : undefined;
     if (followed) {
-      const position = motion.getPosition(followed.id, followed);
+      const position = getAgentVisualPosition(world, followed, motion.getPosition(followed.id, followed));
       setCameraCenter(camera, { x: position.x + 0.5, y: position.y + 0.5 });
     } else if (followingAgentId) {
       followingAgentId = null;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceAgentOneStep, getCarriedLoadMultiplier, getMovementStepCost } from "../../src/core/movement";
+import { advanceAgentOneStep, getAgentMovementPreview, getCarriedLoadMultiplier, getMovementStepCost } from "../../src/core/movement";
 import type { Agent, Tile, WorldState } from "../../src/core/types";
 function makeWorld(): WorldState {
   const tiles: Tile[][] = Array.from({ length: 4 }, () =>
@@ -32,6 +32,17 @@ describe("authoritative movement cost", () => {
     expect(agent.lastMovementCost).toBeCloseTo(Math.SQRT2, 8);
     expect(agent.movementProgress).toBeCloseTo(2 - Math.SQRT2, 8);
   });
+  it("renders a partial step while leaving authoritative grid coordinates unchanged", () => {
+    const world = makeWorld(), agent = makeAgent();
+    agent.plannedPath = [{ x: 1, y: 1 }];
+    expect(advanceAgentOneStep(world, agent, { x: 1, y: 1 })).toBe(false);
+    const preview = getAgentMovementPreview(world, agent);
+    expect(agent.x).toBe(0);
+    expect(agent.y).toBe(0);
+    expect(preview?.x).toBeCloseTo(1 / Math.SQRT2, 8);
+    expect(preview?.y).toBeCloseTo(1 / Math.SQRT2, 8);
+  });
+
   it("slows travel through forests and hills", () => {
     const world = makeWorld(), agent = makeAgent();
     const grass = getMovementStepCost(world, agent, { x: 0, y: 0 }, { x: 1, y: 0 });

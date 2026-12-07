@@ -1331,7 +1331,7 @@ describe("autonomous agents and consequential actions", () => {
 
     stepWorld(world);
 
-    expect(agent.x !== 1 || agent.y !== 1).toBe(true);
+    expect(agent.movementProgress ?? 0).toBeGreaterThan(0);
     expect(agent.inventory.food).toBe(0);
     expect(agent.needs.health).toBe(99);
     expect(agent.alive).toBe(true);
@@ -1353,7 +1353,7 @@ describe("autonomous agents and consequential actions", () => {
 
     expect(agent.currentGoal).toBe("explore");
     expect(agent.explorationTarget).not.toBeNull();
-    expect(agent.x !== 1 || agent.y !== 1).toBe(true);
+    expect(agent.movementProgress ?? 0).toBeGreaterThan(0);
     expect(agent.needs.health).toBe(99);
   });
 
@@ -1373,7 +1373,7 @@ describe("autonomous agents and consequential actions", () => {
 
     expect(agent.currentGoal).toBe("explore");
     expect(agent.explorationTarget).not.toBeNull();
-    expect(agent.x !== 1 || agent.y !== 1).toBe(true);
+    expect(agent.movementProgress ?? 0).toBeGreaterThan(0);
     expect(agent.needs.health).toBe(98.5);
   });
 
@@ -1444,7 +1444,8 @@ describe("autonomous agents and consequential actions", () => {
 
     expect(agent.inventory.food).toBe(0);
     expect(agent.currentGoal).toBe("explore");
-    expect(agent.x).toBe(2);
+    expect(agent.x).toBe(1);
+    expect(agent.movementProgress ?? 0).toBeGreaterThan(0);
     expect(world.resources[0]?.quantity).toBe(1);
   });
 

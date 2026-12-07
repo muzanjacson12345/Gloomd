@@ -1,3 +1,4 @@
+import { canStepBetweenWalkableTiles, isOccupiedByOtherAgent } from "./pathfinding";
 import type { Agent, GridPoint, TerrainType, WorldState } from "./types";
 
 export const MOVEMENT_PROGRESS_PER_TICK = 1;
@@ -11,8 +12,8 @@ export function getTerrainMovementCost(world: WorldState, point: GridPoint): num
   return terrain ? TERRAIN_MOVEMENT_COST[terrain] : Number.POSITIVE_INFINITY;
 }
 export function getCarriedLoadMultiplier(agent: Agent | undefined): number {
-  if (!agent) return 1;
-  const inventory = agent.inventory;
+  const inventory = agent?.inventory;
+  if (!inventory) return 1;
   const load = inventory.food * 0.35 + inventory.fish * 0.35 + inventory.wood + inventory.stone * 1.25;
   return 1 + Math.min(0.4, load * 0.04);
 }
@@ -41,4 +42,30 @@ export function advanceAgentOneStep(world: WorldState, agent: Agent, destination
   agent.y = destination.y;
   agent.needs.energy = Math.max(0, agent.needs.energy - 0.5);
   return true;
+}
+
+/** Render-only position while movement work accumulates toward the next tile. */
+export function getAgentMovementPreview(world: WorldState, agent: Agent): GridPoint | null {
+  const next = agent.plannedPath?.[0];
+  const accumulated = agent.movementProgress ?? 0;
+  if (!next || accumulated <= 0) return null;
+  const canTraverse = (point: GridPoint) => !isOccupiedByOtherAgent(world, agent.id, point);
+  if (!canStepBetweenWalkableTiles(world, agent, next, canTraverse)) return null;
+  const stepCost = getMovementStepCost(world, agent, agent, next);
+  if (!Number.isFinite(stepCost) || stepCost <= 0) return null;
+  const progress = Math.max(0, Math.min(1, accumulated / stepCost));
+  if (progress <= 0) return null;
+  return {
+    x: agent.x + (next.x - agent.x) * progress,
+    y: agent.y + (next.y - agent.y) * progress
+  };
+}
+
+/** Prefer a validated partial-step preview, then the animator, then grid state. */
+export function getAgentVisualPosition(
+  world: WorldState,
+  agent: Agent,
+  animatedPosition: GridPoint = { x: agent.x, y: agent.y }
+): GridPoint {
+  return getAgentMovementPreview(world, agent) ?? { ...animatedPosition };
 }

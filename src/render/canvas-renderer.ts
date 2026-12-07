@@ -7,6 +7,7 @@ import type { WorldSelectionRect } from "../ui/selection";
 import type { AgentMotionAnimator } from "./motion";
 import { getTerrainBaseColour, terrainVariation } from "./terrain-style";
 import { ROLE_VISUALS } from "../core/role-visuals";
+import { getAgentMovementPreview, getAgentVisualPosition } from "../core/movement";
 import { getGoalLineColour } from "./goal-colours";
 
 export interface RenderLayers {
@@ -952,6 +953,7 @@ function getCargoColour(agent: Agent): string | null {
 
 function drawAgentClusters(
   context: CanvasRenderingContext2D,
+  world: WorldState,
   agents: readonly Agent[],
   selectedIds: ReadonlySet<string>,
   motion?: AgentMotionAnimator
@@ -960,7 +962,7 @@ function drawAgentClusters(
 
   for (const agent of agents) {
     if (!agent.alive) continue;
-    const position = motion?.getPosition(agent.id, agent) ?? { x: agent.x, y: agent.y };
+    const position = getAgentVisualPosition(world, agent, motion?.getPosition(agent.id, agent) ?? agent);
     const cellX = Math.floor(position.x / 6);
     const cellY = Math.floor(position.y / 6);
     const key = `${cellX}:${cellY}`;
@@ -1022,6 +1024,7 @@ function drawStartingPoint(
 
 function drawAgents(
   context: CanvasRenderingContext2D,
+  world: WorldState,
   agents: readonly Agent[],
   bounds: WorldBounds,
   zoom: number,
@@ -1030,23 +1033,23 @@ function drawAgents(
 ): void {
   const visible = agents.filter((agent) => {
     if (!agent.alive) return false;
-    const position = motion?.getPosition(agent.id, agent) ?? { x: agent.x, y: agent.y };
+    const position = getAgentVisualPosition(world, agent, motion?.getPosition(agent.id, agent) ?? agent);
     return isInsideBounds(position.x, position.y, bounds);
   });
 
   if (zoom < 5) {
-    drawAgentClusters(context, visible, selectedIds, motion);
+    drawAgentClusters(context, world, visible, selectedIds, motion);
     return;
   }
 
   for (const agent of visible) {
-    const position = motion?.getPosition(agent.id, agent) ?? { x: agent.x, y: agent.y };
+    const position = getAgentVisualPosition(world, agent, motion?.getPosition(agent.id, agent) ?? agent);
     drawAgentSprite(
       context,
       position,
       selectedIds.has(agent.id),
-      motion?.isMoving(agent.id) ?? false,
-      motion?.getWalkCycle(agent.id) ?? 0,
+      (motion?.isMoving(agent.id) ?? false) || (agent.movementProgress ?? 0) > 0,
+      motion?.getWalkCycle(agent.id) ?? Math.sin((agent.movementProgress ?? 0) * Math.PI),
       motion?.getFacing(agent.id) ?? { x: 0, y: -1 },
       getCargoColour(agent),
       agent.role,
@@ -1087,6 +1090,7 @@ const ACTIVITY_COLOURS: Record<AgentGoal, string> = {
 
 function drawAgentActivities(
   context: CanvasRenderingContext2D,
+  world: WorldState,
   agents: readonly Agent[],
   bounds: WorldBounds,
   zoom: number,
@@ -1094,7 +1098,7 @@ function drawAgentActivities(
 ): void {
   const visible = agents.filter((agent) => {
     if (!agent.alive) return false;
-    const position = motion?.getPosition(agent.id, agent) ?? { x: agent.x, y: agent.y };
+    const position = getAgentVisualPosition(world, agent, motion?.getPosition(agent.id, agent) ?? agent);
     return isInsideBounds(position.x, position.y, bounds);
   });
 
@@ -1106,7 +1110,7 @@ function drawAgentActivities(
       goals: Map<AgentGoal, number>;
     }>();
     for (const agent of visible) {
-      const position = motion?.getPosition(agent.id, agent) ?? { x: agent.x, y: agent.y };
+      const position = getAgentVisualPosition(world, agent, motion?.getPosition(agent.id, agent) ?? agent);
       const key = `${Math.floor(position.x / 6)}:${Math.floor(position.y / 6)}`;
       const bucket = buckets.get(key) ?? { x: 0, y: 0, count: 0, goals: new Map<AgentGoal, number>() };
       bucket.x += position.x + 0.5;
@@ -1147,7 +1151,7 @@ function drawAgentActivities(
   }
 
   for (const agent of visible) {
-    const position = motion?.getPosition(agent.id, agent) ?? { x: agent.x, y: agent.y };
+    const position = getAgentVisualPosition(world, agent, motion?.getPosition(agent.id, agent) ?? agent);
     context.save();
     context.strokeStyle = ACTIVITY_COLOURS[agent.currentGoal];
     context.globalAlpha = 0.9;
@@ -1217,7 +1221,7 @@ function drawAgentOverlays(
   }
 
   for (const agent of selectedAgents) {
-    const visual = motion?.getPosition(agent.id, agent) ?? { x: agent.x, y: agent.y };
+    const visual = getAgentVisualPosition(world, agent, motion?.getPosition(agent.id, agent) ?? agent);
     const startX = visual.x + 0.5;
     const startY = visual.y + 0.5;
 
@@ -1254,10 +1258,9 @@ function drawAgentOverlays(
       context.setLineDash([0.22, 0.16]);
       context.beginPath();
       context.moveTo(startX, startY);
-      // The authoritative agent has already reserved the next grid tile.
-      // Draw through that tile centre so the visual route never cuts a corner.
-      context.lineTo(agent.x + 0.5, agent.y + 0.5);
-      for (const point of agent.plannedPath) {
+       // Avoid drawing backward to the grid anchor while showing a partial step.
+       if (!getAgentMovementPreview(world, agent)) context.lineTo(agent.x + 0.5, agent.y + 0.5);
+       for (const point of agent.plannedPath) {
         context.lineTo(point.x + 0.5, point.y + 0.5);
       }
       context.stroke();
@@ -1561,11 +1564,11 @@ export class CanvasWorldRenderer {
     }
 
     if (layers.agents !== false) {
-      drawAgents(context, world.agents, bounds, camera.zoom, selectedIds, layers.motion);
+      drawAgents(context, world, world.agents, bounds, camera.zoom, selectedIds, layers.motion);
     }
 
     if (layers.activities) {
-      drawAgentActivities(context, world.agents, bounds, camera.zoom, layers.motion);
+      drawAgentActivities(context, world, world.agents, bounds, camera.zoom, layers.motion);
     }
 
     context.restore();
