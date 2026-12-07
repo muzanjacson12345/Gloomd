@@ -265,6 +265,10 @@ describe("adaptive work allocation", () => {
     const workers = Array.from({ length: 10 }, (_, index) =>
       makeWorker("worker-" + index, "generalist", "home-" + index)
     );
+    workers.forEach((worker, index) => {
+      worker.x = 8 + (index % 4);
+      worker.y = 8 + Math.floor(index / 4);
+    });
     world.agents.push(...workers);
 
     stepWorld(world);
@@ -358,7 +362,9 @@ describe("adaptive work allocation", () => {
 
   it("switches workers into and out of hauling as the communal material reserve changes", () => {
     const world = makeWorld();
-    world.stockpile.inventory.food = 2;
+    world.stockpile.x = 2;
+    world.stockpile.y = 2;
+    world.stockpile.inventory.food = 4;
     const first = makeWorker("worker-a", "generalist", "home-a");
     const second = makeWorker("worker-b", "generalist", "home-b");
     world.agents.push(first, second);
