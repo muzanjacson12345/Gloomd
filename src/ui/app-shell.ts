@@ -112,8 +112,8 @@ export function createAppShell(root: HTMLElement): AppShell {
         <label class="overlay-option"><input type="checkbox" data-overlay="targets"> <span>Destinations</span></label>
         <p class="overlay-note">The task colour stays the same. The line pattern shows what the villager is doing relative to its destination.</p>
         <div class="route-style-key" aria-label="Meaning of route line styles">
-          <div class="route-style-item"><i class="line-style-swatch is-solid"></i><span><strong>SOLID ARROW</strong> Direct bearing to the destination, not the walkable route</span></div>
-          <div class="route-style-item"><i class="line-style-swatch is-dashed"></i><span><strong>DASHED</strong> Actual planned route around obstacles</span></div>
+          <div class="route-style-item"><i class="line-style-swatch is-solid"></i><span><strong>SOLID ARROW</strong> Immediate next movement step</span></div>
+          <div class="route-style-item"><i class="line-style-swatch is-dashed"></i><span><strong>DASHED</strong> Full planned walkable route around obstacles</span></div>
           <div class="route-style-item"><i class="line-style-swatch is-dotted"></i><span><strong>DOTTED</strong> Recent path already travelled</span></div>
         </div>
         <div class="route-colour-key" aria-label="Route and destination colour key">

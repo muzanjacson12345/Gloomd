@@ -25,7 +25,7 @@
 
 - 4x speed or delayed render frame where several tile moves happen before one frame; every step must be queued in order.
 - Diagonal movement beside one or two blocked side cells; never cut a blocked corner.
-- Two villagers meeting in a narrow passage or one standing on a work/approach tile; neither may overlap or pass through the other.
+- One villager resting on a narrow passage or standing on a work/approach tile; another villager must still be able to pass without traffic deadlock. Shared-tile sprites should remain individually readable at close zoom.
 - Pause/visibility loss; animations must not continue or jump ahead.
 - Selection drag initiated over controls; it must not begin map selection.
 - Empty-area selection; clear selection and return to pan/inspect behaviour correctly.
@@ -93,7 +93,7 @@ Steps:
 - Overlay configuration for routes, trails, targets and vision, all off by default.
 - Compute line-of-sight tiles only for selected agents and cache by agent tile and relevant map revision.
 - Overlay target/path selection must be derived from actual current goal or explicit active target; never invent a route to unrelated resource.
-- Draw routes with distinct, subdued dashed strokes and destination marker; draw movement trail with fading segments.
+- Use a high-contrast solid arrow for only the immediate next step, a dashed stroke for the full planned route, and a dotted/fading stroke for recent movement history; label each pattern accurately in the overlay key.
 - The initial vision overlay must be clearly labelled as a radius if it does not implement occlusion. If adding line-of-sight, test blocking by impassable terrain/buildings.
 
 Steps:
