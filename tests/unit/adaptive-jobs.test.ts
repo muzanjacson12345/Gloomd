@@ -367,6 +367,10 @@ describe("adaptive work allocation", () => {
     world.stockpile.inventory.food = 4;
     const first = makeWorker("worker-a", "generalist", "home-a");
     const second = makeWorker("worker-b", "generalist", "home-b");
+    first.x = 2;
+    first.y = 3;
+    second.x = 2;
+    second.y = 4;
     world.agents.push(first, second);
     world.resources.push({
       id: "reachable-wood-for-review",
