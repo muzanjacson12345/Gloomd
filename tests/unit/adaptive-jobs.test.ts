@@ -259,7 +259,9 @@ describe("adaptive work allocation", () => {
     const world = makeWorld();
     world.stockpile.x = 3;
     world.stockpile.y = 2;
-    world.stockpile.inventory.food = 10;
+    world.stockpile.inventory.food = 20;
+    world.stockpile.inventory.wood = 20;
+    world.stockpile.inventory.stone = 20;
     const workers = Array.from({ length: 10 }, (_, index) =>
       makeWorker("worker-" + index, "generalist", "home-" + index)
     );
@@ -275,6 +277,9 @@ describe("adaptive work allocation", () => {
     const world = makeWorld();
     world.stockpile.x = 3;
     world.stockpile.y = 2;
+    world.stockpile.inventory.food = 20;
+    world.stockpile.inventory.wood = 20;
+    world.stockpile.inventory.stone = 20;
     const workers = Array.from({ length: 10 }, (_, index) =>
       makeWorker("worker-" + index, "generalist", "home-" + index)
     );
@@ -374,6 +379,7 @@ describe("adaptive work allocation", () => {
 
     world.stockpile.inventory.wood = 5;
     world.stockpile.inventory.stone = 2;
+    world.stockpile.inventory.food = 4;
     world.tick = 209;
     stepWorld(world);
 
