@@ -1231,45 +1231,67 @@ function drawAgentOverlays(
     const startY = visual.y + 0.5;
 
     const overlayColour = getAgentOverlayColour(agent.id);
+    const taskColour = getGoalLineColour(agent.currentGoal);
 
     if (layers.showTrails && motion && zoom >= 3) {
       const trail = motion.getTrail(agent.id);
       if (trail.length > 1) {
         context.save();
+        context.globalAlpha = 0.48;
+        context.strokeStyle = taskColour;
+        context.lineWidth = 0.06;
         context.lineCap = "round";
         context.lineJoin = "round";
+        context.setLineDash([0.08, 0.24]);
+        context.beginPath();
+        const first = trail[0];
+        if (first) context.moveTo(first.x + 0.5, first.y + 0.5);
         for (let index = 1; index < trail.length; index += 1) {
-          const before = trail[index - 1];
-          const after = trail[index];
-          if (!before || !after) continue;
-          context.globalAlpha = 0.12 + 0.55 * (index / (trail.length - 1));
-          context.strokeStyle = overlayColour;
-          context.lineWidth = 0.045;
-          context.beginPath();
-          context.moveTo(before.x + 0.5, before.y + 0.5);
-          context.lineTo(after.x + 0.5, after.y + 0.5);
-          context.stroke();
+          const point = trail[index];
+          if (point) context.lineTo(point.x + 0.5, point.y + 0.5);
         }
+        context.stroke();
         context.restore();
       }
     }
 
     if (layers.showRoutes && zoom >= 2 && agent.plannedPath && agent.plannedPath.length > 0) {
-      context.save();
-      context.strokeStyle = getGoalLineColour(agent.currentGoal);
-      context.lineWidth = 0.085;
-      context.lineCap = "round";
-      context.lineJoin = "round";
-      context.setLineDash([0.22, 0.16]);
-      context.beginPath();
-      context.moveTo(startX, startY);
-       // Avoid drawing backward to the grid anchor while showing a partial step.
-       if (!getAgentMovementPreview(world, agent)) context.lineTo(agent.x + 0.5, agent.y + 0.5);
-       for (const point of agent.plannedPath) {
-        context.lineTo(point.x + 0.5, point.y + 0.5);
+      const nextStep = agent.plannedPath[0];
+      if (nextStep) {
+        context.save();
+        context.strokeStyle = taskColour;
+        context.lineCap = "round";
+        context.lineJoin = "round";
+
+        // SOLID: the step currently being taken (including an in-flight animation).
+        const isAnimatingStep = motion?.isMoving(agent.id) ?? false;
+        const immediateEnd = isAnimatingStep
+          ? { x: agent.x + 0.5, y: agent.y + 0.5 }
+          : { x: nextStep.x + 0.5, y: nextStep.y + 0.5 };
+        context.globalAlpha = 0.98;
+        context.lineWidth = 0.12;
+        context.setLineDash([]);
+        context.beginPath();
+        context.moveTo(startX, startY);
+        context.lineTo(immediateEnd.x, immediateEnd.y);
+        context.stroke();
+
+        // DASHED: the rest of the planned route beyond the immediate step.
+        const remainingStartIndex = isAnimatingStep ? 0 : 1;
+        if (agent.plannedPath.length > remainingStartIndex) {
+          context.globalAlpha = 0.82;
+          context.lineWidth = 0.085;
+          context.setLineDash([0.28, 0.18]);
+          context.beginPath();
+          context.moveTo(immediateEnd.x, immediateEnd.y);
+          for (let index = remainingStartIndex; index < agent.plannedPath.length; index += 1) {
+            const point = agent.plannedPath[index];
+            if (point) context.lineTo(point.x + 0.5, point.y + 0.5);
+          }
+          context.stroke();
+        }
+        context.restore();
       }
-      context.stroke();
-      context.restore();
     }
 
     if (layers.showTargets && zoom >= 2 && agent.destination) {

@@ -80,7 +80,7 @@ describe("adaptive work allocation", () => {
     const world = makeWorld();
     const worker = makeWorker("worker-a", "generalist", null);
     world.agents.push(worker);
-    world.stockpile.inventory.food = 1;
+    world.stockpile.inventory.food = 2;
     world.resources.push({
       id: "reachable-wood-for-hauler",
       kind: "wood",
@@ -267,8 +267,29 @@ describe("adaptive work allocation", () => {
 
     stepWorld(world);
 
-    expect(workers.filter((worker) => worker.explorationPhase === "outbound")).toHaveLength(2);
-    expect(workers.filter((worker) => worker.currentGoal === "wait")).toHaveLength(8);
+    expect(workers.filter((worker) => worker.explorationPhase === "outbound")).toHaveLength(4);
+    expect(workers.filter((worker) => worker.currentGoal === "wait")).toHaveLength(6);
+  });
+
+  it("rotates scouting opportunities toward villagers with fewer published discoveries", () => {
+    const world = makeWorld();
+    world.stockpile.x = 3;
+    world.stockpile.y = 2;
+    const workers = Array.from({ length: 10 }, (_, index) =>
+      makeWorker("worker-" + index, "generalist", "home-" + index)
+    );
+    workers.forEach((worker, index) => {
+      worker.x = 8 + (index % 4);
+      worker.y = 8 + Math.floor(index / 4);
+    });
+    workers[0]!.explorationPublishedCount = 100;
+    world.agents.push(...workers);
+
+    stepWorld(world);
+
+    expect(workers[0]?.explorationPhase).not.toBe("outbound");
+    expect(workers.slice(1, 5).every((worker) => worker.explorationPhase === "outbound")).toBe(true);
+    expect(workers.filter((worker) => worker.explorationPhase === "outbound")).toHaveLength(4);
   });
 
   it("does not let returning scouts occupy an outbound scouting slot", () => {

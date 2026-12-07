@@ -928,3 +928,69 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .inspector-memory-meta { display: block; margin-bottom: 3px; color: #a3ac9b; font-size: 7px; letter-spacing: .09em; }
 .inspector-memory-summary { margin: 0; color: #d5dccf; font-size: 9px; line-height: 1.4; overflow-wrap: anywhere; }
 .inspector-memory-empty { color: #9aa394; font-size: 8px; line-height: 1.4; }
+
+
+/* Route-stage and map-knowledge legends in the observation panel. */
+.overlay-panel { max-height: min(60vh, 580px); overflow-y: auto; scrollbar-width: thin; }
+.route-style-key {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 12px;
+  padding: 10px 0 11px;
+  border-top: 1px solid rgba(220,225,207,.1);
+  border-bottom: 1px solid rgba(220,225,207,.1);
+}
+.route-style-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  color: #bdc8b9;
+  font-size: 8px;
+  line-height: 1.35;
+}
+.route-style-item strong {
+  margin-right: 4px;
+  color: #e2e4d6;
+  font-size: 7px;
+  letter-spacing: .1em;
+}
+.line-style-swatch {
+  display: inline-block;
+  flex: 0 0 28px;
+  height: 0;
+  border-top: 2px solid #d8dfcc;
+}
+.line-style-swatch.is-dashed { border-top-style: dashed; }
+.line-style-swatch.is-dotted { border-top-style: dotted; }
+.overlay-knowledge-key {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(220,225,207,.12);
+}
+.knowledge-key-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 7px 0;
+  color: #bdc8b9;
+  font-size: 8px;
+  line-height: 1.4;
+}
+.knowledge-key-row strong {
+  margin-right: 3px;
+  color: #e2e4d6;
+  font-size: 7px;
+  letter-spacing: .08em;
+}
+.knowledge-swatch {
+  flex: 0 0 11px;
+  width: 11px;
+  height: 11px;
+  margin-top: 1px;
+  border-radius: 2px;
+  border: 1px solid rgba(240,240,220,.15);
+}
+.knowledge-swatch.is-unknown { background: #080e0b; }
+.knowledge-swatch.is-personal { background: #b08445; }
+.knowledge-swatch.is-shared { background: #5b825d; }

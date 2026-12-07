@@ -54,7 +54,7 @@ const REST_RECOVERY_TARGET = 65;
 const SHELTER_MATERIALS = { wood: 5, stone: 2 } as const;
 const SHELTER_WORK_TICKS = 12;
 const HAULER_LOAD_CAPACITY = 3;
-const FOOD_BUFFER_PER_INHABITANT = 1;
+const FOOD_BUFFER_PER_INHABITANT = 2;
 const JOB_REVIEW_INTERVAL_TICKS = 30;
 const MINIMUM_JOB_TENURE_TICKS = 90;
 const MAX_STORED_EVENTS = 120;
@@ -62,6 +62,9 @@ const MAX_FARMING_DISTANCE_FROM_STOCKPILE = 18;
 const SHELTER_SITE_SEARCH_RADIUS = 14;
 const SCOUT_MAX_NEW_TILES_PER_TRIP = 640;
 const SOCIAL_KNOWLEDGE_INTERVAL_TICKS = 30;
+const SCOUT_ELIGIBLE_GOALS = new Set([
+  "wait", "explore", "wait_for_materials", "wait_for_crops", "find_build_site"
+]);
 
 export interface Target {
   point: GridPoint;
@@ -525,13 +528,31 @@ function runSettlementScout(
   const livingPopulation = world.agents.filter((candidate) => candidate.alive).length;
   // Keep exploration visible without sending the whole settlement wandering.
   // Returning scouts are heading home, so they do not occupy an outbound slot.
-  const scoutLimit = Math.min(8, Math.max(1, Math.ceil(livingPopulation / 5)));
+  const scoutLimit = Math.min(12, Math.max(1, Math.ceil(livingPopulation / 3)));
   const activeScouts = world.agents.filter((candidate) =>
-    candidate.alive && candidate.id !== agent.id &&
-    candidate.explorationPhase === "outbound"
+    candidate.alive && candidate.explorationPhase === "outbound"
   ).length;
+  const eligibleScouts = world.agents
+    .filter((candidate) =>
+      candidate.alive &&
+      candidate.explorationPhase !== "outbound" &&
+      candidate.explorationPhase !== "returning" &&
+      !candidate.explorationComplete &&
+      SCOUT_ELIGIBLE_GOALS.has(candidate.currentGoal)
+    )
+    .sort((left, right) =>
+      (left.explorationPublishedCount ?? 0) - (right.explorationPublishedCount ?? 0) ||
+      right.traits.curiosity - left.traits.curiosity ||
+      right.traits.diligence - left.traits.diligence ||
+      left.id.localeCompare(right.id)
+    );
+  const scoutRank = eligibleScouts.findIndex((candidate) => candidate.id === agent.id);
+  const openScoutSlots = scoutLimit - activeScouts;
 
-  if (!urgent && !alreadyOnTrip && activeScouts >= scoutLimit) {
+  // Rotate opportunities toward villagers who have contributed less to the map.
+  // This prevents the first few people in the agent list from scouting forever.
+  if (!urgent && !alreadyOnTrip &&
+      (openScoutSlots <= 0 || scoutRank < 0 || scoutRank >= openScoutSlots)) {
     agent.currentGoal = "wait";
     agent.destination = null;
     agent.plannedPath = [];
@@ -638,6 +659,7 @@ function runFlexibleWork(world: WorldState, agent: Agent, emitted: WorldEvent[])
 
   // If no existing production or settlement task is actionable, take a bounded
   // frontier trip instead of remaining parked under an inactive job label.
+  agent.currentGoal = "wait";
   runSettlementScout(world, agent, emitted);
 }
 

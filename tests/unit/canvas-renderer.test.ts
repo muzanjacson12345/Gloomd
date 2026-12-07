@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createWorld } from "../../src/core/world-generation";
 import { createCamera } from "../../src/render/camera";
 import { CanvasWorldRenderer } from "../../src/render/canvas-renderer";
+import { AgentMotionAnimator } from "../../src/render/motion";
 
 describe("Canvas world renderer", () => {
   it("draws only visible tiles and does not mutate simulation state", () => {
@@ -434,6 +435,70 @@ describe("Canvas world renderer", () => {
     for (const role of ["forager", "fisher", "farmer", "hauler", "builder"] as const) {
       expect(renderRole(role), role + " should have a visible tool").toBeGreaterThan(generalistCalls);
     }
+  });
+
+  it("uses solid, dashed and dotted lines to distinguish movement stages of one task", () => {
+    const world = createWorld(42, { width: 16, height: 16 });
+    world.agents = [{
+      id: "route-worker",
+      name: "Kemi",
+      ageYears: 24,
+      x: 8,
+      y: 9,
+      traits: { curiosity: 0.5, diligence: 0.5, sociability: 0.5 },
+      needs: { hunger: 20, thirst: 20, energy: 100, health: 100 },
+      inventory: { food: 0, fish: 0, wood: 0, stone: 0 },
+      role: "hauler",
+      currentGoal: "gather_wood",
+      perceptionRadius: 12,
+      alive: true,
+      homeId: null,
+      buildingId: null,
+      destination: { x: 11, y: 9 },
+      plannedPath: [{ x: 9, y: 9 }, { x: 10, y: 9 }, { x: 11, y: 9 }]
+    }];
+    const motion = new AgentMotionAnimator(100);
+    motion.enqueue("route-worker", { x: 7, y: 8 }, { x: 8, y: 8 }, 100);
+    motion.advance(100);
+    motion.enqueue("route-worker", { x: 8, y: 8 }, { x: 8, y: 9 }, 100);
+    motion.advance(25);
+
+    const dashPatterns: number[][] = [];
+    const strokeStyles: Array<{ pattern: number[]; colour: string }> = [];
+    let activeStrokeStyle = "";
+    let activeDashPattern: number[] = [];
+    const context = {
+      canvas: { width: 96, height: 96 },
+      globalAlpha: 1,
+      set strokeStyle(value: string) { activeStrokeStyle = value; },
+      save() {}, restore() {}, setTransform() {}, translate() {}, scale() {},
+      clearRect() {}, fillRect() {}, beginPath() {}, closePath() {},
+      moveTo() {}, lineTo() {}, arc() {}, ellipse() {}, fill() {},
+      stroke() { strokeStyles.push({ pattern: [...activeDashPattern], colour: activeStrokeStyle }); },
+      strokeRect() {}, fillText() {},
+      setLineDash(pattern: number[]) {
+        activeDashPattern = [...pattern];
+        dashPatterns.push([...pattern]);
+      }
+    } as unknown as CanvasRenderingContext2D;
+    const camera = createCamera(world.width, world.height, 6);
+    const renderer = new CanvasWorldRenderer();
+
+    renderer.render(world, camera, context, { width: 96, height: 96 }, {
+      terrain: false, resources: false, buildings: false, stockpile: false,
+      agents: false, selectedAgentId: "route-worker", motion,
+      showRoutes: true, showTrails: true
+    });
+
+    expect(dashPatterns).toContainEqual([]);
+    expect(dashPatterns).toContainEqual([0.28, 0.18]);
+    expect(dashPatterns).toContainEqual([0.08, 0.24]);
+    const routeColours = strokeStyles
+      .filter((stroke) => [[], [0.28, 0.18], [0.08, 0.24]].some((pattern) =>
+        JSON.stringify(pattern) === JSON.stringify(stroke.pattern)
+      ))
+      .map((stroke) => stroke.colour);
+    expect(new Set(routeColours)).toEqual(new Set(["#91b879"]));
   });
 
   it("adds neutral profession-shaped headwear only at close individual zoom", () => {

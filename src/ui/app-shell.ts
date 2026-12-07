@@ -110,12 +110,24 @@ export function createAppShell(root: HTMLElement): AppShell {
         <label class="overlay-option"><input type="checkbox" data-overlay="trails"> <span>Recent travel trails</span></label>
         <label class="overlay-option"><input type="checkbox" data-overlay="vision"> <span>Line of sight</span></label>
         <label class="overlay-option"><input type="checkbox" data-overlay="targets"> <span>Destinations</span></label>
-        <p class="overlay-note">Routes and destination markers use each inhabitant's current task colour. Trails keep their inhabitant colour.</p>
+        <p class="overlay-note">Colour identifies the villager's current task. Line pattern tells you whether it is the next step, the planned journey or a recently travelled trail. The ring marks the destination.</p>
+        <div class="route-style-key" aria-label="Meaning of route line styles">
+          <div class="route-style-item"><i class="line-style-swatch is-solid"></i><span><strong>SOLID</strong> Next movement step</span></div>
+          <div class="route-style-item"><i class="line-style-swatch is-dashed"></i><span><strong>DASHED</strong> Remaining planned route</span></div>
+          <div class="route-style-item"><i class="line-style-swatch is-dotted"></i><span><strong>DOTTED</strong> Recent path already travelled</span></div>
+        </div>
         <div class="route-colour-key" aria-label="Route and destination colour key">
           <span class="route-colour-key-heading">TASK COLOURS</span>
           <div class="route-colour-key-grid">
             ${ROUTE_COLOUR_KEY.map((item) => `<span class="route-colour-key-item"><i style="background:${ROUTE_COLOURS[item.group]}"></i>${item.label}</span>`).join("")}
           </div>
+        </div>
+        <div class="overlay-knowledge-key" aria-label="Map knowledge colours">
+          <span class="route-colour-key-heading">MAP KNOWLEDGE</span>
+          <div class="knowledge-key-row"><i class="knowledge-swatch is-unknown"></i><span><strong>DARK</strong> Unknown — nobody living has mapped it</span></div>
+          <div class="knowledge-key-row"><i class="knowledge-swatch is-personal"></i><span><strong>AMBER</strong> Private notes — at least one villager has seen it</span></div>
+          <div class="knowledge-key-row"><i class="knowledge-swatch is-shared"></i><span><strong>GREEN</strong> Shared map — recorded for the settlement</span></div>
+          <p class="overlay-note">This is a collective overview: amber notes are not automatically known by everyone. Nearby villagers who can see one another may exchange notes, but the notes stay private until a villager returns within one tile of the stockpile.</p>
         </div>
       </aside>
       <aside id="map-legend" class="map-legend" aria-label="Map key" hidden>
@@ -153,12 +165,12 @@ export function createAppShell(root: HTMLElement): AppShell {
             <span class="map-legend-item"><i class="map-legend-swatch" style="background:#b08445"></i><span>PERSONAL NOTES</span></span>
             <span class="map-legend-item"><i class="map-legend-swatch" style="background:#5b825d"></i><span>SHARED MAP</span></span>
           </div>
-          <p class="map-legend-note">Personal notes are known by an inhabitant. They become part of the settlement map when that inhabitant returns to the stockpile.</p>
+          <p class="map-legend-note">Dark means nobody living has mapped this ground. Amber means at least one villager has private notes, not that everyone knows it. Nearby villagers who can see one another may exchange notes; a villager publishes its notes to the settlement map when it returns within one tile of the stockpile.</p>
         </section>
       </aside>
       <nav class="layer-tools" aria-label="Visible map layers">
         <button class="layer-button is-active" data-layer="terrain" type="button" aria-pressed="true">LAND</button>
-        <button class="layer-button is-active" data-layer="knowledge" type="button" aria-pressed="true">MAPPED</button>
+        <button class="layer-button is-active" data-layer="knowledge" type="button" aria-pressed="true" title="Dark = unknown; amber = a villager's private notes; green = shared settlement knowledge">KNOWLEDGE</button>
         <button class="layer-button is-active" data-layer="resources" type="button" aria-pressed="true">RESOURCES</button>
         <button class="layer-button is-active" data-layer="agents" type="button" aria-pressed="true">PEOPLE</button>
         <button class="layer-button is-active" data-layer="buildings" type="button" aria-pressed="true">HOMES</button>
