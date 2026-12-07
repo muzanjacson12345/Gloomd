@@ -167,7 +167,7 @@ Still not implemented:
 
 ### Stage 1 — observer experience and movement
 
-**Progress:** weighted movement and task-coloured route overlays committed on 2026-12-07. GitHub Actions has passed the 287-test suite, type-check and production build; both GLOOMD Pages build/upload and standard Pages build jobs passed. Live browser and actual-PC review remain pending.
+**Progress:** weighted movement, task-coloured route overlays, persistent personal memories and bounded neighbour-to-neighbour experience sharing committed on 2026-12-07. The memory feature is undergoing fresh GitHub Actions verification; actual browser/PC review remains pending.
 
 1. [x] Smooth visual interpolation between authoritative grid steps and lightweight walking motion.
    - [x] Replace per-tile stop-start easing with constant-speed travel and gradual facing changes.
@@ -255,7 +255,9 @@ Still not implemented:
 3. Information sharing, teaching and trade.
    - [x] First knowledge-sharing step: nearby inhabitants periodically exchange a bounded amount of private map knowledge when they can see one another; notes remain local until one participant returns and publishes them to the settlement map.
    - [x] First mentorship step: one nearby inhabitant with a 10-point work-skill advantage can teach one neighbour per encounter interval, granting a small skill gain; experience is not copied wholesale.
-   - [ ] Add personal conversation memories, practical resource/work knowledge and deeper experience-based teaching.
+   - [x] Record meaningful agent-linked world events in a persistent, bounded personal memory (24 entries per inhabitant), including event location.
+   - [x] Let nearby visible neighbours exchange one recent practical experience in each direction; memories retain the source person and cannot cascade through conversations in one interval.
+   - [ ] Use remembered resource/work outcomes to influence future choices and deepen experience-based teaching.
 4. New camps, migration and settlement splits.
 5. Leadership, collective rules, conflict, technology and culture.
 

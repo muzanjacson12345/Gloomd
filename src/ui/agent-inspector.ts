@@ -21,6 +21,36 @@ export function renderAgentInspector(shell: AppShell, agent: Agent | null): void
       ? "UNDER CONSTRUCTION"
       : "NONE";
   shell.inspectorInventory.textContent = `${agent.inventory.food} food · ${agent.inventory.fish} fish · ${agent.inventory.wood} wood · ${agent.inventory.stone} stone`;
+  shell.inspectorMemories.replaceChildren();
+  const recentMemories = [...(agent.memories ?? [])]
+    .sort((left, right) =>
+      (right.learnedAtTick ?? right.tick) - (left.learnedAtTick ?? left.tick) ||
+      right.tick - left.tick
+    ).slice(0, 5);
+  if (recentMemories.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "inspector-memory-empty";
+    empty.textContent = "No recorded experiences yet.";
+    shell.inspectorMemories.append(empty);
+  } else {
+    for (const memory of recentMemories) {
+      const item = document.createElement("li");
+      const meta = document.createElement("span");
+      const summary = document.createElement("p");
+      const when = memory.learnedAtTick ?? memory.tick;
+      const day = Math.floor(when / 1_440) + 1;
+      const hour = Math.floor((when % 1_440) / 60).toString().padStart(2, "0");
+      const minute = (when % 60).toString().padStart(2, "0");
+      const source = memory.sourceAgentName ? ` · FROM ${memory.sourceAgentName}` : "";
+      item.className = "inspector-memory-item";
+      meta.className = "inspector-memory-meta";
+      meta.textContent = `DAY ${day} · ${hour}:${minute}${source}`;
+      summary.className = "inspector-memory-summary";
+      summary.textContent = memory.summary;
+      item.append(meta, summary);
+      shell.inspectorMemories.append(item);
+    }
+  }
   for (const need of NEEDS) {
     const value = Math.max(0, Math.min(100, agent.needs[need]));
     shell.needs[need].fill.style.width = `${value}%`;

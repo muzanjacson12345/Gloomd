@@ -106,6 +106,7 @@ export function createStarterAgents(
       foodFreshness: { food: [], fish: [] },
       role,
       skills,
+      memories: [],
       roleChangedTick: 0,
       currentGoal: "wait",
       perceptionRadius: role === "hauler" ? 24 : role === "fisher" ? 18 : role === "farmer" ? 16 : 12,

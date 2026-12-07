@@ -21,6 +21,7 @@ import {
 import { findNearestUnexploredRoute, hasExploredTile, publishAgentExploration, recordAgentExploration } from "./exploration";
 import { computeVisibleTiles } from "./vision";
 import { exchangeNearbyMapKnowledge } from "./social";
+import { addAgentMemory, rememberAgentEvent } from "./memory";
 import { advanceAgentOneStep, getMovementStepCost } from "./movement";
 import { isWorksiteReserved, pruneWorksiteReservations, releaseAgentWorksites, releaseWorksite, reserveWorksite } from "./reservations";
 import type {
@@ -78,7 +79,7 @@ function emit(
   agent: Agent | null,
   kind: string,
   message: string
-): void {
+): WorldEvent {
   const event: WorldEvent = {
     id: `event-${world.tick}-${agent?.id ?? "world"}-${kind}-${emitted.length}`,
     tick: world.tick,
@@ -89,9 +90,11 @@ function emit(
 
   world.events.push(event);
   emitted.push(event);
+  if (agent) rememberAgentEvent(agent, event.id, event.tick, event.kind, event.message);
   if (world.events.length > MAX_STORED_EVENTS) {
     world.events.splice(0, world.events.length - MAX_STORED_EVENTS);
   }
+  return event;
 }
 
 function recoverHealth(agent: Agent, sheltered: boolean): void {
@@ -1824,14 +1827,20 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
         const first = agentsById.get(exchange.firstAgentId);
         const second = agentsById.get(exchange.secondAgentId);
         if (!first || !second) continue;
-        if (exchange.sharedTileCount > 0) {
-          emit(
-            world,
-            emitted,
-            first,
-            "knowledge_shared",
-            `${first.name} and ${second.name} compared notes and exchanged ${exchange.sharedTileCount} map discoveries.`
-          );
+        if (exchange.sharedTileCount > 0 || exchange.sharedMemoryCount > 0) {
+          const details = [
+            ...(exchange.sharedTileCount > 0 ? [`${exchange.sharedTileCount} map discoveries`] : []),
+            ...(exchange.sharedMemoryCount > 0 ? [`${exchange.sharedMemoryCount} recent work experiences`] : [])
+          ];
+          const message = `${first.name} and ${second.name} compared notes, sharing ${details.join(" and ")}.`;
+          const event = emit(world, emitted, first, "knowledge_shared", message);
+          if (exchange.sharedMemoryCount > 0) {
+            addAgentMemory(second, {
+              id: `${event.id}-heard-by-${second.id}`, tick: world.tick,
+              kind: "knowledge_shared", summary: message, x: second.x, y: second.y,
+              sourceAgentId: first.id, sourceAgentName: first.name, learnedAtTick: world.tick
+            });
+          }
         }
         if (exchange.teacherId && exchange.learnerId && exchange.taughtSkill) {
           const teacher = agentsById.get(exchange.teacherId);
@@ -1844,13 +1853,15 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
               building: "build",
               farming: "farm"
             } as const;
-            emit(
-              world,
-              emitted,
-              teacher,
-              "skill_taught",
-              `${teacher.name} showed ${learner.name} how to ${skillVerbs[exchange.taughtSkill]}; ${learner.name}'s ${exchange.taughtSkill} skill improved slightly.`
-            );
+            const lesson = `${teacher.name} showed ${learner.name} how to ${skillVerbs[exchange.taughtSkill]}; ${learner.name}'s ${exchange.taughtSkill} skill improved slightly.`;
+            const event = emit(world, emitted, teacher, "skill_taught", lesson);
+            addAgentMemory(learner, {
+              id: `${event.id}-learned-by-${learner.id}`, tick: world.tick,
+              kind: "skill_learned",
+              summary: `${learner.name} learned how to ${skillVerbs[exchange.taughtSkill]} from ${teacher.name}.`,
+              x: learner.x, y: learner.y,
+              sourceAgentId: teacher.id, sourceAgentName: teacher.name, learnedAtTick: world.tick
+            });
           }
         }
       }

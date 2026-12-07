@@ -55,6 +55,7 @@ export interface AppShell {
   inspectorLocation: HTMLElement;
   inspectorHome: HTMLElement;
   inspectorInventory: HTMLElement;
+  inspectorMemories: HTMLElement;
   closeInspectorButton: HTMLButtonElement;
   followAgentButton: HTMLButtonElement;
   needs: Record<AgentNeed, NeedDisplay>;
@@ -199,6 +200,10 @@ export function createAppShell(root: HTMLElement): AppShell {
         <div class="need-row"><div><span>ENERGY</span><strong id="need-energy-value">—</strong></div><div class="need-track"><i id="need-energy"></i></div></div>
         <div class="need-row"><div><span>HEALTH</span><strong id="need-health-value">—</strong></div><div class="need-track"><i id="need-health"></i></div></div>
         <div class="inventory-line"><span>INVENTORY</span><strong id="inspector-inventory">—</strong></div>
+        <section class="inspector-memories" aria-label="Recent personal memories">
+          <div class="inspector-memory-heading">RECENT MEMORIES</div>
+          <ul id="inspector-memories" class="inspector-memory-list"><li class="inspector-memory-empty">No recorded experiences yet.</li></ul>
+        </section>
         <div class="inspector-actions"><button id="follow-agent" class="follow-button" type="button">FOLLOW</button></div>
       </div>
       <div id="inspector-details" class="inspector-detail-list" hidden></div>
@@ -265,6 +270,7 @@ export function createAppShell(root: HTMLElement): AppShell {
     inspectorLocation: required("#inspector-location"),
     inspectorHome: required("#inspector-home"),
     inspectorInventory: required("#inspector-inventory"),
+    inspectorMemories: required("#inspector-memories"),
     closeInspectorButton: required<HTMLButtonElement>("#close-inspector"),
     followAgentButton: required<HTMLButtonElement>("#follow-agent"),
     needs: {

@@ -153,6 +153,18 @@ export interface ResourceNode {
   forestGrowthStage?: "clearcut" | "sapling" | "mature";
 }
 
+export interface AgentMemory {
+  id: string;
+  tick: number;
+  kind: string;
+  summary: string;
+  x: number;
+  y: number;
+  sourceAgentId?: string;
+  sourceAgentName?: string;
+  learnedAtTick?: number;
+}
+
 export interface Agent {
   id: string;
   name: string;
@@ -179,6 +191,8 @@ export interface Agent {
   /** Per-unit freshness timers follow food as it is carried, stored and eaten. */
   foodFreshness?: FoodFreshness;
   role: AgentRole;
+  /** A small, persistent personal history of meaningful actions and heard experiences. */
+  memories?: AgentMemory[];
   /** Learned work skills; absent only in legacy or hand-built test agents. */
   skills?: AgentSkills;
   /** World tick at which this agent last changed its ordinary work role. */

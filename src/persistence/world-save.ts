@@ -1,9 +1,10 @@
-import type { Agent, AgentSkills, FarmPlot, GridPoint, ResourceNode, Tile, WorldState } from "../core/types";
+import type { Agent, AgentMemory, AgentSkills, FarmPlot, GridPoint, ResourceNode, Tile, WorldState } from "../core/types";
+import { MAX_AGENT_MEMORIES } from "../core/memory";
 import { FISH_SHELF_LIFE_TICKS, FOOD_SHELF_LIFE_TICKS } from "../core/food";
 import { CROP_GROWTH_TICKS } from "../core/farming";
 
 export const WORLD_SAVE_FORMAT = "gloomd-world-save" as const;
-export const WORLD_SAVE_VERSION = 8 as const;
+export const WORLD_SAVE_VERSION = 9 as const;
 
 export interface WorldSave {
   format: typeof WORLD_SAVE_FORMAT;
@@ -95,6 +96,19 @@ function isResource(value: unknown, width: number, height: number): value is Res
       (value.kind === "wood" && value.forestRegrowth === true));
 }
 
+function isAgentMemory(value: unknown, width: number, height: number): value is AgentMemory {
+  if (!isRecord(value)) return false;
+  return typeof value.id === "string" && value.id.length > 0 && value.id.length <= 180 &&
+    isInteger(value.tick) && value.tick >= 0 &&
+    typeof value.kind === "string" && value.kind.length > 0 && value.kind.length <= 48 &&
+    typeof value.summary === "string" && value.summary.length > 0 && value.summary.length <= 240 &&
+    isInteger(value.x) && value.x >= 0 && value.x < width &&
+    isInteger(value.y) && value.y >= 0 && value.y < height &&
+    (value.sourceAgentId === undefined || (typeof value.sourceAgentId === "string" && value.sourceAgentId.length <= 128)) &&
+    (value.sourceAgentName === undefined || (typeof value.sourceAgentName === "string" && value.sourceAgentName.length <= 128)) &&
+    (value.learnedAtTick === undefined || (isInteger(value.learnedAtTick) && value.learnedAtTick >= 0));
+}
+
 function isAgent(value: unknown, width: number, height: number): value is Agent {
   if (!isRecord(value) || !isRecord(value.needs) || !isRecord(value.inventory) ||
       !isRecord(value.traits)) return false;
@@ -118,6 +132,9 @@ function isAgent(value: unknown, width: number, height: number): value is Agent 
     isFoodFreshness(value.foodFreshness, inventory) &&
     traitNames.every((name) => isFiniteNumber(traits[name]) && traits[name] >= 0 && traits[name] <= 1) &&
     isRecord(skills) && skillNames.every((name) => isFiniteNumber(skills[name]) && skills[name] >= 0 && skills[name] <= 100) &&
+    (value.memories === undefined ||
+      (Array.isArray(value.memories) && value.memories.length <= MAX_AGENT_MEMORIES &&
+        value.memories.every((memory) => isAgentMemory(memory, width, height)))) &&
     (value.roleChangedTick === undefined || (isInteger(value.roleChangedTick) && value.roleChangedTick >= 0)) &&
     ["forager", "fisher", "farmer", "hauler", "builder", "generalist"].includes(String(value.role)) &&
     typeof value.currentGoal === "string" &&
@@ -342,6 +359,7 @@ function migrateWorldSave(parsed: unknown): unknown {
     for (const agent of migrated.world.agents) {
       if (!isRecord(agent) || !isRecord(agent.inventory)) continue;
       if (agent.inventory.fish === undefined) agent.inventory.fish = 0;
+      if (!Array.isArray(agent.memories)) agent.memories = [];
       if (isRecord(agent.skills) && agent.skills.farming === undefined) agent.skills.farming = 0;
       if (!isRecord(agent.skills)) {
         const skills: AgentSkills = { foraging: 0, fishing: 0, hauling: 0, building: 0, farming: 0 };
@@ -400,7 +418,8 @@ export function parseWorldSave(serialized: string): WorldSave {
   if (parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 &&
       parsed.schemaVersion !== 3 && parsed.schemaVersion !== 4 &&
       parsed.schemaVersion !== 5 && parsed.schemaVersion !== 6 &&
-      parsed.schemaVersion !== 7 && parsed.schemaVersion !== WORLD_SAVE_VERSION) {
+      parsed.schemaVersion !== 7 && parsed.schemaVersion !== 8 &&
+      parsed.schemaVersion !== WORLD_SAVE_VERSION) {
     throw new Error(`Unsupported GLOOMD save version: ${String(parsed.schemaVersion)}.`);
   }
 

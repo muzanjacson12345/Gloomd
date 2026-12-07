@@ -919,3 +919,12 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .route-colour-key-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; }
 .route-colour-key-item { display: flex; align-items: center; gap: 7px; min-width: 0; color: #d5dccf; font-size: 9px; letter-spacing: 0.06em; white-space: nowrap; }
 .route-colour-key-item i { display: inline-block; flex: 0 0 16px; height: 3px; border-radius: 2px; }
+
+
+.inspector-memories { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.inspector-memory-heading { margin-bottom: 7px; color: #879285; font-size: 8px; font-weight: 720; letter-spacing: .15em; }
+.inspector-memory-list { display: grid; gap: 7px; max-height: 126px; margin: 0; padding: 0 3px 0 0; overflow-y: auto; list-style: none; scrollbar-width: thin; scrollbar-color: rgba(212,188,131,.28) transparent; }
+.inspector-memory-item { padding: 6px 0 7px; border-bottom: 1px solid rgba(222,229,210,.07); }
+.inspector-memory-meta { display: block; margin-bottom: 3px; color: #a3ac9b; font-size: 7px; letter-spacing: .09em; }
+.inspector-memory-summary { margin: 0; color: #d5dccf; font-size: 9px; line-height: 1.4; overflow-wrap: anywhere; }
+.inspector-memory-empty { color: #9aa394; font-size: 8px; line-height: 1.4; }

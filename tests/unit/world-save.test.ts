@@ -31,7 +31,7 @@ describe("versioned world saves", () => {
     const save = createWorldSave(world, start, 1000);
     const restored = parseWorldSave(serializeWorldSave(save));
 
-    expect(restored.schemaVersion).toBe(8);
+    expect(restored.schemaVersion).toBe(9);
     expect(restored.savedAt).toBe(1000);
     expect(restored.startingPoint).toEqual(start);
     expect(restored.world).toEqual(world);
@@ -82,8 +82,13 @@ describe("versioned world saves", () => {
     agent.explorationPhase = "returning";
 
     agent.movementProgress = 0.375;
+    agent.memories = [{
+      id: "event-memory-1", tick: 12, kind: "gather_food",
+      summary: "Ari gathered wild food near the river.", x: start.x, y: start.y
+    }];
     const restored = parseWorldSave(serializeWorldSave(createWorldSave(world, start, 1000)));
     expect(restored.world.agents[0]?.movementProgress).toBe(0.375);
+    expect(restored.world.agents[0]?.memories).toEqual(agent.memories);
     expect(restored.world.agents[0]?.exploredTiles).toEqual(agent.exploredTiles);
     expect(restored.world.agents[0]?.explorationTarget).toEqual(agent.explorationTarget);
     expect(restored.world.agents[0]?.explorationComplete).toBe(false);
@@ -175,6 +180,7 @@ describe("versioned world saves", () => {
     legacy.schemaVersion = 1;
     for (const agent of legacy.world.agents) {
       delete agent.movementProgress;
+      delete agent.memories;
       delete (agent.inventory as Partial<typeof agent.inventory>).fish;
       delete agent.foodFreshness;
     }
@@ -216,6 +222,7 @@ describe("versioned world saves", () => {
     expect(restored.world.agents.every((agent) => agent.explorationPublishedCount === 0)).toBe(true);
     expect(restored.world.agents.every((agent) => agent.explorationPhase === "idle")).toBe(true);
     expect(restored.world.agents.every((agent) => agent.movementProgress === 0)).toBe(true);
+    expect(restored.world.agents.every((agent) => agent.memories?.length === 0)).toBe(true);
     expect(restored.world.exploredTiles).toEqual([]);
   });
 
@@ -251,7 +258,7 @@ describe("versioned world saves", () => {
 
     const restored = parseWorldSave(JSON.stringify(versionTwo));
     const migratedStand = restored.world.resources.find((resource) => resource.id === "old-forest-stand");
-    expect(restored.schemaVersion).toBe(8);
+    expect(restored.schemaVersion).toBe(9);
     expect(restored.world.stockpile.foodFreshness?.food).toHaveLength(2);
     expect(restored.world.stockpile.foodFreshness?.fish).toHaveLength(1);
     expect(migratedStand).toMatchObject({
@@ -282,7 +289,7 @@ describe("versioned world saves", () => {
     delete versionFive.world.farmPlots?.[0]?.soilFertility;
 
     const restored = parseWorldSave(JSON.stringify(versionFive));
-    expect(restored.schemaVersion).toBe(8);
+    expect(restored.schemaVersion).toBe(9);
     expect(restored.world.farmPlots?.[0]).toMatchObject({
       id: "legacy-farm",
       soilMoisture: 0.55,
@@ -313,7 +320,7 @@ describe("versioned world saves", () => {
     delete versionSix.world.farmPlots?.[0]?.cropType;
 
     const restored = parseWorldSave(JSON.stringify(versionSix));
-    expect(restored.schemaVersion).toBe(8);
+    expect(restored.schemaVersion).toBe(9);
     expect(restored.world.farmPlots?.[0]).toMatchObject({
       id: "v6-grain-field",
       stage: "growing",
@@ -359,3 +366,35 @@ describe("versioned world saves", () => {
   });
 
 });
+
+
+  it("migrates v8 saves by adding empty personal memories", () => {
+    const { world, start } = makeSavedWorld();
+    world.agents = createStarterAgents(world, 1);
+    const agent = world.agents[0];
+    if (!agent) throw new Error("Test inhabitant missing");
+    agent.memories = [{ id: "old-memory", tick: 44, kind: "fish", summary: "Caught fish.", x: agent.x, y: agent.y }];
+    const versionEight = JSON.parse(serializeWorldSave(createWorldSave(world, start, 1000))) as {
+      schemaVersion: number; world: WorldState;
+    };
+    versionEight.schemaVersion = 8;
+    delete versionEight.world.agents[0]?.memories;
+    const restored = parseWorldSave(JSON.stringify(versionEight));
+    expect(restored.schemaVersion).toBe(9);
+    expect(restored.world.agents[0]?.memories).toEqual([]);
+    expect(restored.world.tick).toBe(world.tick);
+  });
+
+  it("rejects personal memories with invalid coordinates", () => {
+    const { world, start } = makeSavedWorld();
+    world.agents = createStarterAgents(world, 1);
+    const serialized = JSON.parse(serializeWorldSave(createWorldSave(world, start, 1000))) as { world: WorldState };
+    const agent = serialized.world.agents[0];
+    if (!agent) throw new Error("Test inhabitant missing");
+    agent.memories = [{ id: "invalid-memory", tick: 5, kind: "gather_food",
+      summary: "Out of bounds.", x: world.width + 1, y: 0 }];
+    expect(() => parseWorldSave(JSON.stringify({
+      format: "gloomd-world-save", schemaVersion: 9, savedAt: 1000,
+      startingPoint: start, world: serialized.world
+    }))).toThrow(/invalid world data/i);
+  });

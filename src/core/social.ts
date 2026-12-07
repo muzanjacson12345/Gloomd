@@ -1,7 +1,14 @@
+import { addAgentMemory, MAX_SHAREABLE_MEMORY_AGE_TICKS } from "./memory";
 import { computeVisibleTiles } from "./vision";
-import type { Agent, AgentSkills, WorldState } from "./types";
+import type { Agent, AgentMemory, AgentSkills, WorldState } from "./types";
 
 const MAX_MAP_NOTES_PER_PERSON_PER_MEETING = 48;
+const MAX_MEMORY_STORIES_PER_DIRECTION_PER_MEETING = 1;
+const SHAREABLE_MEMORY_KINDS = new Set([
+  "fish", "gather_food", "drink", "eat", "eat_fish", "deliver_food", "collect_ration",
+  "field_cleared", "crop_harvested", "crop_planted", "crop_tended", "field_prepared",
+  "skill_taught", "skill_learned", "map_shared"
+]);
 const MAX_SOCIAL_DISTANCE = 3;
 const MIN_MENTORING_SKILL_GAP = 10;
 const SKILL_LEARNING_PER_MEETING = 0.2;
@@ -12,6 +19,8 @@ export interface MapKnowledgeExchange {
   secondAgentId: string;
   /** Total new map notes received by both participants during this meeting. */
   sharedTileCount: number;
+  /** Recent practical experiences heard by both participants during this meeting. */
+  sharedMemoryCount: number;
   teacherId?: string;
   learnerId?: string;
   taughtSkill?: keyof AgentSkills;
@@ -43,6 +52,8 @@ export function exchangeNearbyMapKnowledge(world: WorldState): MapKnowledgeExcha
   const settlementKnowledge = new Set(world.exploredTiles ?? []);
   const snapshots = new Map<Agent, Set<number>>();
   const pendingNotes = new Map<Agent, Set<number>>();
+  const memorySnapshots = new Map<Agent, AgentMemory[]>();
+  const pendingMemories = new Map<Agent, AgentMemory[]>();
   const visibleTiles = new Map<Agent, Set<number>>();
   const skillSnapshots = new Map<Agent, AgentSkills>();
   const mentoredAgents = new Set<Agent>();
@@ -54,6 +65,42 @@ export function exchangeNearbyMapKnowledge(world: WorldState): MapKnowledgeExcha
       snapshots.set(agent, known);
     }
     return known;
+  };
+
+  const memoriesKnownAtStart = (agent: Agent): AgentMemory[] => {
+    let memories = memorySnapshots.get(agent);
+    if (!memories) {
+      memories = (agent.memories ?? []).map((memory) => ({ ...memory }));
+      memorySnapshots.set(agent, memories);
+    }
+    return memories;
+  };
+
+  const shareRecentExperience = (source: Agent, recipient: Agent): number => {
+    const sourceMemories = memoriesKnownAtStart(source);
+    const recipientMemories = memoriesKnownAtStart(recipient);
+    let pending = pendingMemories.get(recipient);
+    if (!pending) {
+      pending = [];
+      pendingMemories.set(recipient, pending);
+    }
+    if (pending.length >= MAX_MEMORY_STORIES_PER_DIRECTION_PER_MEETING) return 0;
+    const knownIds = new Set([
+      ...recipientMemories.map((memory) => memory.id),
+      ...pending.map((memory) => memory.id)
+    ]);
+    const latest = [...sourceMemories].reverse().find((memory) =>
+      SHAREABLE_MEMORY_KINDS.has(memory.kind) &&
+      memory.sourceAgentId === undefined &&
+      world.tick >= memory.tick &&
+      world.tick - memory.tick <= MAX_SHAREABLE_MEMORY_AGE_TICKS &&
+      !knownIds.has(memory.id)
+    );
+    if (!latest) return 0;
+    pending.push({
+      ...latest, sourceAgentId: source.id, sourceAgentName: source.name, learnedAtTick: world.tick
+    });
+    return 1;
   };
 
   const skillsKnownAtStart = (agent: Agent): AgentSkills => {
@@ -142,6 +189,8 @@ export function exchangeNearbyMapKnowledge(world: WorldState): MapKnowledgeExcha
 
       const sharedTileCount =
         notesToShare(first, second) + notesToShare(second, first);
+      const sharedMemoryCount =
+        shareRecentExperience(first, second) + shareRecentExperience(second, first);
       let mentorship: ReturnType<typeof chooseMentorship> = null;
       if (!mentoredAgents.has(first) && !mentoredAgents.has(second)) {
         mentorship = chooseMentorship(first, second);
@@ -158,11 +207,12 @@ export function exchangeNearbyMapKnowledge(world: WorldState): MapKnowledgeExcha
           mentorship.learner.skills[mentorship.skill] + SKILL_LEARNING_PER_MEETING
         );
       }
-      if (sharedTileCount > 0 || mentorship) {
+      if (sharedTileCount > 0 || sharedMemoryCount > 0 || mentorship) {
         exchanges.push({
           firstAgentId: first.id,
           secondAgentId: second.id,
           sharedTileCount,
+          sharedMemoryCount,
           ...(mentorship ? {
             teacherId: mentorship.teacher.id,
             learnerId: mentorship.learner.id,
@@ -183,5 +233,8 @@ export function exchangeNearbyMapKnowledge(world: WorldState): MapKnowledgeExcha
     agent.explorationComplete = false;
   }
 
+  for (const [agent, memories] of pendingMemories) {
+    for (const memory of memories) addAgentMemory(agent, memory);
+  }
   return exchanges;
 }

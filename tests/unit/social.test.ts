@@ -64,7 +64,8 @@ describe("nearby social map-knowledge exchange", () => {
     expect(exchanges).toEqual([{
       firstAgentId: first.id,
       secondAgentId: second.id,
-      sharedTileCount: 2
+      sharedTileCount: 2,
+      sharedMemoryCount: 0
     }]);
     expect(first.exploredTiles).toContain(secondNote);
     expect(second.exploredTiles).toContain(firstNote);
@@ -123,6 +124,7 @@ describe("nearby social map-knowledge exchange", () => {
       firstAgentId: teacher.id,
       secondAgentId: learner.id,
       sharedTileCount: 0,
+      sharedMemoryCount: 0,
       teacherId: teacher.id,
       learnerId: learner.id,
       taughtSkill: "farming"
@@ -176,5 +178,50 @@ describe("nearby social map-knowledge exchange", () => {
     )).toBe(true);
     expect(first.exploredTiles).toContain(180);
     expect(second.exploredTiles).toContain(34);
+  });
+});
+
+
+describe("recent personal experiences shared between neighbours", () => {
+  it("lets neighbours remember one another's recent practical work", () => {
+    const world = makeWorld();
+    world.tick = 120;
+    const first = makeAgent("first", 4, 4, []);
+    const second = makeAgent("second", 5, 4, []);
+    first.memories = [{ id: "event-first-food", tick: 110, kind: "gather_food",
+      summary: "FIRST gathered 2 wild food for the settlement.", x: 4, y: 4 }];
+    second.memories = [{ id: "event-second-fish", tick: 112, kind: "fish",
+      summary: "SECOND caught 1 fish for the settlement.", x: 5, y: 4 }];
+    world.agents.push(first, second);
+    const exchanges = exchangeNearbyMapKnowledge(world);
+    expect(exchanges[0]?.sharedMemoryCount).toBe(2);
+    expect(second.memories?.some((memory) => memory.id === "event-first-food" && memory.sourceAgentName === first.name)).toBe(true);
+    expect(first.memories?.some((memory) => memory.id === "event-second-fish" && memory.sourceAgentName === second.name)).toBe(true);
+  });
+
+  it("does not relay a newly heard story through a chain in the same interval", () => {
+    const world = makeWorld();
+    world.tick = 120;
+    const first = makeAgent("first", 4, 4, []);
+    const middle = makeAgent("middle", 6, 4, []);
+    const last = makeAgent("last", 8, 4, []);
+    first.memories = [{ id: "event-private-harvest", tick: 118, kind: "gather_food",
+      summary: "FIRST harvested a nearby food patch.", x: 4, y: 4 }];
+    world.agents.push(first, middle, last);
+    exchangeNearbyMapKnowledge(world);
+    expect(middle.memories?.some((memory) => memory.id === "event-private-harvest")).toBe(true);
+    expect(last.memories?.some((memory) => memory.id === "event-private-harvest")).toBe(false);
+  });
+
+  it("does not repeatedly share an experience the neighbour already knows", () => {
+    const world = makeWorld();
+    world.tick = 120;
+    const first = makeAgent("first", 4, 4, []);
+    const second = makeAgent("second", 5, 4, []);
+    const memory = { id: "event-old-food", tick: 118, kind: "gather_food", summary: "FIRST gathered food.", x: 4, y: 4 };
+    first.memories = [memory];
+    second.memories = [{ ...memory, sourceAgentId: first.id, sourceAgentName: first.name, learnedAtTick: 119 }];
+    world.agents.push(first, second);
+    expect(exchangeNearbyMapKnowledge(world)).toEqual([]);
   });
 });
