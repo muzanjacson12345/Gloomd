@@ -6,12 +6,12 @@ describe("terrain detail cache invalidation", () => {
     const previous = new Map([
       ["3:4", 5],
       ["20:4", 8],
-      ["31:20", 2]
+      ["31:4", 2]
     ]);
     const next = new Map([
       ["3:4", 4],
       ["20:4", 8],
-      ["31:20", 2]
+      ["31:4", 2]
     ]);
 
     expect(getChangedTerrainDetailChunkKeys(previous, next)).toEqual(["0:0"]);
@@ -20,14 +20,14 @@ describe("terrain detail cache invalidation", () => {
   it("invalidates chunks for newly added and removed wood tiles", () => {
     const previous = new Map([
       ["20:4", 8],
-      ["31:20", 2]
+      ["31:4", 2]
     ]);
     const next = new Map([
       ["20:4", 8],
       ["18:19", 1]
     ]);
 
-    expect(getChangedTerrainDetailChunkKeys(previous, next)).toEqual(["1:1", "1:0"]);
+    expect(getChangedTerrainDetailChunkKeys(previous, next)).toEqual(["1:0", "1:1"]);
   });
 
   it("does not invalidate anything when forest quantities are unchanged", () => {
