@@ -1,6 +1,6 @@
 # GLOOMD — project roadmap and durable decisions
 
-**Last reviewed:** 2026-12-06  
+**Last reviewed:** 2026-12-07  
 **Status:** Living project plan; update as milestones are delivered.  
 **Main repository:** https://github.com/muzanjacson12345/Gloomd  
 **Live site:** https://muzanjacson12345.github.io/Gloomd/
@@ -139,7 +139,7 @@ Implemented in source and verified by GitHub Actions on 2026-11-28 (manual brows
 - a first autonomous crop-farming cycle: farmers prepare suitable grassland near the stockpile, use a finite starter seed reserve, plant, tend, wait for moisture-weighted growth and harvest four food units while recycling one seed.
 
 Still not implemented:
-- directional walking, distinct carrying/work/rest animations and movement speed changes for heavy loads or difficult terrain;
+- distinct carrying/work/rest animations and richer gait states; basic movement speed changes for heavy loads and difficult terrain are implemented;
 - work/activity-area overlays, resource density view, settlement boundaries and territory overlays;
 - named save slots, save history and schema migrations beyond version 1; the PWA offline cache is in source but still needs browser verification;
 - ageing, birth and population growth;
@@ -167,19 +167,21 @@ Still not implemented:
 
 ### Stage 1 — observer experience and movement
 
-**Progress:** initial implementation added to source on 2026-11-27; fresh build/browser verification pending.
+**Progress:** weighted movement and task-coloured route overlays committed on 2026-12-07. GitHub Actions has passed the 287-test suite, type-check and production build; both GLOOMD Pages build/upload and standard Pages build jobs passed. Live browser and actual-PC review remain pending.
 
 1. [x] Smooth visual interpolation between authoritative grid steps and lightweight walking motion.
    - [x] Replace per-tile stop-start easing with constant-speed travel and gradual facing changes.
-   - [x] Use eight-direction routes for work, freshwater and exploration; diagonal steps must have both side tiles clear.
+   - [x] Use weighted eight-direction routes (cardinal 1, diagonal √2), with terrain and carried-load modifiers shared between route planning and actual movement.
+   - [x] Accumulate movement work before committing diagonal, forest, hill or loaded steps; persist partial progress through saves and display validated partial-step previews without changing grid coordinates.
    - [x] Treat living inhabitants as dynamic obstacles and re-route around occupied tiles where a safe alternative exists.
+   - [x] Colour planned routes and destination markers by current task, with a visible colour key in the overlay panel.
 2. [x] Button-activated rectangle selection, group highlight and Escape-to-exit.
 3. [x] Selective routes, trails, destination markers and obstacle-aware vision overlay for selected agents.
 4. [x] Minimap, fit-world, wider opening zoom and cinematic hide-UI mode.
 5. [ ] Verify at 1x/2x/4x and ensure animation does not skip or desynchronise when multiple simulation ticks run in one display frame.
-6. [ ] Add facing direction, carrying posture and load/terrain speed effects after the base movement is verified.
+6. [ ] Add distinct carrying posture and more expressive work/rest gait states; basic load/terrain speed effects are now implemented.
 
-**Acceptance:** villagers use diagonal shortcuts without cutting blocked corners, never enter a tile occupied by another living inhabitant, and re-route around a person when a safe alternative exists. Rendered steps move at a steady rate and facing changes are eased. The user can select one or a group without interfering with normal panning; switch overlays on/off; inspect routes and vision; navigate between whole-world and local views; hide the UI. Do not mark complete until browser testing confirms it.
+**Acceptance:** villagers use weighted eight-direction routes without cutting blocked corners; travel time accounts for diagonal distance, terrain and carried load; visual position previews never change authoritative grid coordinates or enter a blocked/occupied next tile; planned routes and destination markers are coloured by work category. Verify at 1x/2x/4x and confirm no crowd blocking or rendering regression on the user's actual PC. The user can select one or a group without interfering with normal panning; switch overlays on/off; inspect routes and vision; navigate between whole-world and local views; hide the UI. Do not mark complete until browser testing confirms it.
 
 ### Stage 2 — reliable world persistence
 
