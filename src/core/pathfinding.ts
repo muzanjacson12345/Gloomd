@@ -139,10 +139,6 @@ export function canStepBetweenWalkableTiles(
   return canStepBetweenTiles(world, from, to, canTraverse);
 }
 
-function heuristic(a: GridPoint, b: GridPoint): number {
-  return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
-}
-
 /**
  * Find the closest reachable tile from a set of candidate targets in one
  * breadth-first traversal. Each legal neighbouring step has equal
