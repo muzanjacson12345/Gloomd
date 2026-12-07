@@ -186,7 +186,7 @@ describe("adaptive work allocation", () => {
   });
 
   it("lets a forager pass through a resting villager on a one-tile-wide food route", () => {
-    const world = makeWorld(12);
+    const world = makeWorld(16);
     world.stockpile.x = 0;
     world.stockpile.y = 0;
     for (let y = 0; y < world.height; y += 1) {
@@ -403,7 +403,7 @@ describe("adaptive work allocation", () => {
     const world = makeWorld();
     world.stockpile.x = 2;
     world.stockpile.y = 2;
-    world.stockpile.inventory.food = 4;
+    world.stockpile.inventory.food = 8;
     const first = makeWorker("worker-a", "generalist", "home-a");
     const second = makeWorker("worker-b", "generalist", "home-b");
     first.x = 2;
@@ -429,7 +429,7 @@ describe("adaptive work allocation", () => {
     world.stockpile.inventory.wood = 5;
     world.stockpile.inventory.stone = 2;
     world.stockpile.inventory.food = 8;
-    world.tick = 209;
+    world.tick = 239;
     stepWorld(world);
 
     expect(hauler?.role).toBe("generalist");

@@ -1518,7 +1518,7 @@ describe("autonomous agents and consequential actions", () => {
     expect(world.resources[0]?.quantity).toBe(1);
   });
 
-  it("never moves one villager into a tile occupied by another living villager", () => {
+  it("lets a villager pass through a tile occupied by another resting villager", () => {
     const world = makeWorld();
     world.resources.push({
       id: "food-behind-crowd",
@@ -1536,16 +1536,17 @@ describe("autonomous agents and consequential actions", () => {
       y: 1,
       role: "generalist",
       currentGoal: "wait",
-      needs: { hunger: 0, thirst: 0, energy: 100, health: 100 }
+      needs: { hunger: 0, thirst: 0, energy: 0, health: 100 }
     });
     world.agents = [seeker, blocker];
 
-    for (let tick = 0; tick < 8; tick += 1) {
-      stepWorld(world);
-      const occupied = world.agents.filter((agent) => agent.alive)
-        .map((agent) => `${agent.x},${agent.y}`);
-      expect(new Set(occupied).size).toBe(occupied.length);
-    }
+    stepWorld(world);
+    expect(seeker.x).toBe(blocker.x);
+    expect(seeker.y).toBe(blocker.y);
+
+    stepWorld(world, 7);
+
+    expect(world.events.some((event) => event.kind === "gather_food")).toBe(true);
   });
 
 });

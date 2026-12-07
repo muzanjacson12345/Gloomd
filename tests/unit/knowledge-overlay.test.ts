@@ -8,12 +8,14 @@ describe("incremental exploration rendering", () => {
     const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
     let imageDataBuilds = 0;
     let incrementalPaints = 0;
+    let incrementalClears = 0;
     const offscreenContext = {
       createImageData(width: number, height: number) {
         imageDataBuilds += 1;
         return { data: new Uint8ClampedArray(width * height * 4) } as ImageData;
       },
       putImageData() {},
+      clearRect() { incrementalClears += 1; },
       fillRect() { incrementalPaints += 1; }
     };
     const fakeDocument = {
@@ -94,10 +96,12 @@ describe("incremental exploration rendering", () => {
       renderer.render(world, camera, context, viewport, layers);
       expect(imageDataBuilds).toBe(1);
       expect(incrementalPaints).toBe(1);
+      expect(incrementalClears).toBe(1);
 
       renderer.render(world, camera, context, viewport, layers);
       expect(imageDataBuilds).toBe(1);
       expect(incrementalPaints).toBe(1);
+      expect(incrementalClears).toBe(1);
     } finally {
       if (previousDocument) {
         Object.defineProperty(globalThis, "document", previousDocument);

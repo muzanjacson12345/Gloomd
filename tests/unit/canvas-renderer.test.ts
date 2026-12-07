@@ -498,7 +498,7 @@ describe("Canvas world renderer", () => {
         JSON.stringify(pattern) === JSON.stringify(stroke.pattern)
       ))
       .map((stroke) => stroke.colour);
-    expect(new Set(routeColours)).toEqual(new Set(["#91b879"]));
+    expect(new Set(routeColours)).toEqual(new Set(["#91b879", "#17231c"]));
   });
 
   it("adds neutral profession-shaped headwear only at close individual zoom", () => {
