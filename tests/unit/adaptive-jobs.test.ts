@@ -294,7 +294,7 @@ describe("adaptive work allocation", () => {
     expect(worker.currentGoal).toBe("explore");
   });
 
-  it("allows a larger but bounded share of the settlement to scout", () => {
+  it("limits routine scouting to roughly one in five villagers", () => {
     const world = makeWorld();
     world.stockpile.x = 3;
     world.stockpile.y = 2;
@@ -312,8 +312,8 @@ describe("adaptive work allocation", () => {
 
     stepWorld(world);
 
-    expect(workers.filter((worker) => worker.explorationPhase === "outbound")).toHaveLength(4);
-    expect(workers.filter((worker) => worker.currentGoal === "wait")).toHaveLength(6);
+    expect(workers.filter((worker) => worker.explorationPhase === "outbound")).toHaveLength(2);
+    expect(workers.filter((worker) => worker.currentGoal === "wait")).toHaveLength(8);
   });
 
   it("rotates scouting opportunities toward villagers with fewer published discoveries", () => {
@@ -336,8 +336,8 @@ describe("adaptive work allocation", () => {
     stepWorld(world);
 
     expect(workers[0]?.explorationPhase).not.toBe("outbound");
-    expect(workers.slice(1, 5).every((worker) => worker.explorationPhase === "outbound")).toBe(true);
-    expect(workers.filter((worker) => worker.explorationPhase === "outbound")).toHaveLength(4);
+    expect(workers.slice(1, 3).every((worker) => worker.explorationPhase === "outbound")).toBe(true);
+    expect(workers.filter((worker) => worker.explorationPhase === "outbound")).toHaveLength(2);
   });
 
   it("does not let returning scouts occupy an outbound scouting slot", () => {

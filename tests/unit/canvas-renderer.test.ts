@@ -437,7 +437,7 @@ describe("Canvas world renderer", () => {
     }
   });
 
-  it("uses a solid destination arrow, dashed planned route and dotted travel history", () => {
+  it("uses a high-contrast solid next step, dashed planned route and dotted travel history", () => {
     const world = createWorld(42, { width: 16, height: 16 });
     world.agents = [{
       id: "route-worker",
@@ -464,7 +464,8 @@ describe("Canvas world renderer", () => {
     motion.advance(25);
 
     const dashPatterns: number[][] = [];
-    const strokeStyles: Array<{ pattern: number[]; colour: string }> = [];
+    const strokeStyles: Array<{ pattern: number[]; colour: string; points: Array<[number, number]> }> = [];
+    let activePoints: Array<[number, number]> = [];
     let activeStrokeStyle = "";
     let activeDashPattern: number[] = [];
     const context = {
@@ -472,9 +473,10 @@ describe("Canvas world renderer", () => {
       globalAlpha: 1,
       set strokeStyle(value: string) { activeStrokeStyle = value; },
       save() {}, restore() {}, setTransform() {}, translate() {}, scale() {},
-      clearRect() {}, fillRect() {}, beginPath() {}, closePath() {},
-      moveTo() {}, lineTo() {}, arc() {}, ellipse() {}, fill() {},
-      stroke() { strokeStyles.push({ pattern: [...activeDashPattern], colour: activeStrokeStyle }); },
+      clearRect() {}, fillRect() {}, beginPath() { activePoints = []; }, closePath() {},
+      moveTo(x: number, y: number) { activePoints.push([x, y]); },
+      lineTo(x: number, y: number) { activePoints.push([x, y]); }, arc() {}, ellipse() {}, fill() {},
+      stroke() { strokeStyles.push({ pattern: [...activeDashPattern], colour: activeStrokeStyle, points: activePoints.map((point) => [...point] as [number, number]) }); },
       strokeRect() {}, fillText() {},
       setLineDash(pattern: number[]) {
         activeDashPattern = [...pattern];
@@ -498,7 +500,10 @@ describe("Canvas world renderer", () => {
         JSON.stringify(pattern) === JSON.stringify(stroke.pattern)
       ))
       .map((stroke) => stroke.colour);
-    expect(new Set(routeColours)).toEqual(new Set(["#91b879", "#17231c"]));
+    expect(new Set(routeColours)).toEqual(new Set(["#91b879", "#17231c", "#f3e7c1"]));
+    const solidStep = strokeStyles.find((stroke) => stroke.colour === "#f3e7c1" && stroke.pattern.length === 0);
+    expect(solidStep?.points).toContainEqual([9.5, 9.5]);
+    expect(solidStep?.points).not.toContainEqual([11.5, 9.5]);
   });
 
   it("adds neutral profession-shaped headwear only at close individual zoom", () => {
