@@ -22,6 +22,8 @@
 - Composite the raster as one canvas image rather than issuing a fill operation for every tile on every display frame.
 - At close zoom, lazily render 16×16 terrain-detail chunks into small offscreen canvases and reuse them.
 - Clear close-detail chunks when the forest timber visual state changes.
+- Invalidate only the 16×16 detail chunk containing a changed wood tile; an isolated harvest must not rebuild the whole visible forest.
+- Update the exploration overlay incrementally as private/shared tile lists grow. Rebuild its full-world raster only when the world/source arrays are replaced, shortened, or the living-agent set changes.
 - Limit normal active map redraw to 30 frames per second. While paused, map redraw occurs only in response to user input or other explicit UI changes.
 - Keep Canvas 2D and avoid new runtime dependencies. This is a rendering optimization, not a claim of a measured frame-rate target; actual PC/browser benchmarking remains outstanding.
 

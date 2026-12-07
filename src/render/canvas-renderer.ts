@@ -9,6 +9,7 @@ import { getTerrainBaseColour, terrainVariation } from "./terrain-style";
 import { ROLE_VISUALS } from "../core/role-visuals";
 import { getAgentMovementPreview, getAgentVisualPosition } from "../core/movement";
 import { getGoalLineColour } from "./goal-colours";
+import { getChangedTerrainDetailChunkKeys } from "./terrain-cache";
 
 export interface RenderLayers {
   terrain?: boolean;
@@ -1059,6 +1060,10 @@ function drawAgents(
 }
 
 
+const EMPTY_EXPLORATION: number[] = [];
+const SHARED_KNOWLEDGE_FILL = "rgba(91, 130, 93, 0.2823529412)";
+const PERSONAL_KNOWLEDGE_FILL = "rgba(176, 132, 69, 0.5882352941)";
+
 const ACTIVITY_COLOURS: Record<AgentGoal, string> = {
   seek_food: "#c9856c",
   seek_fish: "#73aeb0",
@@ -1308,7 +1313,6 @@ export class CanvasWorldRenderer {
   private readonly visibilityCache = new Map<string, { key: string; tiles: GridPoint[] }>();
   private woodLookupTick = -1;
   private woodQuantities = new Map<string, number>();
-  private woodSignature = "";
   private terrainTiles: Tile[][] | null = null;
   private baseTerrainCanvas: HTMLCanvasElement | null = null;
   private readonly terrainDetailChunks = new Map<string, HTMLCanvasElement>();
@@ -1317,58 +1321,128 @@ export class CanvasWorldRenderer {
   private knowledgeSharedLength = -1;
   private knowledgeAgentSources: Array<{ agent: Agent; source: number[] | undefined; length: number }> = [];
   private knowledgeCanvas: HTMLCanvasElement | null = null;
+  private knowledgeContext: CanvasRenderingContext2D | null = null;
+  private knowledgeSharedTiles = new Set<number>();
+  private knowledgePersonalTiles = new Set<number>();
+
+  private paintKnowledgeTile(index: number, fill: string): void {
+    const context = this.knowledgeContext;
+    const world = this.knowledgeWorld;
+    if (!context || !world || !Number.isInteger(index) || index < 0 || index >= world.width * world.height) return;
+    context.fillStyle = fill;
+    context.fillRect(index % world.width, Math.floor(index / world.width), 1, 1);
+  }
 
   private ensureKnowledgeOverlay(world: WorldState): HTMLCanvasElement | null {
     if (typeof document === "undefined") return null;
-    const sharedSource = world.exploredTiles ?? [];
+    const sharedSource = world.exploredTiles ?? EMPTY_EXPLORATION;
     const livingAgents = world.agents.filter((agent) => agent.alive);
-    const cacheMatches = this.knowledgeWorld === world &&
+    const structureMatches = this.knowledgeWorld === world &&
       this.knowledgeSharedSource === sharedSource &&
-      this.knowledgeSharedLength === sharedSource.length &&
       this.knowledgeAgentSources.length === livingAgents.length &&
       livingAgents.every((agent, index) => {
         const prior = this.knowledgeAgentSources[index];
-        const source = agent.exploredTiles;
-        return prior?.agent === agent && prior.source === source && prior.length === (source?.length ?? 0);
+        return prior?.agent === agent && prior.source === agent.exploredTiles;
       });
-    if (cacheMatches && this.knowledgeCanvas) return this.knowledgeCanvas;
+    const lengthsOnlyGrew = this.knowledgeSharedLength <= sharedSource.length &&
+      this.knowledgeAgentSources.every((prior, index) =>
+        prior.length <= (livingAgents[index]?.exploredTiles?.length ?? 0)
+      );
 
+    // Exploration arrays are append-only during play. Paint only newly discovered
+    // pixels instead of rebuilding a full-world ImageData every time somebody moves.
+    if (
+      structureMatches &&
+      lengthsOnlyGrew &&
+      this.knowledgeCanvas &&
+      this.knowledgeContext
+    ) {
+      for (let offset = this.knowledgeSharedLength; offset < sharedSource.length; offset += 1) {
+        const index = sharedSource[offset];
+        if (index === undefined || this.knowledgeSharedTiles.has(index)) continue;
+        this.knowledgeSharedTiles.add(index);
+        this.knowledgePersonalTiles.delete(index);
+        this.paintKnowledgeTile(index, SHARED_KNOWLEDGE_FILL);
+      }
+
+      for (let agentIndex = 0; agentIndex < livingAgents.length; agentIndex += 1) {
+        const agent = livingAgents[agentIndex];
+        const prior = this.knowledgeAgentSources[agentIndex];
+        if (!agent || !prior) continue;
+        const source = agent.exploredTiles ?? [];
+        for (let offset = prior.length; offset < source.length; offset += 1) {
+          const index = source[offset];
+          if (
+            index === undefined ||
+            this.knowledgeSharedTiles.has(index) ||
+            this.knowledgePersonalTiles.has(index)
+          ) continue;
+          this.knowledgePersonalTiles.add(index);
+          this.paintKnowledgeTile(index, PERSONAL_KNOWLEDGE_FILL);
+        }
+        prior.length = source.length;
+      }
+      this.knowledgeSharedLength = sharedSource.length;
+      return this.knowledgeCanvas;
+    }
+
+    // A new world, changed source array, removed inhabitant or shortened memory
+    // requires one complete rebuild so obsolete private discoveries can disappear.
     const canvas = document.createElement("canvas");
     canvas.width = world.width;
     canvas.height = world.height;
     const offscreen = canvas.getContext("2d");
     if (!offscreen) return null;
-    const shared = new Set(sharedSource);
+
+    const shared = new Set(sharedSource.filter((index) =>
+      Number.isInteger(index) && index >= 0 && index < world.width * world.height
+    ));
     const personal = new Set<number>();
-    this.knowledgeAgentSources = livingAgents.map((agent) => ({
+    const agentSources = livingAgents.map((agent) => ({
       agent,
       source: agent.exploredTiles,
       length: agent.exploredTiles?.length ?? 0
     }));
     for (const agent of livingAgents) {
       for (const index of agent.exploredTiles ?? []) {
-        if (!shared.has(index)) personal.add(index);
+        if (
+          Number.isInteger(index) &&
+          index >= 0 &&
+          index < world.width * world.height &&
+          !shared.has(index)
+        ) personal.add(index);
       }
     }
 
     const image = offscreen.createImageData(world.width, world.height);
     for (let index = 0; index < world.width * world.height; index += 1) {
       const offset = index * 4;
-      const colour = shared.has(index)
-        ? [91, 130, 93, 72]
-        : personal.has(index)
-          ? [176, 132, 69, 150]
-          : [8, 14, 11, 226];
-      image.data[offset] = colour[0] ?? 0;
-      image.data[offset + 1] = colour[1] ?? 0;
-      image.data[offset + 2] = colour[2] ?? 0;
-      image.data[offset + 3] = colour[3] ?? 0;
+      if (shared.has(index)) {
+        image.data[offset] = 91;
+        image.data[offset + 1] = 130;
+        image.data[offset + 2] = 93;
+        image.data[offset + 3] = 72;
+      } else if (personal.has(index)) {
+        image.data[offset] = 176;
+        image.data[offset + 1] = 132;
+        image.data[offset + 2] = 69;
+        image.data[offset + 3] = 150;
+      } else {
+        image.data[offset] = 8;
+        image.data[offset + 1] = 14;
+        image.data[offset + 2] = 11;
+        image.data[offset + 3] = 226;
+      }
     }
     offscreen.putImageData(image, 0, 0);
     this.knowledgeWorld = world;
     this.knowledgeSharedSource = sharedSource;
     this.knowledgeSharedLength = sharedSource.length;
+    this.knowledgeAgentSources = agentSources;
+    this.knowledgeSharedTiles = shared;
+    this.knowledgePersonalTiles = personal;
     this.knowledgeCanvas = canvas;
+    this.knowledgeContext = offscreen;
     return canvas;
   }
 
@@ -1383,22 +1457,19 @@ export class CanvasWorldRenderer {
 
   private getWoodQuantities(world: WorldState): ReadonlyMap<string, number> {
     if (this.woodLookupTick !== world.tick) {
-      this.woodQuantities = new Map<string, number>();
-      let signature = 2166136261;
+      const nextQuantities = new Map<string, number>();
       for (const resource of world.resources) {
         if (resource.kind !== "wood") continue;
         const key = `${resource.x}:${resource.y}`;
-        const quantity = (this.woodQuantities.get(key) ?? 0) + resource.quantity;
-        this.woodQuantities.set(key, quantity);
-        signature = Math.imul(signature ^ resource.x, 16777619);
-        signature = Math.imul(signature ^ resource.y, 16777619);
-        signature = Math.imul(signature ^ resource.quantity, 16777619);
+        nextQuantities.set(key, (nextQuantities.get(key) ?? 0) + resource.quantity);
       }
-      const nextSignature = String(signature >>> 0);
-      if (this.woodSignature && nextSignature !== this.woodSignature) {
-        this.terrainDetailChunks.clear();
+
+      // A changed tree only affects its own 16×16 detail chunk. Keeping all
+      // other chunks avoids rebuilding the visible forest on every harvest.
+      for (const chunkKey of getChangedTerrainDetailChunkKeys(this.woodQuantities, nextQuantities)) {
+        this.terrainDetailChunks.delete(chunkKey);
       }
-      this.woodSignature = nextSignature;
+      this.woodQuantities = nextQuantities;
       this.woodLookupTick = world.tick;
     }
     return this.woodQuantities;
