@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceAgentOneStep, getAgentMovementPreview, getCarriedLoadMultiplier, getMovementStepCost } from "../../src/core/movement";
+import { advanceAgentOneStep, getAgentMovementPreview, getAgentVisualPosition, getCarriedLoadMultiplier, getMovementStepCost } from "../../src/core/movement";
 import type { Agent, Tile, WorldState } from "../../src/core/types";
 function makeWorld(): WorldState {
   const tiles: Tile[][] = Array.from({ length: 4 }, () =>
@@ -41,6 +41,14 @@ describe("authoritative movement cost", () => {
     expect(agent.y).toBe(0);
     expect(preview?.x).toBeCloseTo(1 / Math.SQRT2, 8);
     expect(preview?.y).toBeCloseTo(1 / Math.SQRT2, 8);
+  });
+
+  it("does not replace an in-flight committed-step animation with the next-step preview", () => {
+    const world = makeWorld(), agent = makeAgent();
+    agent.plannedPath = [{ x: 1, y: 1 }];
+    agent.movementProgress = 1;
+    const animated = { x: 0.25, y: 0.25 };
+    expect(getAgentVisualPosition(world, agent, animated)).toEqual(animated);
   });
 
   it("slows travel through forests and hills", () => {

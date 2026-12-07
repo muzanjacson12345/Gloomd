@@ -290,21 +290,35 @@ export function findNearestFreshwaterBank(
   const waterDirections: readonly GridPoint[] = [
     { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 0, y: -1 }
   ];
+  const candidateWaterTiles = new Set<number>();
+
+  // Search the local perception square, not the entire world array. Known map
+  // notes are added separately so mapped remote water remains reachable.
+  const localRadius = Math.ceil(perceptionRadius);
+  for (let y = Math.max(0, start.y - localRadius); y <= Math.min(world.height - 1, start.y + localRadius); y += 1) {
+    for (let x = Math.max(0, start.x - localRadius); x <= Math.min(world.width - 1, start.x + localRadius); x += 1) {
+      const distanceToWater = Math.abs(x - start.x) + Math.abs(y - start.y);
+      if (distanceToWater <= perceptionRadius) candidateWaterTiles.add(y * world.width + x);
+    }
+  }
+  if (agent) {
+    for (const tileIndex of visibleTiles ?? []) candidateWaterTiles.add(tileIndex);
+    for (const tileIndex of agent.exploredTiles ?? []) candidateWaterTiles.add(tileIndex);
+    for (const tileIndex of world.exploredTiles ?? []) candidateWaterTiles.add(tileIndex);
+  }
+
   const targets = new Set<number>();
-  for (let y = 0; y < world.height; y += 1) {
-    for (let x = 0; x < world.width; x += 1) {
-      const point = { x, y };
-      if (!isWalkableTile(world, point) || (agent && isOccupiedByOtherAgent(world, agent.id, point))) continue;
-      const isUsableBank = waterDirections.some((direction) => {
-        const wx = x + direction.x, wy = y + direction.y;
-        const index = wy * world.width + wx;
-        const waterDistance = Math.abs(wx - start.x) + Math.abs(wy - start.y);
-        const known = agent !== undefined &&
-          (Boolean(visibleTiles?.has(index)) || hasExploredTile(agent, index, world));
-        return (waterDistance <= perceptionRadius || known) &&
-          world.tiles[wy]?.[wx]?.waterKind === "freshwater";
-      });
-      if (isUsableBank) targets.add(y * world.width + x);
+  for (const waterIndex of candidateWaterTiles) {
+    if (waterIndex < 0 || waterIndex >= world.width * world.height) continue;
+    const waterX = waterIndex % world.width;
+    const waterY = Math.floor(waterIndex / world.width);
+    if (world.tiles[waterY]?.[waterX]?.waterKind !== "freshwater") continue;
+
+    for (const direction of waterDirections) {
+      const point = { x: waterX - direction.x, y: waterY - direction.y };
+      if (!isWalkableTile(world, point) ||
+          (agent && isOccupiedByOtherAgent(world, agent.id, point))) continue;
+      targets.add(point.y * world.width + point.x);
     }
   }
   if (targets.size === 0) return null;

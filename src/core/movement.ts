@@ -67,5 +67,11 @@ export function getAgentVisualPosition(
   agent: Agent,
   animatedPosition: GridPoint = { x: agent.x, y: agent.y }
 ): GridPoint {
+  // A committed tile is already being interpolated by AgentMotionAnimator.
+  // Never replace that in-flight segment with leftover credit for the next step.
+  const animationIsInFlight =
+    Math.abs(animatedPosition.x - agent.x) > 1e-9 ||
+    Math.abs(animatedPosition.y - agent.y) > 1e-9;
+  if (animationIsInFlight) return { ...animatedPosition };
   return getAgentMovementPreview(world, agent) ?? { ...animatedPosition };
 }
