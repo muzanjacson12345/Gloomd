@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceAgentOneStep, getAgentMovementPreview, getAgentVisualPosition, getCarriedLoadMultiplier, getMovementStepCost } from "../../src/core/movement";
+import { advanceAgentOneStep, getAgentMovementPreview, getAgentVisualPosition, getCarriedLoadMultiplier, getMovementStepCost, repairBlockedMovementPath } from "../../src/core/movement";
 import type { Agent, Tile, WorldState } from "../../src/core/types";
 function makeWorld(): WorldState {
   const tiles: Tile[][] = Array.from({ length: 4 }, () =>
@@ -65,6 +65,29 @@ describe("authoritative movement cost", () => {
     agent.movementProgress = 1;
     const animated = { x: 0.25, y: 0.25 };
     expect(getAgentVisualPosition(world, agent, animated)).toEqual(animated);
+  });
+
+
+  it("replans around a building that appears on an already-planned route", () => {
+    const world = makeWorld();
+    const agent = makeAgent({ x: 0, y: 0 });
+    const original = [{ x: 1, y: 0 }, { x: 2, y: 0 }];
+    world.buildings.push({
+      id: "new-obstacle",
+      kind: "shelter",
+      x: 1,
+      y: 0,
+      status: "complete",
+      workDone: 12,
+      workRequired: 12,
+      builderId: "builder"
+    });
+
+    const repaired = repairBlockedMovementPath(world, agent, { x: 2, y: 0 }, original);
+
+    expect(repaired).not.toBeNull();
+    expect(repaired?.[0]).not.toEqual({ x: 1, y: 0 });
+    expect(repaired?.at(-1)).toEqual({ x: 2, y: 0 });
   });
 
   it("slows travel through forests and hills", () => {
