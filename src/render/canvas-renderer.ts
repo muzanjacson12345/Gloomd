@@ -10,6 +10,7 @@ import { ROLE_VISUALS } from "../core/role-visuals";
 import { getAgentVisualPosition } from "../core/movement";
 import { getGoalLineColour } from "./goal-colours";
 import { getChangedTerrainDetailChunkKeys } from "./terrain-cache";
+import { getKnowledgeOverlayPaint } from "./knowledge-overlay";
 
 export interface RenderLayers {
   terrain?: boolean;
@@ -1084,8 +1085,8 @@ function drawAgents(
 
 
 const EMPTY_EXPLORATION: number[] = [];
-const SHARED_KNOWLEDGE_FILL = "rgba(91, 130, 93, 0.16)";
-const PERSONAL_KNOWLEDGE_FILL = "rgba(176, 132, 69, 0.2)";
+const SHARED_KNOWLEDGE_PAINT = getKnowledgeOverlayPaint("shared");
+const PERSONAL_KNOWLEDGE_PAINT = getKnowledgeOverlayPaint("personal");
 
 const ACTIVITY_COLOURS: Record<AgentGoal, string> = {
   seek_food: "#c9856c",
@@ -1278,30 +1279,33 @@ function drawAgentOverlays(
     }
 
     if (layers.showRoutes && zoom >= 2) {
-      if (agent.destination) {
-        const endX = agent.destination.x + 0.5;
-        const endY = agent.destination.y + 0.5;
+      const nextStep = agent.plannedPath?.[0];
+      if (nextStep) {
+        const endX = nextStep.x + 0.5;
+        const endY = nextStep.y + 0.5;
         const deltaX = endX - startX;
         const deltaY = endY - startY;
         const length = Math.hypot(deltaX, deltaY);
-        if (length > 0.65) {
+        if (length > 0.05) {
           const unitX = deltaX / length;
           const unitY = deltaY / length;
-          const headLength = Math.min(0.36, Math.max(0.2, length * 0.14));
+          const headLength = Math.min(0.2, length * 0.45);
           const baseX = endX - unitX * headLength;
           const baseY = endY - unitY * headLength;
-          const wingX = -unitY * headLength * 0.58;
-          const wingY = unitX * headLength * 0.58;
+          const wingX = -unitY * headLength * 0.62;
+          const wingY = unitX * headLength * 0.62;
 
-          // SOLID ARROW: direct bearing to the task destination. It is not
-          // the walkable route; obstacles can make the dashed route bend away.
+          // SOLID: the next committed movement step only. Its pale centre and
+          // dark outline distinguish the immediate leg from the full dashed
+          // route and dotted history without drawing through obstacles to the
+          // final destination.
           context.save();
           context.lineCap = "round";
           context.lineJoin = "round";
           context.setLineDash([]);
-          context.globalAlpha = 0.9;
+          context.globalAlpha = 1;
           context.strokeStyle = "#17231c";
-          context.lineWidth = 0.18;
+          context.lineWidth = 0.2;
           context.beginPath();
           context.moveTo(startX, startY);
           context.lineTo(endX, endY);
@@ -1310,8 +1314,8 @@ function drawAgentOverlays(
           context.lineTo(baseX - wingX, baseY - wingY);
           context.stroke();
 
-          context.strokeStyle = taskColour;
-          context.lineWidth = 0.075;
+          context.strokeStyle = "#f3e7c1";
+          context.lineWidth = 0.085;
           context.beginPath();
           context.moveTo(startX, startY);
           context.lineTo(endX, endY);
@@ -1437,7 +1441,7 @@ export class CanvasWorldRenderer {
         if (index === undefined || this.knowledgeSharedTiles.has(index)) continue;
         this.knowledgeSharedTiles.add(index);
         this.knowledgePersonalTiles.delete(index);
-        this.paintKnowledgeTile(index, SHARED_KNOWLEDGE_FILL);
+        this.paintKnowledgeTile(index, SHARED_KNOWLEDGE_PAINT.fill);
       }
 
       for (let agentIndex = 0; agentIndex < livingAgents.length; agentIndex += 1) {
@@ -1453,7 +1457,7 @@ export class CanvasWorldRenderer {
             this.knowledgePersonalTiles.has(index)
           ) continue;
           this.knowledgePersonalTiles.add(index);
-          this.paintKnowledgeTile(index, PERSONAL_KNOWLEDGE_FILL);
+          this.paintKnowledgeTile(index, PERSONAL_KNOWLEDGE_PAINT.fill);
         }
         prior.length = source.length;
       }
@@ -1493,15 +1497,15 @@ export class CanvasWorldRenderer {
     for (let index = 0; index < world.width * world.height; index += 1) {
       const offset = index * 4;
       if (shared.has(index)) {
-        image.data[offset] = 91;
-        image.data[offset + 1] = 130;
-        image.data[offset + 2] = 93;
-        image.data[offset + 3] = 72;
+        image.data[offset] = SHARED_KNOWLEDGE_PAINT.red;
+        image.data[offset + 1] = SHARED_KNOWLEDGE_PAINT.green;
+        image.data[offset + 2] = SHARED_KNOWLEDGE_PAINT.blue;
+        image.data[offset + 3] = SHARED_KNOWLEDGE_PAINT.alpha;
       } else if (personal.has(index)) {
-        image.data[offset] = 176;
-        image.data[offset + 1] = 132;
-        image.data[offset + 2] = 69;
-        image.data[offset + 3] = 150;
+        image.data[offset] = PERSONAL_KNOWLEDGE_PAINT.red;
+        image.data[offset + 1] = PERSONAL_KNOWLEDGE_PAINT.green;
+        image.data[offset + 2] = PERSONAL_KNOWLEDGE_PAINT.blue;
+        image.data[offset + 3] = PERSONAL_KNOWLEDGE_PAINT.alpha;
       }
       // Unknown terrain remains transparent: the land itself is still visible.
     }

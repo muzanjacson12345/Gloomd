@@ -173,7 +173,7 @@ Still not implemented:
    - [x] Replace per-tile stop-start easing with constant-speed travel and gradual facing changes.
    - [x] Use weighted eight-direction routes (cardinal 1, diagonal √2), with terrain and carried-load modifiers shared between route planning and actual movement.
    - [x] Accumulate movement work before committing diagonal, forest, hill or loaded steps; persist partial progress through saves and display validated partial-step previews without changing grid coordinates.
-   - [x] Treat living inhabitants as dynamic obstacles and re-route around occupied tiles where a safe alternative exists.
+   - [x] Allow villagers to pass through one another instead of blocking work routes; terrain/buildings remain blockers, and shared-tile sprites are visually separated.
    - [x] Colour planned routes and destination markers by current task, with a visible colour key in the overlay panel.
 2. [x] Button-activated rectangle selection, group highlight and Escape-to-exit.
 3. [x] Selective routes, trails, destination markers and obstacle-aware vision overlay for selected agents.
@@ -181,7 +181,7 @@ Still not implemented:
 5. [ ] Verify at 1x/2x/4x and ensure animation does not skip or desynchronise when multiple simulation ticks run in one display frame.
 6. [ ] Add distinct carrying posture and more expressive work/rest gait states; basic load/terrain speed effects are now implemented.
 
-**Acceptance:** villagers use weighted eight-direction routes without cutting blocked corners; travel time accounts for diagonal distance, terrain and carried load; visual position previews never change authoritative grid coordinates or enter a blocked/occupied next tile; planned routes and destination markers are coloured by work category. Verify at 1x/2x/4x and confirm no crowd blocking or rendering regression on the user's actual PC. The user can select one or a group without interfering with normal panning; switch overlays on/off; inspect routes and vision; navigate between whole-world and local views; hide the UI. Do not mark complete until browser testing confirms it.
+**Acceptance:** villagers use weighted eight-direction routes without cutting blocked corners; travel time accounts for diagonal distance, terrain and carried load; visual position previews never change authoritative grid coordinates or enter blocked terrain/buildings; other villagers do not block steps; planned routes and destination markers are coloured by work category. Verify at 1x/2x/4x and confirm no crowd blocking or rendering regression on the user's actual PC. The user can select one or a group without interfering with normal panning; switch overlays on/off; inspect routes and vision; navigate between whole-world and local views; hide the UI. Do not mark complete until browser testing confirms it.
 
 ### Stage 2 — reliable world persistence
 
@@ -218,13 +218,13 @@ Still not implemented:
 
 ### Stage 4 — jobs, logistics and production chains
 
-**Progress:** fishing, adaptive worker/skill systems, autonomous farming, freshness-preserving food transport and perishable communal stores remain implemented. The 2026-12-05 maintenance pass adds real-task fallback for workers whose main job has no target, a bounded multi-scout party with distinct frontier claims, recipe-aware builder staffing, no material demand after housing is covered, farmer fallback during crop growth and adoption of abandoned shelter projects. Latest tests, type-check, production build and Pages publishing passed; live browser/PC behaviour still needs user-side observation.
+**Progress:** fishing, adaptive worker/skill systems, autonomous farming, freshness-preserving food transport and perishable communal stores remain implemented. The 2026-12-05 maintenance pass adds real-task fallback for workers whose main job has no target, a bounded multi-scout party with distinct frontier claims, recipe-aware builder staffing, no material demand after housing is covered, farmer fallback during crop growth and adoption of abandoned shelter projects. The 2026-12-07 movement/observation follow-up caps routine scouts at one per five villagers (maximum eight), repairs stale work paths after new obstacles, distinguishes the immediate movement leg from the full route and uses matching low-opacity personal/shared map tints on first render and incremental updates. Live browser/PC behaviour still needs user-side observation.
 
 1. [x] Freshwater-bank fish patches with limited quantities and local recovery.
 2. [x] Fisher role; agents can travel, catch fish, carry them and eat them.
 3. [x] Periodic workforce reviews reassign available villagers according to food reserves and shelter needs; tenure prevents constant job switching.
    - [x] If a role's primary task has no actionable target, the planner falls back to other existing food/material work or bounded scouting rather than waiting under an inactive job label.
-   - [x] A population-scaled scout party claims distinct reachable frontiers; claimed frontiers do not make another agent falsely mark the map complete.
+   - [x] A population-scaled scout party claims distinct reachable frontiers; claimed frontiers do not make another agent falsely mark the map complete. Routine outbound scouts are limited to about one per five living inhabitants (maximum eight), leaving more villagers available for nearby food and material work.
    - [x] Workforce reviews leave outbound and returning scouts in their current role until the active expedition returns, preventing reassignment from discarding an in-progress frontier.
    - [x] Food workers reuse their claimed resource and remaining route while it stays valid, avoiding repeated whole-map route searches and target switching; a blocked next step or exhausted patch releases the claim and triggers a fresh search.
    - [x] Material haulers now reuse their reserved wood/stone route, but abandon it if the next tile blocks or the settlement's material reserve is already satisfied.
@@ -271,8 +271,8 @@ Still not implemented:
    - [x] Workforce reviews now resolve reachable fisher candidates only during a food shortage and reuse each result for assignment, avoiding redundant route searches when fishers are not needed.
    - [x] Food-search workers now immediately release an old resource claim when the current patch has no valid known route, preventing a stale claim from blocking another worker for the rest of the tick.
    - [x] The minimap terrain raster is now cached per world/map size; routine minimap updates redraw only moving resource, inhabitant and camera markers rather than resampling every terrain pixel.
-   - [x] Terrain-detail cache invalidation is now local to changed 16×16 forest chunks; personal/shared exploration overlays paint only newly discovered tiles rather than rebuilding a whole-world image on every discovery.
-   - [x] NPC searches reuse generation-stamped pathfinding buffers; occupancy, building and reservation checks are indexed; line-of-sight results are cached within a bounded LRU; valid shelter and stockpile journeys reuse their planned paths; mixed resource lists are indexed by kind. Decision rules, needs, skills, movement costs and collision semantics are unchanged.
+   - [x] Terrain-detail cache invalidation is now local to changed 16×16 forest chunks; personal/shared exploration overlays paint only newly discovered tiles rather than rebuilding a whole-world image on every discovery. Full-image and incremental map-knowledge paints share the same low-opacity palette, so initial reveals do not hide terrain.
+   - [x] NPC searches reuse generation-stamped pathfinding buffers; building and reservation checks are indexed; line-of-sight results are cached within a bounded LRU; valid shelter and stockpile journeys reuse their planned paths; mixed resource lists are indexed by kind. Work journeys now replan when a newly added building blocks their next step. Other villagers remain pass-through rather than hard collision obstacles.
 3. Benchmark on the user's modest PC.
 4. Tune resource rates, need rates, population and production cycles.
 5. Test saves, offline operation, browser resize, pause and high simulation speed.

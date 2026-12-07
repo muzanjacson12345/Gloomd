@@ -1,4 +1,4 @@
-import { canStepBetweenWalkableTiles, updateAgentOccupancyIndex } from "./pathfinding";
+import { canStepBetweenWalkableTiles, findPath, updateAgentOccupancyIndex } from "./pathfinding";
 import type { Agent, GridPoint, TerrainType, WorldState } from "./types";
 
 export const MOVEMENT_PROGRESS_PER_TICK = 1;
@@ -26,6 +26,27 @@ export function getMovementStepCost(world: WorldState, agent: Agent | undefined,
   return (dx === 1 && dy === 1 ? Math.SQRT2 : 1) *
     ((fromCost + toCost) / 2) * getCarriedLoadMultiplier(agent);
 }
+/**
+ * Rebuild a stale route when a new structure or terrain change blocks its
+ * next step. Other inhabitants are deliberately not movement obstacles.
+ */
+export function repairBlockedMovementPath(
+  world: WorldState,
+  agent: Agent,
+  destination: GridPoint,
+  plannedPath: GridPoint[]
+): GridPoint[] | null {
+  const next = plannedPath[0];
+  if (!next || canStepBetweenWalkableTiles(world, agent, next)) return plannedPath;
+  return findPath(
+    world,
+    agent,
+    destination,
+    undefined,
+    (from, to) => getMovementStepCost(world, agent, from, to)
+  );
+}
+
 /** Accrue one minute of movement work and commit at most one legal adjacent grid step. */
 export function advanceAgentOneStep(world: WorldState, agent: Agent, destination: GridPoint): boolean {
   const from = { x: agent.x, y: agent.y };

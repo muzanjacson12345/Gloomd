@@ -21,7 +21,7 @@ import { findNearestUnexploredRoute, hasExploredTile, publishAgentExploration, r
 import { computeVisibleTiles } from "./vision";
 import { exchangeNearbyMapKnowledge } from "./social";
 import { addAgentMemory, rememberAgentEvent } from "./memory";
-import { advanceAgentOneStep, getMovementStepCost } from "./movement";
+import { advanceAgentOneStep, getMovementStepCost, repairBlockedMovementPath } from "./movement";
 import { isWorksiteReserved, pruneWorksiteReservations, releaseAgentWorksites, releaseWorksite, reserveWorksite } from "./reservations";
 import type {
   Agent,
@@ -454,13 +454,19 @@ export function nearestShelterRestTarget(world: WorldState, agent: Agent): Targe
 }
 
 function moveToward(world: WorldState, agent: Agent, target: Target): boolean {
-  const path = target.path;
+  const path = repairBlockedMovementPath(world, agent, target.point, target.path);
+  if (path === null) {
+    agent.destination = null;
+    agent.plannedPath = [];
+    agent.movementProgress = 0;
+    return false;
+  }
   agent.destination = { ...target.point };
-  agent.plannedPath = path;
+  agent.plannedPath = path.map((point) => ({ ...point }));
   const next = path[0];
   if (!next) return true;
 
-  // Inhabitants may pass through one another; terrain and structures remain obstacles.
+  // Villagers can pass through one another. Only terrain and structures block a step.
   if (!canStepBetweenWalkableTiles(world, agent, next)) return false;
   if (!advanceAgentOneStep(world, agent, next)) return false;
   agent.plannedPath = path.slice(1).map((point) => ({ ...point }));
@@ -508,7 +514,7 @@ function runSettlementScout(
   const livingPopulation = world.agents.filter((candidate) => candidate.alive).length;
   // Keep exploration visible without sending the whole settlement wandering.
   // Returning scouts are heading home, so they do not occupy an outbound slot.
-  const scoutLimit = Math.min(12, Math.max(1, Math.ceil(livingPopulation / 3)));
+  const scoutLimit = Math.min(8, Math.max(1, Math.ceil(livingPopulation / 5)));
   const activeScouts = world.agents.filter((candidate) =>
     candidate.alive && candidate.explorationPhase === "outbound"
   ).length;
