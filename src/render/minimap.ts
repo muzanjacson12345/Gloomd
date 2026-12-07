@@ -1,4 +1,4 @@
-import type { WorldState } from "../core/types";
+import type { Tile, WorldState } from "../core/types";
 import type { Camera, ViewportSize } from "./camera";
 import { getTerrainBaseColour } from "./terrain-style";
 import { ROLE_VISUALS } from "../core/role-visuals";
@@ -54,6 +54,53 @@ export function miniMapToWorld(
   };
 }
 
+
+const terrainRasterCache = new WeakMap<Tile[][], Map<string, HTMLCanvasElement>>();
+
+function createCachedTerrainRaster(
+  world: WorldState,
+  width: number,
+  height: number,
+  scale: number
+): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
+  let worldCache = terrainRasterCache.get(world.tiles);
+  if (!worldCache) {
+    worldCache = new Map<string, HTMLCanvasElement>();
+    terrainRasterCache.set(world.tiles, worldCache);
+  }
+  const key = `${width}x${height}`;
+  const cached = worldCache.get(key);
+  if (cached) return cached;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const raster = canvas.getContext("2d");
+  if (!raster) return null;
+
+  const image = raster.createImageData(width, height);
+  for (let pixelY = 0; pixelY < height; pixelY += 1) {
+    const worldY = Math.min(world.height - 1, Math.floor(pixelY / scale));
+    const row = world.tiles[worldY];
+    if (!row) continue;
+    for (let pixelX = 0; pixelX < width; pixelX += 1) {
+      const worldX = Math.min(world.width - 1, Math.floor(pixelX / scale));
+      const tile = row[worldX];
+      if (!tile) continue;
+      const colour = getTerrainBaseColour(tile, worldX, worldY);
+      const offset = (pixelY * width + pixelX) * 4;
+      image.data[offset] = Number.parseInt(colour.slice(1, 3), 16);
+      image.data[offset + 1] = Number.parseInt(colour.slice(3, 5), 16);
+      image.data[offset + 2] = Number.parseInt(colour.slice(5, 7), 16);
+      image.data[offset + 3] = 255;
+    }
+  }
+  raster.putImageData(image, 0, 0);
+  worldCache.set(key, canvas);
+  return canvas;
+}
+
 /** Draw a sampled terrain overview and the current camera rectangle. */
 export function drawMiniMap(
   context: CanvasRenderingContext2D,
@@ -69,20 +116,31 @@ export function drawMiniMap(
   context.fillStyle = "#101a15";
   context.fillRect(0, 0, width, height);
 
-  // Sample terrain at minimap-pixel resolution instead of drawing every world tile.
-  // This bounds minimap work to its small canvas even for the largest supported map.
+  // Terrain is static for a generated world, so rasterize it once per minimap
+  // size and reuse a single image blit while only people/resources/view box move.
   const mapPixelWidth = Math.min(width, Math.ceil(world.width * transform.scale));
   const mapPixelHeight = Math.min(height, Math.ceil(world.height * transform.scale));
-  for (let pixelY = 0; pixelY < mapPixelHeight; pixelY += 1) {
-    const worldY = Math.min(world.height - 1, Math.floor(pixelY / transform.scale));
-    const row = world.tiles[worldY];
-    if (!row) continue;
-    for (let pixelX = 0; pixelX < mapPixelWidth; pixelX += 1) {
-      const worldX = Math.min(world.width - 1, Math.floor(pixelX / transform.scale));
-      const tile = row[worldX];
-      if (!tile) continue;
-      context.fillStyle = getTerrainBaseColour(tile, worldX, worldY);
-      context.fillRect(transform.offsetX + pixelX, transform.offsetY + pixelY, 1, 1);
+  const terrainRaster = createCachedTerrainRaster(
+    world,
+    mapPixelWidth,
+    mapPixelHeight,
+    transform.scale
+  );
+  if (terrainRaster && typeof context.drawImage === "function") {
+    context.drawImage(terrainRaster, transform.offsetX, transform.offsetY);
+  } else {
+    // Keep the renderer usable in non-browser/test contexts without offscreen canvases.
+    for (let pixelY = 0; pixelY < mapPixelHeight; pixelY += 1) {
+      const worldY = Math.min(world.height - 1, Math.floor(pixelY / transform.scale));
+      const row = world.tiles[worldY];
+      if (!row) continue;
+      for (let pixelX = 0; pixelX < mapPixelWidth; pixelX += 1) {
+        const worldX = Math.min(world.width - 1, Math.floor(pixelX / transform.scale));
+        const tile = row[worldX];
+        if (!tile) continue;
+        context.fillStyle = getTerrainBaseColour(tile, worldX, worldY);
+        context.fillRect(transform.offsetX + pixelX, transform.offsetY + pixelY, 1, 1);
+      }
     }
   }
 

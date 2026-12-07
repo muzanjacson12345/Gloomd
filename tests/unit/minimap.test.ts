@@ -49,5 +49,59 @@ describe("minimap symbols", () => {
     } as unknown as CanvasRenderingContext2D;
     drawMiniMap(context, world, createCamera(world.width, world.height, 1));
     expect(calls.arc).toBeGreaterThan(1);
+
+  
+  it("rasterizes static terrain once and reuses it while minimap markers move", () => {
+    const world = createWorld(63, { width: 16, height: 16 });
+    let imageBuilds = 0;
+    let terrainBlits = 0;
+    const offscreenContext = {
+      createImageData(width: number, height: number) {
+        imageBuilds += 1;
+        return { data: new Uint8ClampedArray(width * height * 4) } as ImageData;
+      },
+      putImageData() {}
+    };
+    const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        createElement() {
+          return {
+            width: 0,
+            height: 0,
+            getContext() { return offscreenContext; }
+          } as unknown as HTMLCanvasElement;
+        }
+      }
+    });
+    const context = {
+      canvas: { width: 16, height: 16 },
+      clearRect() {},
+      fillRect() {},
+      beginPath() {},
+      arc() {},
+      fill() {},
+      stroke() {},
+      strokeRect() {},
+      drawImage() { terrainBlits += 1; }
+    } as unknown as CanvasRenderingContext2D;
+
+    try {
+      const camera = createCamera(world.width, world.height, 1);
+      drawMiniMap(context, world, camera);
+      camera.centerX += 1;
+      drawMiniMap(context, world, camera);
+
+      expect(imageBuilds).toBe(1);
+      expect(terrainBlits).toBe(2);
+    } finally {
+      if (previousDocument) {
+        Object.defineProperty(globalThis, "document", previousDocument);
+      } else {
+        Reflect.deleteProperty(globalThis, "document");
+      }
+    }
+  });
   });
 });
