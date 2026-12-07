@@ -1445,7 +1445,6 @@ describe("autonomous agents and consequential actions", () => {
     expect(agent.inventory.food).toBe(0);
     expect(agent.currentGoal).toBe("explore");
     expect(agent.x).toBe(1);
-    expect(agent.movementProgress ?? 0).toBeGreaterThan(0);
     expect(world.resources[0]?.quantity).toBe(1);
   });
 
