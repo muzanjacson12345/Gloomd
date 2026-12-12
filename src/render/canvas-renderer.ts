@@ -1088,6 +1088,39 @@ const EMPTY_EXPLORATION: number[] = [];
 const SHARED_KNOWLEDGE_PAINT = getKnowledgeOverlayPaint("shared");
 const PERSONAL_KNOWLEDGE_PAINT = getKnowledgeOverlayPaint("personal");
 
+const ACTIVITY_LABELS: Record<AgentGoal, string> = {
+  seek_food: "FINDING FOOD",
+  seek_fish: "FINDING FISH",
+  fish: "FISHING",
+  gather: "GATHERING FOOD",
+  eat: "EATING",
+  seek_water: "FINDING WATER",
+  drink: "DRINKING",
+  rest: "RESTING",
+  explore: "EXPLORING",
+  gather_wood: "CUTTING WOOD",
+  gather_stone: "GATHERING STONE",
+  deliver_resources: "HAULING MATERIALS",
+  deliver_food: "DELIVERING FOOD",
+  seek_shared_food: "GOING FOR FOOD",
+  collect_ration: "COLLECTING FOOD",
+  search_resources: "FINDING MATERIALS",
+  wait_for_materials: "NEEDS MATERIALS",
+  find_build_site: "CHOOSING BUILD SITE",
+  build_shelter: "BUILDING SHELTER",
+  prepare_field: "PREPARING FIELD",
+  plant_crop: "PLANTING CROPS",
+  tend_crop: "TENDING CROPS",
+  harvest_crop: "HARVESTING CROPS",
+  clear_failed_field: "CLEARING FIELD",
+  wait_for_crops: "WAITING FOR CROPS",
+  wait: "IDLE"
+};
+
+export function getAgentActivityMapLabel(goal: AgentGoal): string {
+  return ACTIVITY_LABELS[goal];
+}
+
 const ACTIVITY_COLOURS: Record<AgentGoal, string> = {
   seek_food: "#c9856c",
   seek_fish: "#73aeb0",
@@ -1123,6 +1156,7 @@ function drawAgentActivities(
   agents: readonly Agent[],
   bounds: WorldBounds,
   zoom: number,
+  selectedIds: ReadonlySet<string>,
   motion?: AgentMotionAnimator
 ): void {
   const visible = agents.filter((agent) => {
@@ -1179,6 +1213,7 @@ function drawAgentActivities(
     return;
   }
 
+  const showEveryLabel = zoom >= 12 && visible.length <= 24;
   for (const agent of visible) {
     const position = getAgentVisualPosition(world, agent, motion?.getPosition(agent.id, agent) ?? agent);
     context.save();
@@ -1189,6 +1224,28 @@ function drawAgentActivities(
     context.arc(position.x + 0.5, position.y + 0.5, 0.29, 0, Math.PI * 2);
     context.stroke();
     context.restore();
+
+    // Keep the map quiet at normal zoom. Close-up views label a small
+    // settlement; selected people remain labelled even in a larger crowd.
+    if (zoom >= 9 && (showEveryLabel || selectedIds.has(agent.id))) {
+      const label = getAgentActivityMapLabel(agent.currentGoal);
+      const width = Math.min(5.6, Math.max(1.6, label.length * 0.255 + 0.35));
+      const left = position.x + 0.5 - width / 2;
+      const top = position.y - 0.28;
+      context.save();
+      context.globalAlpha = 0.94;
+      context.fillStyle = "#17221c";
+      context.fillRect(left, top, width, 0.68);
+      context.strokeStyle = ACTIVITY_COLOURS[agent.currentGoal];
+      context.lineWidth = 0.045;
+      context.strokeRect(left, top, width, 0.68);
+      context.fillStyle = "#f0ead9";
+      context.font = "bold 0.42px sans-serif";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(label, position.x + 0.5, top + 0.34);
+      context.restore();
+    }
   }
 }
 
@@ -1714,7 +1771,7 @@ export class CanvasWorldRenderer {
     }
 
     if (layers.activities) {
-      drawAgentActivities(context, world, world.agents, bounds, camera.zoom, layers.motion);
+      drawAgentActivities(context, world, world.agents, bounds, camera.zoom, selectedIds, layers.motion);
     }
 
     context.restore();
