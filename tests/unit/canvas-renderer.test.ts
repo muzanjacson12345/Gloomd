@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { createWorld } from "../../src/core/world-generation";
 import { createCamera } from "../../src/render/camera";
-import { CanvasWorldRenderer } from "../../src/render/canvas-renderer";
+import { CanvasWorldRenderer, getAgentActivityMapLabel } from "../../src/render/canvas-renderer";
 import { AgentMotionAnimator } from "../../src/render/motion";
 
 describe("Canvas world renderer", () => {
+  it("provides concise map labels for a villager's current task", () => {
+    expect(getAgentActivityMapLabel("gather_wood")).toBe("CUTTING WOOD");
+    expect(getAgentActivityMapLabel("plant_crop")).toBe("PLANTING CROPS");
+    expect(getAgentActivityMapLabel("build_shelter")).toBe("BUILDING SHELTER");
+    expect(getAgentActivityMapLabel("deliver_resources")).toBe("HAULING MATERIALS");
+    expect(getAgentActivityMapLabel("wait")).toBe("IDLE");
+  });
+
   it("draws only visible tiles and does not mutate simulation state", () => {
     const world = createWorld(42, { width: 16, height: 16 });
     const before = structuredClone(world);
