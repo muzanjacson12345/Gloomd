@@ -403,7 +403,7 @@ function startWorld(
     }
     persistInterfacePreferences();
   };
-  const toggleLayoutPanel = (): void => setLayoutPanelOpen(shell.layoutPanel.hidden);
+  const toggleLayoutPanel = (): void => setLayoutPanelOpen(Boolean(shell.layoutPanel.hidden));
   const closeLayoutPanel = (): void => setLayoutPanelOpen(false);
 
   const detachMapInput = attachMapInput(
