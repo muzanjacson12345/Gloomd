@@ -38,6 +38,12 @@ export interface AppShell {
   overlayButtons: HTMLInputElement[];
   hideUiButton: HTMLButtonElement;
   restoreUiButton: HTMLButtonElement;
+  layoutToggleButton: HTMLButtonElement;
+  layoutPanel: HTMLElement;
+  closeLayoutButton: HTMLButtonElement;
+  layoutButtons: HTMLInputElement[];
+  layoutShowAllButton: HTMLButtonElement;
+  layoutMapFocusButton: HTMLButtonElement;
   storageToggleButton: HTMLButtonElement;
   storagePanel: HTMLElement;
   saveNowButton: HTMLButtonElement;
@@ -77,11 +83,40 @@ export function createAppShell(root: HTMLElement): AppShell {
           <div class="readout resource-readout"><span class="readout-label">ON MAP</span><strong id="resource-summary">FOOD — · FISH — · WOOD — · STONE —</strong></div>
         </div>
         <div class="header-actions">
+          <button id="layout-toggle" class="quiet-button layout-open-button" type="button" aria-expanded="false">DISPLAY</button>
           <button id="storage-toggle" class="quiet-button" type="button" aria-expanded="false">WORLD SAVE</button>
           <button id="hide-ui" class="quiet-button" type="button" title="Hide interface">HIDE UI</button>
           <button id="new-world" class="new-world-button" type="button">＋ &nbsp; NEW WORLD</button>
         </div>
       </header>
+      <aside id="layout-panel" class="layout-panel" aria-label="Interface display controls" hidden>
+        <div class="layout-panel-heading">
+          <div><span>INTERFACE CONTROL</span><strong>Choose what stays visible</strong></div>
+          <button id="close-layout" class="close-button" type="button" aria-label="Close display controls">×</button>
+        </div>
+        <div class="layout-preset-row">
+          <button id="layout-show-all" type="button">SHOW ALL</button>
+          <button id="layout-map-focus" type="button">MAP FOCUS</button>
+        </div>
+        <div class="layout-options">
+          <section>
+            <span class="layout-options-heading">MAP & CONTROLS</span>
+            <label class="layout-option"><input type="checkbox" data-ui-option="mapTools" checked><span>Navigation tools</span></label>
+            <label class="layout-option"><input type="checkbox" data-ui-option="mapLayers" checked><span>Map layer buttons</span></label>
+            <label class="layout-option"><input type="checkbox" data-ui-option="minimap" checked><span>Minimap</span></label>
+            <label class="layout-option"><input type="checkbox" data-ui-option="playback" checked><span>Playback controls</span></label>
+            <label class="layout-option"><input type="checkbox" data-ui-option="mapHint" checked><span>Map instructions</span></label>
+          </section>
+          <section>
+            <span class="layout-options-heading">WORLD PANELS</span>
+            <label class="layout-option"><input type="checkbox" data-ui-option="stats" checked><span>World statistics</span></label>
+            <label class="layout-option"><input type="checkbox" data-ui-option="activity" checked><span>People & activity</span></label>
+            <label class="layout-option"><input type="checkbox" data-ui-option="events" checked><span>Field notes</span></label>
+            <label class="layout-option"><input type="checkbox" data-ui-option="inspector" checked><span>Villager inspector</span></label>
+          </section>
+        </div>
+        <p class="layout-panel-note">These are display settings only. Hiding a panel never pauses the simulation.</p>
+      </aside>
       <aside id="storage-panel" class="storage-panel" aria-label="World save controls" hidden>
         <div class="storage-heading"><span>WORLD DATA</span><span>LOCAL</span></div>
         <div class="storage-actions">
@@ -176,6 +211,7 @@ export function createAppShell(root: HTMLElement): AppShell {
         <button class="layer-button is-active" data-layer="agents" type="button" aria-pressed="true">PEOPLE</button>
         <button class="layer-button is-active" data-layer="buildings" type="button" aria-pressed="true">HOMES</button>
         <button class="layer-button is-active" data-layer="stockpile" type="button" aria-pressed="true">STOCKPILE</button>
+        <button class="layer-button is-active" data-layer="farms" type="button" aria-pressed="true" title="Show or hide cultivated fields">FARMS</button>
         <button class="layer-button" data-layer="resourceDensity" type="button" aria-pressed="false" title="Remaining natural resource quantities">RESOURCE HEAT</button>
         <button class="layer-button" data-layer="activities" type="button" aria-pressed="false" title="Current inhabitant tasks across the map">ACTIVITY</button>
       </nav>
@@ -266,6 +302,12 @@ export function createAppShell(root: HTMLElement): AppShell {
     overlayButtons: Array.from(root.querySelectorAll<HTMLInputElement>("[data-overlay]")),
     hideUiButton: required<HTMLButtonElement>("#hide-ui"),
     restoreUiButton: required<HTMLButtonElement>("#restore-ui"),
+    layoutToggleButton: required<HTMLButtonElement>("#layout-toggle"),
+    layoutPanel: required("#layout-panel"),
+    closeLayoutButton: required<HTMLButtonElement>("#close-layout"),
+    layoutButtons: Array.from(root.querySelectorAll<HTMLInputElement>("[data-ui-option]")),
+    layoutShowAllButton: required<HTMLButtonElement>("#layout-show-all"),
+    layoutMapFocusButton: required<HTMLButtonElement>("#layout-map-focus"),
     storageToggleButton: required<HTMLButtonElement>("#storage-toggle"),
     storagePanel: required("#storage-panel"),
     saveNowButton: required<HTMLButtonElement>("#save-now"),

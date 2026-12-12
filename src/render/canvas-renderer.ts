@@ -18,6 +18,7 @@ export interface RenderLayers {
   agents?: boolean;
   buildings?: boolean;
   stockpile?: boolean;
+  farms?: boolean;
   resourceDensity?: boolean;
   activities?: boolean;
   knowledge?: boolean;
@@ -1743,7 +1744,7 @@ export class CanvasWorldRenderer {
       drawResources(context, world.resources, bounds, camera.zoom);
     }
 
-    drawFarmPlots(context, world.farmPlots ?? [], bounds, camera.zoom);
+    if (layers.farms !== false) drawFarmPlots(context, world.farmPlots ?? [], bounds, camera.zoom);
     if (layers.knowledge) this.drawKnowledgeOverlay(world, context);
 
     if (layers.buildings !== false) {

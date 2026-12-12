@@ -5,6 +5,30 @@ import { CanvasWorldRenderer, getAgentActivityMapLabel } from "../../src/render/
 import { AgentMotionAnimator } from "../../src/render/motion";
 
 describe("Canvas world renderer", () => {
+  it("can independently show and hide cultivated farm plots", () => {
+    const world = createWorld(42, { width: 16, height: 16 });
+    world.farmPlots = [{ id: "plot-1", x: 8, y: 8, stage: "ready", growthProgress: 1, lastTendedTick: 0 }];
+    const calls = { fillRect: 0 };
+    const context = {
+      canvas: { width: 96, height: 96 },
+      save() {}, restore() {}, setTransform() {}, translate() {}, scale() {}, clearRect() {},
+      fillRect() { calls.fillRect += 1; },
+      beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {}, ellipse() {},
+      fill() {}, stroke() {}, strokeRect() {}, fillText() {}, setLineDash() {}
+    } as unknown as CanvasRenderingContext2D;
+    const camera = createCamera(world.width, world.height, 12);
+    const viewport = { width: 96, height: 96 };
+    const renderer = new CanvasWorldRenderer();
+    const layers = { terrain: false, resources: false, agents: false, buildings: false, stockpile: false };
+    renderer.render(world, camera, context, viewport, { ...layers, farms: false });
+    const hiddenCalls = calls.fillRect;
+    calls.fillRect = 0;
+    renderer.render(world, camera, context, viewport, { ...layers, farms: true });
+    expect(hiddenCalls).toBe(1);
+    expect(calls.fillRect).toBeGreaterThan(1);
+  });
+
+
   it("provides concise map labels for a villager's current task", () => {
     expect(getAgentActivityMapLabel("gather_wood")).toBe("CUTTING WOOD");
     expect(getAgentActivityMapLabel("plant_crop")).toBe("PLANTING CROPS");

@@ -14,6 +14,8 @@ import { getTileCenter, screenToWorld } from "../render/geometry";
 import { attachMapInput, findAgentAtWorldPoint } from "../ui/map-input";
 import type { MapDragRect } from "../ui/map-input";
 import { createAppShell } from "../ui/app-shell";
+import { loadLayoutPreferences, saveLayoutPreferences } from "../ui/layout-preferences";
+import type { LayoutPreferenceKey, LayoutPreferences } from "../ui/layout-preferences";
 import { updateHud } from "../ui/hud";
 import { renderAgentInspector } from "../ui/agent-inspector";
 import { findWorldObjectAtPoint, renderWorldObjectInspector } from "../ui/world-inspector";
@@ -42,6 +44,7 @@ type MapLayerPreferences = {
   agents: boolean;
   buildings: boolean;
   stockpile: boolean;
+  farms: boolean;
   resourceDensity: boolean;
   activities: boolean;
   knowledge: boolean;
@@ -54,6 +57,7 @@ function loadMapLayerPreferences(): MapLayerPreferences {
     agents: true,
     buildings: true,
     stockpile: true,
+    farms: true,
     resourceDensity: false,
     activities: false,
     knowledge: true
@@ -118,6 +122,31 @@ function startWorld(
 ): () => void {
   const shell = createAppShell(root);
   const worldApp = shell.canvas.closest<HTMLElement>(".world-app");
+  const preferenceStorage = (() => {
+    try { return window.localStorage; }
+    catch { return null; }
+  })();
+  const interfacePreferences = loadLayoutPreferences(preferenceStorage);
+  for (const input of shell.layoutButtons) {
+    const key = input.dataset.uiOption as LayoutPreferenceKey | undefined;
+    if (key && key in interfacePreferences) input.checked = interfacePreferences[key];
+  }
+  const applyInterfacePreferences = (): void => {
+    if (!worldApp) return;
+    const visibilityClasses: Record<LayoutPreferenceKey, string> = {
+      stats: "hide-stats", mapTools: "hide-map-tools", mapLayers: "hide-map-layers",
+      activity: "hide-activity", events: "hide-events", minimap: "hide-minimap",
+      playback: "hide-playback", mapHint: "hide-map-hint", inspector: "hide-inspector"
+    };
+    for (const key of Object.keys(visibilityClasses) as LayoutPreferenceKey[]) {
+      worldApp.classList.toggle(visibilityClasses[key], !interfacePreferences[key]);
+    }
+  };
+  const persistInterfacePreferences = (): void => {
+    saveLayoutPreferences(preferenceStorage, interfacePreferences);
+    applyInterfacePreferences();
+  };
+  applyInterfacePreferences();
 
   const getViewport = () => ({
     width: Math.max(1, window.innerWidth),
@@ -268,10 +297,10 @@ function startWorld(
     if (selectedAgentId) {
       const target = selectedAgent();
       renderAgentInspector(shell, target);
-      shell.activityPanel.hidden = true;
+
     } else {
       renderAgentInspector(shell, null);
-      shell.activityPanel.hidden = false;
+
     }
     updateReadouts();
     draw();
@@ -290,7 +319,7 @@ function startWorld(
     selectionRect = null;
     renderAgentInspector(shell, null);
     renderWorldObjectInspector(shell, world, selection);
-    shell.activityPanel.hidden = true;
+
     updateReadouts();
     draw();
   };
@@ -335,6 +364,8 @@ function startWorld(
       shell.mapKeyToggleButton.setAttribute("aria-expanded", "false");
       shell.storagePanel.hidden = true;
       shell.storageToggleButton.setAttribute("aria-expanded", "false");
+      shell.layoutPanel.hidden = true;
+      shell.layoutToggleButton.setAttribute("aria-expanded", "false");
     }
   };
 
@@ -346,7 +377,34 @@ function startWorld(
     shell.overlayToggleButton.setAttribute("aria-expanded", "false");
     shell.storagePanel.hidden = true;
     shell.storageToggleButton.setAttribute("aria-expanded", "false");
+    shell.layoutPanel.hidden = true;
+    shell.layoutToggleButton.setAttribute("aria-expanded", "false");
   };
+
+  const setLayoutPanelOpen = (open: boolean): void => {
+    shell.layoutPanel.hidden = !open;
+    shell.layoutToggleButton.setAttribute("aria-expanded", String(open));
+    if (!open) return;
+    shell.overlayPanel.hidden = true;
+    shell.overlayToggleButton.setAttribute("aria-expanded", "false");
+    shell.mapLegendPanel.hidden = true;
+    shell.mapKeyToggleButton.setAttribute("aria-expanded", "false");
+    shell.storagePanel.hidden = true;
+    shell.storageToggleButton.setAttribute("aria-expanded", "false");
+  };
+  const setLayoutPreset = (preset: "all" | "map-focus"): void => {
+    const next: LayoutPreferences = preset === "all"
+      ? { stats: true, mapTools: true, mapLayers: true, activity: true, events: true, minimap: true, playback: true, mapHint: true, inspector: true }
+      : { stats: true, mapTools: true, mapLayers: true, activity: false, events: false, minimap: false, playback: true, mapHint: false, inspector: true };
+    Object.assign(interfacePreferences, next);
+    for (const input of shell.layoutButtons) {
+      const key = input.dataset.uiOption as LayoutPreferenceKey | undefined;
+      if (key && key in interfacePreferences) input.checked = interfacePreferences[key];
+    }
+    persistInterfacePreferences();
+  };
+  const toggleLayoutPanel = (): void => setLayoutPanelOpen(shell.layoutPanel.hidden);
+  const closeLayoutPanel = (): void => setLayoutPanelOpen(false);
 
   const detachMapInput = attachMapInput(
     shell.canvas,
@@ -436,6 +494,10 @@ function startWorld(
       setSelectionMode(false);
       return;
     }
+    if (!shell.layoutPanel.hidden) {
+      setLayoutPanelOpen(false);
+      return;
+    }
     if (!shell.mapLegendPanel.hidden) {
       setMapLegendOpen(false);
       return;
@@ -462,6 +524,17 @@ function startWorld(
     );
   };
   shell.newWorldButton.addEventListener("click", handleNewWorld);
+  shell.layoutToggleButton.addEventListener("click", toggleLayoutPanel);
+  shell.closeLayoutButton.addEventListener("click", closeLayoutPanel);
+  shell.layoutShowAllButton.addEventListener("click", () => setLayoutPreset("all"));
+  shell.layoutMapFocusButton.addEventListener("click", () => setLayoutPreset("map-focus"));
+  shell.layoutPanel.addEventListener("change", (event) => {
+    const input = (event.target as HTMLElement | null)?.closest<HTMLInputElement>("[data-ui-option]");
+    const key = input?.dataset.uiOption as LayoutPreferenceKey | undefined;
+    if (!input || !key || !(key in interfacePreferences)) return;
+    interfacePreferences[key] = input.checked;
+    persistInterfacePreferences();
+  });
   shell.activityList.addEventListener("click", onActivitySelect);
   shell.minimapCanvas.addEventListener("pointerdown", onMinimapPointerDown);
   document.addEventListener("keydown", onEscape);
@@ -515,7 +588,12 @@ function startWorld(
   shell.overlayToggleButton.addEventListener("click", () => {
     shell.overlayPanel.hidden = !shell.overlayPanel.hidden;
     shell.overlayToggleButton.setAttribute("aria-expanded", String(!shell.overlayPanel.hidden));
-    if (!shell.overlayPanel.hidden) setMapLegendOpen(false);
+    if (!shell.overlayPanel.hidden) {
+      setMapLegendOpen(false);
+      setLayoutPanelOpen(false);
+      shell.storagePanel.hidden = true;
+      shell.storageToggleButton.setAttribute("aria-expanded", "false");
+    }
   });
   const toggleMapLegend = (): void => setMapLegendOpen(Boolean(shell.mapLegendPanel.hidden));
   const closeMapLegend = (): void => setMapLegendOpen(false);
@@ -536,7 +614,12 @@ function startWorld(
   shell.storageToggleButton.addEventListener("click", () => {
     shell.storagePanel.hidden = !shell.storagePanel.hidden;
     shell.storageToggleButton.setAttribute("aria-expanded", String(!shell.storagePanel.hidden));
-    if (!shell.storagePanel.hidden) setMapLegendOpen(false);
+    if (!shell.storagePanel.hidden) {
+      setMapLegendOpen(false);
+      setLayoutPanelOpen(false);
+      shell.overlayPanel.hidden = true;
+      shell.overlayToggleButton.setAttribute("aria-expanded", "false");
+    }
   });
   shell.saveNowButton.addEventListener("click", () => {
     void saveCurrentWorld(true).catch(() => undefined);
@@ -718,7 +801,7 @@ function startWorld(
   renderEventLog(shell, world.events);
   renderAgentInspector(shell, null);
   renderAgentActivity(shell, world.agents);
-  shell.activityPanel.hidden = false;
+
   lastActivityTick = world.tick;
   updateReadouts();
   updateMinimapInitial();
@@ -743,6 +826,8 @@ function startWorld(
     detachMapInput();
     shell.activityList.removeEventListener("click", onActivitySelect);
     shell.newWorldButton.removeEventListener("click", handleNewWorld);
+    shell.layoutToggleButton.removeEventListener("click", toggleLayoutPanel);
+    shell.closeLayoutButton.removeEventListener("click", closeLayoutPanel);
     shell.mapKeyToggleButton.removeEventListener("click", toggleMapLegend);
     shell.closeMapLegendButton.removeEventListener("click", closeMapLegend);
     shell.minimapCanvas.removeEventListener("pointerdown", onMinimapPointerDown);
