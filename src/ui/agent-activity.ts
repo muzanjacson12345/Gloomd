@@ -35,6 +35,19 @@ export function formatAgentGoal(goal: AgentGoal): string {
   return GOAL_LABELS[goal];
 }
 
+export function formatActivityDistribution(agents: readonly Agent[]): string {
+  const counts = new Map<string, number>();
+  for (const agent of agents) {
+    if (agent.alive) {
+      const label = formatAgentGoal(agent.currentGoal);
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()].sort((left, right) =>
+    right[1] - left[1] || left[0].localeCompare(right[0])
+  ).slice(0, 4).map(([label, count]) => `${label} ${count}`).join(" · ") || "NO CURRENT ACTIVITIES";
+}
+
 export function formatJobDistribution(agents: readonly Agent[]): string {
   const counts: Record<AgentRole, number> = {
     forager: 0,
@@ -61,6 +74,7 @@ export function renderAgentActivity(
   const living = agents.filter((agent) => agent.alive);
   shell.activityCount.textContent = `${living.length.toString().padStart(2, "0")} ALIVE`;
   shell.activityJobs.textContent = formatJobDistribution(living);
+  shell.activityTasks.textContent = formatActivityDistribution(living);
   shell.activityList.replaceChildren();
 
   if (living.length === 0) {
@@ -71,13 +85,15 @@ export function renderAgentActivity(
     return;
   }
 
-  for (const agent of living) {
+  const ordered = [...living].sort((left, right) => left.currentGoal.localeCompare(right.currentGoal) || left.role.localeCompare(right.role) || left.name.localeCompare(right.name));
+  for (const agent of ordered) {
     const row = document.createElement("li");
     const button = document.createElement("button");
     const identity = document.createElement("span");
     const name = document.createElement("strong");
     const role = document.createElement("span");
     const task = document.createElement("span");
+    const carrying = document.createElement("span");
 
     row.className = "activity-item";
     button.className = "activity-row";
@@ -94,9 +110,23 @@ export function renderAgentActivity(
     role.textContent = ROLE_VISUALS[agent.role].label;
     task.className = "activity-task";
     task.textContent = formatAgentGoal(agent.currentGoal);
+    task.dataset.goal = agent.currentGoal;
+    const load = [
+      agent.inventory.food > 0 ? `${agent.inventory.food} food` : "",
+      agent.inventory.fish > 0 ? `${agent.inventory.fish} fish` : "",
+      agent.inventory.wood > 0 ? `${agent.inventory.wood} wood` : "",
+      agent.inventory.stone > 0 ? `${agent.inventory.stone} stone` : ""
+    ].filter(Boolean).join(" · ");
+    carrying.className = "activity-carrying";
+    carrying.textContent = load ? `CARRYING ${load}` : agent.destination
+      ? `GOING TO ${agent.destination.x + 1}, ${agent.destination.y + 1}`
+      : "NO ACTIVE DESTINATION";
 
     identity.append(name, role);
-    button.append(identity, task);
+    const detail = document.createElement("span");
+    detail.className = "activity-detail";
+    detail.append(task, carrying);
+    button.append(identity, detail);
     row.append(button);
     shell.activityList.append(row);
   }
