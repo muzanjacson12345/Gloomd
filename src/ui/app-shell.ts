@@ -188,7 +188,7 @@ export function createAppShell(root: HTMLElement): AppShell {
       </nav>
       <aside class="activity-panel" id="activity-panel" aria-label="Live inhabitant activities">
         <div class="activity-heading">
-          <div><span>PEOPLE</span><strong>What everyone is doing</strong></div>
+          <div><span>PEOPLE</span><strong>Settlement activity</strong></div>
           <span id="activity-count" class="activity-count">00 ALIVE</span>
         </div>
         <div class="activity-job-summary" aria-label="Current job distribution">
@@ -204,7 +204,7 @@ export function createAppShell(root: HTMLElement): AppShell {
         <div class="inspector-topline"><span>WORLD INSPECTOR</span><button id="close-inspector" class="close-button" type="button" aria-label="Close profile">×</button></div>
         <div id="inspector-agent-content" class="inspector-agent-content">
         <div class="agent-heading"><div class="agent-avatar">·</div><div><h2 id="inspector-name">Ari</h2><p id="inspector-meta">AGE 24 · FORAGER</p></div></div>
-        <div class="inspector-status"><span>CURRENT INTENT</span><strong id="inspector-goal">Exploring</strong></div>
+        <div class="inspector-status"><span>DOING NOW</span><strong id="inspector-goal">Exploring</strong></div>
         <div class="inspector-status"><span>LOCATION</span><strong id="inspector-location">—</strong></div>
         <div class="inspector-status"><span>HOME</span><strong id="inspector-home">NONE</strong></div>
         <div class="needs-heading">CONDITION</div>
