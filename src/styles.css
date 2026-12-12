@@ -1002,3 +1002,19 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   background: transparent !important;
   border-style: dashed;
 }
+
+/* Live observation: distinguish assigned work from the action happening now. */
+.activity-job-summary { display:grid; grid-template-columns:1fr; gap:5px; }
+.activity-job-summary > span { color:#a99b73; font-size:7px; font-weight:760; letter-spacing:.14em; }
+.activity-job-summary > strong { display:block; color:#c9d2c3; font-size:8px; line-height:1.55; font-weight:600; }
+.activity-job-summary > span:not(:first-child) { margin-top:5px; padding-top:6px; border-top:1px solid rgba(220,225,201,.08); }
+.activity-row { display:grid; grid-template-columns:minmax(76px,.8fr) minmax(0,1.2fr); align-items:start; gap:8px; width:100%; text-align:left; }
+.activity-identity { display:flex; flex-direction:column; align-items:flex-start; gap:3px; min-width:0; }
+.activity-name { color:#e0e3d6; font-size:9px; }
+.activity-role { color:#bca878; font-size:7px; font-weight:750; letter-spacing:.09em; }
+.activity-detail { display:grid; gap:4px; min-width:0; }
+.activity-task { color:#d5ddcf; font-size:8px; line-height:1.35; }
+.activity-task[data-goal="wait"] { color:#d4a18a; }
+.activity-task[data-goal^="wait_"] { color:#d4b98a; }
+.activity-carrying { color:#879687; font-size:7px; line-height:1.35; overflow-wrap:anywhere; }
+.activity-row:hover .activity-task { color:#f1dba8; }
