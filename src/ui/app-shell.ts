@@ -13,6 +13,7 @@ export interface AppShell {
   activityList: HTMLElement;
   activityCount: HTMLElement;
   activityJobs: HTMLElement;
+  activityTasks: HTMLElement;
   worldTime: HTMLElement;
   population: HTMLElement;
   deathCount: HTMLElement;
@@ -191,7 +192,7 @@ export function createAppShell(root: HTMLElement): AppShell {
           <span id="activity-count" class="activity-count">00 ALIVE</span>
         </div>
         <div class="activity-job-summary" aria-label="Current job distribution">
-          <span>JOBS</span><strong id="activity-jobs">NO ACTIVE JOBS</strong>
+          <span>OCCUPATIONS</span><strong id="activity-jobs">NO ACTIVE JOBS</strong><span>DOING NOW</span><strong id="activity-tasks">NO CURRENT ACTIVITIES</strong>
         </div>
         <ul id="activity-list" class="activity-list"><li class="empty-event">Gathering the settlement…</li></ul>
       </aside>
@@ -240,6 +241,7 @@ export function createAppShell(root: HTMLElement): AppShell {
     activityList: required("#activity-list"),
     activityCount: required("#activity-count"),
     activityJobs: required("#activity-jobs"),
+    activityTasks: required("#activity-tasks"),
     worldTime: required("#world-time"),
     population: required("#population"),
     deathCount: required("#death-count"),
