@@ -1461,3 +1461,12 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .layout-option { min-height:32px; padding-inline:4px; font-size:8px; }
 }
 @media (max-width:390px) { .layout-options { grid-template-columns:1fr; gap:12px; } }
+
+
+/* Keep the inspector clear of the horizontal layer toolbar on wide desktops. */
+@media (min-width:1451px) and (max-width:1799px) {
+  .world-app:has(#agent-inspector:not([hidden])) .layer-tools { right:660px; }
+}
+@media (min-width:1800px) {
+  .world-app:has(#agent-inspector:not([hidden])) .layer-tools { right:750px; }
+}
