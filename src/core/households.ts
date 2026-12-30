@@ -64,9 +64,14 @@ function getHouseholdGroup(world: WorldState, household: Household): HousingGrou
 
 function getSingleMemberGroups(world: WorldState, groupedIds: ReadonlySet<string>): HousingGroup[] {
   return world.agents
-    .filter(agent => agent.alive && !groupedIds.has(agent.id) &&
-      (!agent.householdId || !world.households?.some(household => household.id === agent.householdId)) &&
-      !isCompletedShelter(world, agent.homeId))
+    .filter(agent => {
+      if (!agent.alive || groupedIds.has(agent.id) ||
+          (agent.householdId && world.households?.some(household => household.id === agent.householdId))) {
+        return false;
+      }
+      const home = isCompletedShelter(world, agent.homeId);
+      return !home || getOccupancy(world, home.id) > getShelterCapacity(home);
+    })
     .sort((left, right) => left.id.localeCompare(right.id))
     .map(agent => ({
       id: agent.id,

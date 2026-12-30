@@ -1,5 +1,6 @@
 import { isResourceHarvestable } from "./resources";
 import { getUnhousedHousingGroups, getShelterCapacity } from "./households";
+import { DEFAULT_SHELTER_CAPACITY } from "./lifecycle";
 import type { ResourceKind, WorldState } from "./types";
 
 /** Food reserve target used by the settlement planner, in whole meal units per living inhabitant. */
@@ -151,7 +152,18 @@ export function buildSettlementWorkPlan(
     if (space) {
       space.remaining -= group.requiredCapacity;
     } else {
+      // A planned house can accommodate up to the default shelter capacity.
+      // This lets unrelated unpartnered residents share physical beds without
+      // merging their household records or creating one house per person.
       requiredShelterBundles += 1;
+      const plannedCapacity = DEFAULT_SHELTER_CAPACITY;
+      if (group.requiredCapacity <= plannedCapacity) {
+        housingSpaces.push({
+          id: "planned-" + requiredShelterBundles,
+          kind: 2,
+          remaining: plannedCapacity - group.requiredCapacity
+        });
+      }
     }
   }
 
