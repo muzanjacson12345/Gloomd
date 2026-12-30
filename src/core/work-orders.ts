@@ -1,4 +1,4 @@
-import type { AgentGoal } from "./types";
+import type { AgentGoal, WorkReservationKind } from "./types";
 
 export type WorkOrderKind = "food" | "fish" | "wood" | "stone" | "farm";
 
@@ -8,6 +8,7 @@ export interface WorkOrderCandidate {
   targetX: number;
   targetY: number;
   path?: { x: number; y: number }[];
+  reservationKind?: WorkReservationKind;
   kind: WorkOrderKind;
   goal: AgentGoal;
   /** Settlement urgency on a 0–100 scale. Urgency intentionally dominates other preferences. */

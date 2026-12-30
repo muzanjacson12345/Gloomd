@@ -594,4 +594,32 @@ describe("adaptive work allocation", () => {
     expect(new Set(foodClaims.map((claim) => claim.targetId)).size).toBe(2);
   });
 
+  it("assigns a concrete prepared farm plot to a farmer and preserves its claim", () => {
+    const world = makeWorld();
+    world.farmSeedBank = 1;
+    world.farmPlots = [{
+      id: "prepared-order-field",
+      x: 5,
+      y: 2,
+      stage: "prepared",
+      growthProgress: 0,
+      lastTendedTick: 0,
+      soilMoisture: 0.5,
+      dryStressTicks: 0,
+      soilFertility: 1
+    }];
+    const worker = makeWorker("farm-order-worker", "generalist", "home-a");
+    world.agents.push(worker);
+    world.tick = 89;
+
+    stepWorld(world);
+
+    expect(worker.role).toBe("farmer");
+    expect(worker.currentGoal).toBe("plant_crop");
+    expect(world.workReservations?.some((claim) =>
+      claim.agentId === worker.id && claim.kind === "farm_plot" &&
+      claim.targetId === "prepared-order-field"
+    )).toBe(true);
+  });
+
 });

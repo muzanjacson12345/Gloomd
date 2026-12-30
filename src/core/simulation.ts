@@ -1102,7 +1102,13 @@ function collectSharedRation(world: WorldState, agent: Agent, emitted: WorldEven
   return true;
 }
 
-function nearestFarmPlot(world: WorldState, agent: Agent, stage: FarmPlot["stage"], tendingOnly = false): (Target & { farmPlot: FarmPlot }) | null {
+function nearestFarmPlot(
+  world: WorldState,
+  agent: Agent,
+  stage: FarmPlot["stage"],
+  tendingOnly = false,
+  excludedPlotIds: ReadonlySet<string> = new Set()
+): (Target & { farmPlot: FarmPlot }) | null {
   const plots = getFarmPlots(world);
   const ownReservation = (world.workReservations ?? []).find((reservation) =>
     reservation.agentId === agent.id && reservation.kind === "farm_plot"
@@ -1119,7 +1125,7 @@ function nearestFarmPlot(world: WorldState, agent: Agent, stage: FarmPlot["stage
          (reservedPlot.soilFertility ?? 1) < FARM_SOIL_FERTILITY_PLANTING_THRESHOLD)) &&
       !(tendingOnly && world.tick - (reservedPlot?.lastTendedTick ?? world.tick) < FARM_TEND_INTERVAL_TICKS);
 
-    if (reservedPlot && eligible) {
+    if (reservedPlot && !excludedPlotIds.has(reservedPlot.id) && eligible) {
       const point = { x: reservedPlot.x, y: reservedPlot.y };
       const remainingPath = agent.plannedPath ?? [];
       const destinationMatches = agent.destination?.x === point.x && agent.destination?.y === point.y;
@@ -1151,7 +1157,7 @@ function nearestFarmPlot(world: WorldState, agent: Agent, stage: FarmPlot["stage
 
   let best: (Target & { farmPlot: FarmPlot }) | null = null;
   for (const farmPlot of plots) {
-    if (farmPlot.stage !== stage || isWorksiteReserved(world, "farm_plot", farmPlot.id, agent.id)) continue;
+    if (farmPlot.stage !== stage || excludedPlotIds.has(farmPlot.id) || isWorksiteReserved(world, "farm_plot", farmPlot.id, agent.id)) continue;
     if (stage === "prepared" &&
         ((farmPlot.soilMoisture ?? world.tiles[farmPlot.y]?.[farmPlot.x]?.moisture ?? 0.4) < 0.25 ||
          (farmPlot.soilFertility ?? 1) < FARM_SOIL_FERTILITY_PLANTING_THRESHOLD)) continue;
@@ -1195,33 +1201,32 @@ function nearestFarmableTile(world: WorldState, agent: Agent): Target | null {
   return null;
 }
 
-function workOnFarm(
+function performFarmPlotWork(
   world: WorldState,
   agent: Agent,
-  emitted: WorldEvent[],
-  allowFieldPreparation = true
+  target: Target & { farmPlot: FarmPlot },
+  emitted: WorldEvent[]
 ): boolean {
-  const withered = nearestFarmPlot(world, agent, "withered");
-  if (withered) {
+  const plot = target.farmPlot;
+  if (plot.stage === "withered") {
     agent.currentGoal = "clear_failed_field";
-    if (!reserveWorksite(world, agent.id, "farm_plot", withered.farmPlot.id, withered.point.x, withered.point.y)) return false;
-    if (!moveToward(world, agent, withered)) return true;
-    if (clearWitheredFarmPlot(world, withered.farmPlot.id)) {
+    if (!reserveWorksite(world, agent.id, "farm_plot", plot.id, target.point.x, target.point.y)) return false;
+    if (!moveToward(world, agent, target)) return true;
+    if (clearWitheredFarmPlot(world, plot.id)) {
       emit(world, emitted, agent, "field_cleared",
         `${agent.name} cleared a withered field. The drought destroyed the planted seed.`);
     }
-    releaseWorksite(world, agent.id, "farm_plot", withered.farmPlot.id);
+    releaseWorksite(world, agent.id, "farm_plot", plot.id);
     return true;
   }
 
-  const foodNeeded = committedFoodUnits(world) < sharedFoodReserveTarget(world);
-  const ready = foodNeeded ? nearestFarmPlot(world, agent, "ready") : null;
-  if (ready) {
+  if (plot.stage === "ready") {
+    if (committedFoodUnits(world) >= sharedFoodReserveTarget(world)) return false;
     agent.currentGoal = "harvest_crop";
-    if (!reserveWorksite(world, agent.id, "farm_plot", ready.farmPlot.id, ready.point.x, ready.point.y)) return false;
-    if (!moveToward(world, agent, ready)) return true;
-    const harvested = harvestFarmPlot(world, ready.farmPlot.id);
-    releaseWorksite(world, agent.id, "farm_plot", ready.farmPlot.id);
+    if (!reserveWorksite(world, agent.id, "farm_plot", plot.id, target.point.x, target.point.y)) return false;
+    if (!moveToward(world, agent, target)) return true;
+    const harvested = harvestFarmPlot(world, plot.id);
+    releaseWorksite(world, agent.id, "farm_plot", plot.id);
     if (harvested > 0) {
       addFood(agent, "food", harvested, world.tick);
       increaseSkill(agent, "farming", 0.5);
@@ -1231,38 +1236,74 @@ function workOnFarm(
     return true;
   }
 
-  const prepared = getFarmSeedBank(world) > 0 ? nearestFarmPlot(world, agent, "prepared") : null;
-  if (prepared) {
+  if (plot.stage === "prepared") {
+    if (getFarmSeedBank(world) <= 0) return false;
     agent.currentGoal = "plant_crop";
-    if (!reserveWorksite(world, agent.id, "farm_plot", prepared.farmPlot.id, prepared.point.x, prepared.point.y)) return false;
-    if (!moveToward(world, agent, prepared)) return true;
-    const selectedCrop = (prepared.farmPlot.soilFertility ?? 1) < FARM_LEGUME_SELECTION_THRESHOLD
+    if (!reserveWorksite(world, agent.id, "farm_plot", plot.id, target.point.x, target.point.y)) return false;
+    if (!moveToward(world, agent, target)) return true;
+    const selectedCrop = (plot.soilFertility ?? 1) < FARM_LEGUME_SELECTION_THRESHOLD
       ? "legume"
       : "grain";
-    if (plantFarmPlot(world, prepared.farmPlot.id, selectedCrop)) {
+    if (plantFarmPlot(world, plot.id, selectedCrop)) {
       increaseSkill(agent, "farming", 0.25);
       emit(world, emitted, agent, "crop_planted", `${agent.name} planted a crop in a prepared field.`);
     }
-    releaseWorksite(world, agent.id, "farm_plot", prepared.farmPlot.id);
+    releaseWorksite(world, agent.id, "farm_plot", plot.id);
     return true;
   }
 
-  const growing = nearestFarmPlot(world, agent, "growing", true);
-  if (growing) {
+  if (plot.stage === "growing") {
+    if (world.tick - plot.lastTendedTick < FARM_TEND_INTERVAL_TICKS) return false;
     agent.currentGoal = "tend_crop";
-    if (!reserveWorksite(world, agent.id, "farm_plot", growing.farmPlot.id, growing.point.x, growing.point.y)) return false;
-    if (!moveToward(world, agent, growing)) return true;
-    if (tendFarmPlot(world, growing.farmPlot.id)) {
+    if (!reserveWorksite(world, agent.id, "farm_plot", plot.id, target.point.x, target.point.y)) return false;
+    if (!moveToward(world, agent, target)) return true;
+    if (tendFarmPlot(world, plot.id)) {
       increaseSkill(agent, "farming", 0.15);
-      if (growing.farmPlot.stage === "ready") {
+      if (plot.stage === "ready") {
         emit(world, emitted, null, "crop_ready", "A tended crop is ready to harvest.");
       } else {
         emit(world, emitted, agent, "crop_tended", `${agent.name} tended a growing field.`);
       }
     }
-    releaseWorksite(world, agent.id, "farm_plot", growing.farmPlot.id);
+    releaseWorksite(world, agent.id, "farm_plot", plot.id);
     return true;
   }
+
+  return false;
+}
+
+function workOnFarm(
+  world: WorldState,
+  agent: Agent,
+  emitted: WorldEvent[],
+  allowFieldPreparation = true
+): boolean {
+  // An assigned farm order is authoritative. Do not silently switch a worker
+  // to a different plot just because another stage has a higher generic priority.
+  const ownReservation = (world.workReservations ?? []).find((reservation) =>
+    reservation.agentId === agent.id && reservation.kind === "farm_plot"
+  );
+  if (ownReservation) {
+    const plot = getFarmPlots(world).find((candidate) => candidate.id === ownReservation.targetId);
+    if (plot) {
+      const reservedTarget = nearestFarmPlot(world, agent, plot.stage, plot.stage === "growing");
+      if (reservedTarget?.farmPlot.id === plot.id &&
+          performFarmPlotWork(world, agent, reservedTarget, emitted)) return true;
+    }
+  }
+
+  const withered = nearestFarmPlot(world, agent, "withered");
+  if (withered && performFarmPlotWork(world, agent, withered, emitted)) return true;
+
+  const foodNeeded = committedFoodUnits(world) < sharedFoodReserveTarget(world);
+  const ready = foodNeeded ? nearestFarmPlot(world, agent, "ready") : null;
+  if (ready && performFarmPlotWork(world, agent, ready, emitted)) return true;
+
+  const prepared = getFarmSeedBank(world) > 0 ? nearestFarmPlot(world, agent, "prepared") : null;
+  if (prepared && performFarmPlotWork(world, agent, prepared, emitted)) return true;
+
+  const growing = nearestFarmPlot(world, agent, "growing", true);
+  if (growing && performFarmPlotWork(world, agent, growing, emitted)) return true;
 
   if (allowFieldPreparation && getFarmSeedBank(world) > 0 && getFarmPlots(world).length < MAX_FARM_PLOTS) {
     const site = nearestFarmableTile(world, agent);
@@ -1416,13 +1457,14 @@ function hasUsefulWorkReservation(world: WorldState, agent: Agent): boolean {
 
   if (reservation.kind === "farm_plot") {
     const plot = getFarmPlots(world).find((candidate) => candidate.id === reservation.targetId);
+    const foodNeeded = committedFoodUnits(world) < sharedFoodReserveTarget(world);
     return Boolean(plot && (
       (agent.currentGoal === "clear_failed_field" && plot.stage === "withered") ||
-      (agent.currentGoal === "harvest_crop" && plot.stage === "ready" &&
-        committedFoodUnits(world) < sharedFoodReserveTarget(world)) ||
+      (agent.currentGoal === "harvest_crop" && plot.stage === "ready" && foodNeeded) ||
       (agent.currentGoal === "plant_crop" && plot.stage === "prepared" && getFarmSeedBank(world) > 0) ||
-      (agent.currentGoal === "tend_crop" && plot.stage === "growing" &&
-        world.tick - plot.lastTendedTick >= FARM_TEND_INTERVAL_TICKS)
+      (agent.currentGoal === "tend_crop" &&
+        ((plot.stage === "growing" && world.tick - plot.lastTendedTick >= FARM_TEND_INTERVAL_TICKS) ||
+         (plot.stage === "ready" && foodNeeded)))
     ));
   }
 
@@ -1494,14 +1536,17 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
   const lockedForagers = locked.filter((agent) => agent.role === "forager").length;
   const lockedFishers = locked.filter((agent) => agent.role === "fisher").length;
   const lockedHaulers = locked.filter((agent) => agent.role === "hauler").length;
-  const lockedFarmers = locked.filter((agent) => agent.role === "farmer").length;
+  const lockedFarmers = locked.filter((agent) => agent.role === "farmer" ||
+    (world.workReservations ?? []).some((reservation) => reservation.agentId === agent.id &&
+      (reservation.kind === "farm_plot" || reservation.kind === "farm_site"))).length;
   const lockedBuilders = locked.filter((agent) => agent.role === "builder").length;
   const foodSlots = Math.max(0, plan.staffing.foragerWorkers - lockedForagers);
   const fishSlots = Math.max(0, plan.staffing.fisherWorkers - lockedFishers);
   const materialSlots = Math.max(0, plan.staffing.haulerWorkers - lockedHaulers);
+  const farmSlots = Math.max(0, plan.staffing.farmerWorkers - lockedFarmers);
   const limits = {
-    byKind: { food: foodSlots, fish: fishSlots, wood: materialSlots, stone: materialSlots },
-    maxTotal: foodSlots + fishSlots + materialSlots
+    byKind: { food: foodSlots, fish: fishSlots, wood: materialSlots, stone: materialSlots, farm: farmSlots },
+    maxTotal: foodSlots + fishSlots + materialSlots + farmSlots
   };
 
   const roleAffinity = (agent: Agent, role: AgentRole): number => {
@@ -1554,6 +1599,42 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
         plan.food.deficitUnits, "reachable fishing grounds can help restore the food reserve",
         agent.skills?.fishing ?? 0);
     }
+    if (farmSlots > 0) {
+      const farmStages: readonly {
+        stage: FarmPlot["stage"];
+        goal: Agent["currentGoal"];
+        priority: number;
+        reason: string;
+      }[] = [
+        { stage: "ready", goal: "harvest_crop", priority: 88, reason: "ready crops can restore the settlement food reserve" },
+        { stage: "withered", goal: "clear_failed_field", priority: 70, reason: "a failed field must be cleared before it can be reused" },
+        { stage: "prepared", goal: "plant_crop", priority: 68, reason: "prepared farmland and seed are ready for planting" },
+        { stage: "growing", goal: "tend_crop", priority: 48, reason: "growing crops need tending to avoid a failed harvest" }
+      ];
+      for (const stage of farmStages) {
+        const target = nearestFarmPlot(world, agent, stage.stage, stage.stage === "growing");
+        if (!target) continue;
+        candidates.push({
+          agentId: agent.id,
+          targetId: target.farmPlot.id,
+          targetX: target.point.x,
+          targetY: target.point.y,
+          path: target.path.map((point) => ({ ...point })),
+          reservationKind: "farm_plot",
+          kind: "farm",
+          goal: stage.goal,
+          priority: stage.priority,
+          requestedUnits: 1,
+          reason: stage.reason,
+          distance: target.path.length,
+          skill: agent.skills?.farming ?? 0,
+          diligence: agent.traits.diligence,
+          roleAffinity: roleAffinity(agent, "farmer"),
+          continuity: agent.currentGoal === stage.goal ? 1 : 0
+        });
+      }
+    }
+
     const preferredMaterial = plan.materials.preferredKind;
     if (materialSlots > 0 && preferredMaterial) {
       const preferredTarget = nearestResource(world, agent, preferredMaterial, true);
@@ -1589,7 +1670,31 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
     firstTargetGroups.set(candidate.kind, groups);
   }
   for (const [kind, groups] of firstTargetGroups) {
-    if (kind === "farm") continue;
+    if (kind === "farm") {
+      for (const [targetId, competing] of groups) {
+        if (competing.length < 2) continue;
+        const excluded = new Set(groups.keys());
+        excluded.add(targetId);
+        for (const original of competing) {
+          const agent = available.find((candidate) => candidate.id === original.agentId);
+          if (!agent) continue;
+          const stage = original.goal === "harvest_crop" ? "ready"
+            : original.goal === "clear_failed_field" ? "withered"
+              : original.goal === "plant_crop" ? "prepared" : "growing";
+          const alternate = nearestFarmPlot(world, agent, stage, stage === "growing", excluded);
+          if (alternate) candidates.push({
+            ...original,
+            targetId: alternate.farmPlot.id,
+            targetX: alternate.point.x,
+            targetY: alternate.point.y,
+            path: alternate.path.map((point) => ({ ...point })),
+            distance: alternate.path.length,
+            reason: original.reason + " (alternate field)"
+          });
+        }
+      }
+      continue;
+    }
     const resourceKind: ResourceKind = kind === "food" ? "wild_food"
       : kind === "fish" ? "fish" : kind;
     for (const [targetId, competing] of groups) {
@@ -1645,9 +1750,12 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
     if (!agent) continue;
     const role: AgentRole = assignment.kind === "food" ? "forager"
       : assignment.kind === "fish" ? "fisher"
-        : "hauler";
+        : assignment.kind === "farm" ? "farmer"
+          : "hauler";
     assignRole(world, agent, role, assignment.reason, emitted);
-    if (!reserveWorksite(world, agent.id, "resource", assignment.targetId,
+    const reservationKind = assignment.reservationKind ??
+      (assignment.kind === "farm" ? "farm_plot" : "resource");
+    if (!reserveWorksite(world, agent.id, reservationKind, assignment.targetId,
       assignment.targetX, assignment.targetY)) continue;
     agent.currentGoal = assignment.goal;
     agent.destination = { x: assignment.targetX, y: assignment.targetY };
@@ -1674,8 +1782,9 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
 
   fillRole("forager", plan.staffing.foragerWorkers,
     "the settlement needs a bounded food scout because no known food patch is currently actionable");
-  fillRole("farmer", plan.staffing.farmerWorkers,
-    "the settlement has actionable field work and growing food needs");
+  const assignedFarmers = assignments.filter((assignment) => assignment.kind === "farm").length;
+  fillRole("farmer", Math.max(0, plan.staffing.farmerWorkers - assignedFarmers),
+    "the settlement has field preparation work or growing food needs");
   fillRole("builder", plan.staffing.builderWorkers,
     "stored materials and unhoused residents make shelter building possible");
 
