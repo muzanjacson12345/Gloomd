@@ -13,6 +13,8 @@ export interface AppShell {
   drawerNavButtons: HTMLButtonElement[];
   drawerViews: Record<"people" | "selection" | "world" | "layers" | "settings", HTMLElement>;
   selectionEmptyState: HTMLElement;
+  settingsOpenLayoutButton: HTMLButtonElement;
+  settingsOpenStorageButton: HTMLButtonElement;
   minimapCanvas: HTMLCanvasElement;
   newWorldButton: HTMLButtonElement;
   activityPanel: HTMLElement;
@@ -247,6 +249,12 @@ export function createAppShell(root: HTMLElement): AppShell {
 
         </section>
         <section class="drawer-view drawer-settings-view" data-drawer-panel="settings" aria-label="Interface settings and world saves" hidden>
+          <div class="settings-overview">
+            <span>WORLD CONTROL</span>
+            <p>Adjust what is visible, or manage this world locally on your device.</p>
+            <button id="settings-open-layout" type="button">DISPLAY SETTINGS <span aria-hidden="true">→</span></button>
+            <button id="settings-open-storage" type="button">WORLD SAVE &amp; LOAD <span aria-hidden="true">→</span></button>
+          </div>
           <aside id="layout-panel" class="layout-panel" aria-label="Interface display controls" hidden>
             <div class="layout-panel-heading">
               <div><span>INTERFACE CONTROL</span><strong>Choose what stays visible</strong></div>
@@ -326,6 +334,8 @@ export function createAppShell(root: HTMLElement): AppShell {
       settings: required('[data-drawer-panel="settings"]')
     },
     selectionEmptyState: required("#selection-empty"),
+    settingsOpenLayoutButton: required<HTMLButtonElement>("#settings-open-layout"),
+    settingsOpenStorageButton: required<HTMLButtonElement>("#settings-open-storage"),
     minimapCanvas: required<HTMLCanvasElement>("#minimap"),
     newWorldButton: required<HTMLButtonElement>("#new-world"),
     activityPanel: required("#activity-panel"),

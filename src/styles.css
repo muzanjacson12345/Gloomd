@@ -1770,3 +1770,16 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .world-app.hide-map-layers .world-drawer .layer-tools { display: none !important; }
 
 .activity-destination { color: #b8ad89; font-size: 7px; line-height: 1.35; overflow-wrap: anywhere; }
+
+.settings-overview { display: grid; gap: 9px; margin-bottom: 14px; }
+.settings-overview > span { color: #a99b73; font-size: 7px; font-weight: 800; letter-spacing: .16em; }
+.settings-overview > p { margin: 0 0 3px; color: #9eaa98; font-size: 9px; line-height: 1.55; }
+.settings-overview > button {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; padding: 11px 12px; border: 1px solid rgba(220,228,206,.12);
+  border-radius: 7px; background: rgba(255,255,255,.035); color: #e0e5d8;
+  font-size: 8px; font-weight: 800; letter-spacing: .08em; text-align: left; cursor: pointer;
+}
+.settings-overview > button:hover,
+.settings-overview > button:focus-visible { border-color: rgba(212,188,131,.3); background: rgba(212,188,131,.1); color: #ead9ad; }
+.settings-overview > button span { color: #a99b73; font-size: 13px; }

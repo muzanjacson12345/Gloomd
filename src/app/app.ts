@@ -663,6 +663,8 @@ function startWorld(
 
   shell.hideUiButton.addEventListener("click", () => setUiHidden(true));
   shell.restoreUiButton.addEventListener("click", () => setUiHidden(false));
+  shell.settingsOpenLayoutButton.addEventListener("click", () => setLayoutPanelOpen(true));
+  shell.settingsOpenStorageButton.addEventListener("click", () => shell.storageToggleButton.click());
   shell.storageToggleButton.addEventListener("click", () => {
     setDrawerView("settings");
     shell.storagePanel.hidden = !shell.storagePanel.hidden;
