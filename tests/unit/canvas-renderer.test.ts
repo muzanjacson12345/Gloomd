@@ -106,11 +106,11 @@ describe("Canvas world renderer", () => {
       }
     );
     const before = structuredClone(world);
-    const calls = { fillRect: 0, fill: 0, clips: 0, clipRects: [] as Array<[number, number, number, number]> };
+    const calls = { fillRect: 0, fill: 0, clips: 0, saves: 0, restores: 0, clipRects: [] as Array<[number, number, number, number]> };
     const context = {
       canvas: { width: 96, height: 96 },
-      save() {},
-      restore() {},
+      save() { calls.saves += 1; },
+      restore() { calls.restores += 1; },
       setTransform() {},
       translate() {},
       scale() {},
@@ -144,6 +144,7 @@ describe("Canvas world renderer", () => {
     expect(calls.fillRect + calls.fill).toBeGreaterThan(1);
     expect(calls.clips).toBe(2);
     expect(calls.clipRects).toEqual([[7, 8, 1, 1], [8, 8, 1, 1]]);
+    expect(calls.saves).toBe(calls.restores);
 
     const distantCamera = createCamera(world.width, world.height, 3);
     calls.clips = 0;
@@ -157,6 +158,7 @@ describe("Canvas world renderer", () => {
     });
     expect(calls.clips).toBe(2);
     expect(calls.clipRects).toEqual([[7, 8, 1, 1], [8, 8, 1, 1]]);
+    expect(calls.saves).toBe(calls.restores);
 
     calls.fillRect = 0;
     calls.fill = 0;

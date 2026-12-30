@@ -65,3 +65,14 @@ Base: verified main checkpoint 6add3bdbc91e977304057ed29e8cc2843fe67345 (app 0.1
 - TDD RED checkpoint: the test-only PR run failed exactly where lifeStages and pregnantCount were absent; 422 existing tests passed. Implementation CI passed 55 test files / 424 tests, type-check and production build.
 - Task 4 of the family/lifecycle plan is still partially open: dependent feeding and minor work exclusion exist, but explicit guardian succession and safe low-capacity adolescent contribution still need review/implementation.
 - Release metadata and main deployment are pending for this branch.
+
+
+## 2026-12-30 directional gaze and building tile clipping
+
+- Branch: fix/organic-facing-and-building-clip; PR: https://github.com/muzanjacson12345/Gloomd/pull/6.
+- Inhabitants now have two small forward-facing eyes with dark pupils. The eyes are drawn after the body and rotate with the existing facing transform, making gaze direction readable without adding a human head or facial anatomy.
+- House sprites now establish a one-world-tile Canvas clip at both close and distant zoom. The clip is created after save() and is discarded by the matching restore(), preventing roof/eaves/chimney/shadow geometry from painting outside its owning cell and preventing clipping from leaking into later layers.
+- The buildings are drawn directly on the world Canvas; there is no per-building HTML element or CSS box. The root cause was missing per-sprite Canvas clipping, not CSS overflow. The surrounding map viewport remains overflow-hidden as intended.
+- Regression tests verify eye position and facing rotation, two adjacent building clip rectangles at zoom 12 and zoom 3, and balanced Canvas save/restore calls.
+- TDD RED: the eye tests first found no eye ellipses and the building test found zero clip calls. The implementation and corrected building context fixture then passed 55 test files / 425 tests, type-check and production build.
+- Release metadata now advances to 0.1.34 / service-worker shell v35; post-merge Pages verification remains pending.

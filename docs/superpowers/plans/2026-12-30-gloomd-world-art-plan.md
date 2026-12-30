@@ -106,6 +106,29 @@
 - [ ] **Step 3: Increment app version and service-worker cache once for the final integrated release**, not once per intermediate commit.
 - [ ] **Step 4: Commit** — git add src/app/version.ts public/sw.js tests/unit/version.test.ts docs/PROJECT_ROADMAP.md && git commit -m "chore: release flat illustrated world art".
 
+
+### Task 5: Directional eyes and building sprite boundaries
+
+**Files:**
+- Modify: src/render/person-sprites.ts
+- Modify: src/render/canvas-renderer.ts
+- Test: tests/unit/person-sprites.test.ts
+- Test: tests/unit/canvas-renderer.test.ts
+
+**Interfaces:**
+- Keep the existing drawPersonSprite interface and facing transform.
+- Keep the existing drawBuildings renderer and one-tile simulation footprint.
+- Rendering remains read-only; no new CSS elements or simulation state.
+
+- [x] **Step 1: Write failing tests** proving inhabitants have two forward-side eye marks that rotate with facing, and each building receives an exact 1×1 tile clip at close and distant zoom.
+- [x] **Step 2: Confirm RED** — tests found no eye ellipses and zero building clip calls; the unrelated suite continued to pass.
+- [x] **Step 3: Add the paired eyes** using small warm-light sclera and dark pupils after the body outline; the existing facing rotation turns the eyes with the organism.
+- [x] **Step 4: Clip each building to its own grid cell** at both zoom paths, using the existing save/restore scope to prevent clip-state leakage into neighbouring houses or later map layers.
+- [x] **Step 5: Verify clip lifecycle** by checking two adjacent buildings get independent 1×1 clips and the Canvas save/restore stack remains balanced at both zoom levels.
+- [x] **Step 6: Run full tests, type-check and build** — 55 test files / 425 tests passed; TypeScript type-check and production build passed.
+- [ ] **Step 7: Release** as app version 0.1.34 with service-worker cache v35 and confirm GitHub Pages deployment.
+
+
 ## Verification
 
 - npm test -- tests/unit/person-sprites.test.ts tests/unit/building-sprites.test.ts tests/unit/agent-inspector.test.ts tests/unit/canvas-renderer.test.ts
