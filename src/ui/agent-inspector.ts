@@ -3,14 +3,17 @@ import type { AppShell, AgentNeed } from "./app-shell";
 import { formatAgentGoal } from "./agent-activity";
 import { ROLE_VISUALS } from "../core/role-visuals";
 import { getNeedCondition } from "./condition-metrics";
+import { buildFamilyInspectorModel, renderFamilyInspector } from "./family-inspector";
+import type { FamilyInspectorContext } from "./family-inspector";
 
 const NEEDS: readonly AgentNeed[] = ["hunger", "thirst", "energy", "health"];
 
-export function renderAgentInspector(shell: AppShell, agent: Agent | null, reservation?: WorkReservation | null): void {
+export function renderAgentInspector(shell: AppShell, agent: Agent | null, reservation?: WorkReservation | null, familyContext?: FamilyInspectorContext): void {
   shell.inspector.hidden = agent === null;
   shell.inspectorAgentContent.hidden = false;
   shell.inspectorDetails.hidden = true;
   shell.inspectorDetails.replaceChildren();
+  renderFamilyInspector(shell.inspectorFamily, agent && familyContext ? buildFamilyInspectorModel(agent, familyContext) : null);
   if (!agent) return;
   shell.inspectorName.textContent = agent.name;
   shell.inspectorMeta.textContent = `AGE ${agent.ageYears} · ${ROLE_VISUALS[agent.role].label}`;

@@ -10,9 +10,9 @@
 
 ## 1. Intent
 
-GLOOMD should look and feel like a small, coherent living world. The map remains the main thing on screen, but the people, homes, plants and resources shown on it must look like they belong together. Information should be visual and useful at a glance, not a stack of plain text rows.
+GLOOMD should look and feel like a small, coherent living world. The map remains the main thing on screen, but the inhabitants, homes, plants and resources shown on it must look like they belong together. Information should be visual and useful at a glance, not a stack of plain text rows.
 
-The simulation must also have meaningful pressure. Food should not appear faster than the population can consume it. Villagers should have to gather, farm, fish and sometimes dig for roots. Uprooting a root plant should remove that patch for a long recovery period. The population should have a real life cycle: people form relationships, become partners, have children when conditions allow, raise those children, grow old and eventually die.
+The simulation must also have meaningful pressure. Food should not appear faster than the population can consume it. Villagers should have to gather, farm, fish and sometimes dig for roots. Uprooting a root plant should remove that patch for a long recovery period. The population should have a real life cycle: inhabitants form relationships, become partners, have children when conditions allow, raise those children, grow old and eventually die.
 
 The selected direction is a combined, staged rebuild: improve the world's appearance and observation dashboards while strengthening the underlying economy and life simulation in independent, verifiable slices. Retain the working map, save system, movement, pathfinding and local-first architecture.
 
@@ -41,7 +41,7 @@ The following baseline was checked against the current \`main\` source:
 - The map-first navigation rail and contextual drawer already exist. The layout is not being redesigned again in this project.
 - People are currently drawn as small human figures with a circular ground marker, clothing, specialist tools and role-related headwear. The selected-person header still contains a circular avatar placeholder.
 - Buildings are currently simple wall-and-triangle shapes for shelters. They occupy one blocking tile.
-- The selected-world-object inspector builds most details as plain text rows. The People view shows occupation counts and task summaries, but it does not provide a full workforce/health dashboard with percentages.
+- The selected-world-object inspector builds most details as plain text rows. The Inhabitants view shows occupation counts and task summaries, but it does not provide a full workforce/health dashboard with percentages.
 - Each agent has hunger, thirst, energy and health values, but no implemented family links, relationship records, pregnancy, births or life-stage progression. Starter ages are assigned once; the current simulation does not advance age.
 - Food resources are generated on approximately 3.5% of eligible grassland, forest and beach tiles, generally at 2–5 units per patch. A depleted wild-food node can recover one unit every 240 world ticks (four in-game hours). Fish also uses local resource patches with relatively short recovery intervals.
 - The existing season calendar has four seasons of 30 simulated days each. One simulated year is therefore 120 world days at the current calendar scale.
@@ -124,7 +124,7 @@ Inhabitants are stylised non-human life-forms. At map scale, they should read as
 - Facing is communicated by orienting the asymmetric shape. Movement uses a very subtle squash/stretch only; do not animate limbs or human walking poses.
 - A tiny separate trailing fleck may appear only when the inhabitant is actually carrying something. It must not resemble a backpack or body attachment.
 - Selection uses the existing restrained corner brackets. The normal unselected organism has no ring or halo.
-- Occupation, health, hunger, energy, age, family and current task remain available through the People dashboard and selected-agent inspector, not as character clothing or floating labels.
+- Occupation, health, hunger, energy, age, family and current task remain available through the Inhabitants dashboard and selected-agent inspector, not as character clothing or floating labels.
 - At wide zoom, keep the shape quiet and compact; at settlement/close zoom, make the silhouette variation readable without adding face or anatomy detail.
 
 Visual rendering must remain read-only. Preserve authoritative tile positions, crowd offsets, movement direction, age-based scale, culling, selection state, and pass-through movement/collision behaviour.
@@ -157,9 +157,9 @@ Use zoom tiers: a small symbol at world scale, a recognisable flat illustration 
 
 The current drawer layout stays. The work changes the information hierarchy and data visualisation inside its existing views.
 
-### 8.1 People and workforce overview
+### 8.1 Inhabitants and workforce overview
 
-The People view should show:
+The Inhabitants view should show:
 - total living population;
 - each occupation as a horizontal distribution bar;
 - headcount and percentage of living population for each occupation;
@@ -167,7 +167,7 @@ The People view should show:
 - an easy way to filter to farmers, builders, foragers, fishers and other current roles;
 - a compact overall health/condition summary.
 
-Percentages must be computed from living people, not the original starting population or dead inhabitants. The sum of occupation counts must equal the living population; displayed percentages should sum to approximately 100% after rounding.
+Percentages must be computed from living inhabitants, not the original starting population or dead inhabitants. The sum of occupation counts must equal the living population; displayed percentages should sum to approximately 100% after rounding.
 
 ### 8.2 Farmer dashboard
 
@@ -416,7 +416,7 @@ The work is intentionally split into independent plans so each deliverable can b
 ### Stage 1 — modern flat world-art pass
 
 Deliver:
-- minimalist villager silhouettes/tokens with no circular base ring or avatar;
+- minimalist rounded organism tokens with no circular base ring, portrait or human anatomy;
 - coherent close/medium/far zoom styling;
 - recognisable top-down shelter sprites and visible construction stages;
 - flat illustrated plant, root-patch, tree, fish and stone art;
@@ -473,7 +473,7 @@ The plans will specify exact files, public interfaces, test names, expected fail
 ## 14. Verification and acceptance criteria
 
 ### Visual acceptance
-- Villagers read as clean minimalist silhouettes, not human portraits or circular avatar markers.
+- Inhabitants read as soft rounded non-human organisms, not human portraits or arbitrary perfect dots.
 - Selection remains visually obvious without drawing a permanent ring under every villager.
 - Shelters look like recognisable small top-down buildings and have distinct unfinished/completed states.
 - Plants, trees, roots, farm plots, fish and stone share one visual language.
