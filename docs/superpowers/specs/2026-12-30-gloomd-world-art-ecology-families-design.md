@@ -131,6 +131,8 @@ Visual rendering must remain read-only. Preserve authoritative tile positions, c
 
 ### 7.3 Houses and buildings
 
+- Each building sprite must be clipped to its own one-tile grid cell at every zoom level. Establish the clip inside a matching save/restore scope so roofs, eaves, chimneys, shadows and outlines cannot paint over neighbouring tiles or leave a stale clip for later layers.
+
 Replace the current flat wall-and-triangle shelter with detailed but simple top-down building sprites:
 
 - A recognisable roof shape, eaves, door, one or two windows, building shadow and clear material colours.
