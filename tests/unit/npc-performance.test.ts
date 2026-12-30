@@ -53,7 +53,7 @@ describe("NPC simulation performance safeguards", () => {
         workDone: 12, workRequired: 12, builderId: "builder"
       },
       {
-        id: "stranger-home", kind: "shelter", x: 2, y: 1, status: "complete",
+        id: "stranger-home", kind: "shelter", x: 1, y: 3, status: "complete",
         workDone: 12, workRequired: 12, builderId: "other-builder"
       }
     );
