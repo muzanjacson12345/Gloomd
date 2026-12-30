@@ -42,27 +42,27 @@
 - Keep the rest of the public work-plan inputs stable; do not compute housing demand separately in UI and simulation.
 - Keep `shelterMaterialReserveTarget(world)` as the one simulation-side reserve function, now based on the actual number of pending housing groups after reusable completed-shelter capacity and active construction are counted.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `does not request another material bundle when completed shelters have enough free capacity`.
   - `plans enough shelter bundles for separate family groups that cannot share a building`.
   - `subtracts active construction and carried material before opening new gather orders`.
   - `does not create wood or stone work orders when food and building reserves are satisfied`.
 
-- [ ] **Step 2: Run focused RED**
+- [x] **Step 2: Run focused RED**
   - Run: `npm test -- tests/unit/work-planning.test.ts tests/unit/work-order-simulation.test.ts`
   - Expected: new capacity/reserve assertions fail against the current population-proportional shelter target.
 
-- [ ] **Step 3: Implement the shared housing demand calculation**
+- [x] **Step 3: Implement the shared housing demand calculation**
   - Count current occupants and free capacity by completed shelter.
   - Pack whole family groups into free shelter capacity deterministically; never split a family group or merge household records.
   - Include active construction and material already carried by agents when computing missing bundles.
   - Keep reserve targets bounded by stockpile capacity and actual project needs.
 
-- [ ] **Step 4: Run focused GREEN**
+- [x] **Step 4: Run focused GREEN**
   - Run: `npm test -- tests/unit/work-planning.test.ts tests/unit/work-order-simulation.test.ts`
   - Expected: all plan and simulation tests pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
   - `fix: size shelter material demand from real household capacity`
 
 ### Task 2: Useful spare work and exploration fallback
