@@ -34,7 +34,7 @@
 - Modify: `src/ui/world-inspector.ts`
 - Create: `src/ui/world-hover.ts`
 - Test: `tests/unit/world-hover.test.ts` (new)
-- Test: `tests/unit/world-inspector.test.ts` if the existing tree includes this file; otherwise add the new cases to world-hover tests.
+- Add all pure summary-model cases to `tests/unit/world-hover.test.ts`; the repository currently has no separate world-inspector test file.
 
 **Interfaces:**
 - Produce `buildWorldObjectSummary(world: WorldState, selection: WorldObjectSelection): WorldObjectSummary | null`.
