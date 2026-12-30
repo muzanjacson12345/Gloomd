@@ -1938,3 +1938,47 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (max-width: 520px) {
   .workforce-lower-grid { grid-template-columns: 1fr; }
 }
+
+
+.lifecycle-control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 0;
+  padding: 10px 11px;
+  border: 1px solid rgba(220,228,206,.12);
+  border-radius: 6px;
+  background: rgba(255,255,255,.035);
+}
+.lifecycle-control-row > span {
+  display: grid;
+  gap: 3px;
+}
+.lifecycle-control-row strong {
+  color: #dce3d5;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .11em;
+}
+.lifecycle-control-row small,
+.lifecycle-control-hint {
+  color: #9eaa98;
+  font-size: 7px;
+  line-height: 1.4;
+}
+.lifecycle-control-row select {
+  min-width: 76px;
+  padding: 7px 9px;
+  border: 1px solid rgba(212,188,131,.28);
+  border-radius: 5px;
+  background: #202b22;
+  color: #e7e6d9;
+  font-size: 9px;
+  font-weight: 750;
+}
+.lifecycle-control-row select:focus-visible {
+  outline: 2px solid #cdb884;
+  outline-offset: 2px;
+}
+.lifecycle-control-hint { margin: -5px 1px 2px; }

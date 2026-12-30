@@ -15,6 +15,7 @@ export interface AppShell {
   selectionEmptyState: HTMLElement;
   settingsOpenLayoutButton: HTMLButtonElement;
   settingsOpenStorageButton: HTMLButtonElement;
+  lifeCycleRateSelect: HTMLSelectElement;
   minimapCanvas: HTMLCanvasElement;
   newWorldButton: HTMLButtonElement;
   activityPanel: HTMLElement;
@@ -256,6 +257,8 @@ export function createAppShell(root: HTMLElement): AppShell {
           <div class="settings-overview">
             <span>WORLD CONTROL</span>
             <p>Adjust what is visible, or manage this world locally on your device.</p>
+            <label class="lifecycle-control-row" for="life-cycle-rate"><span><strong>LIFE CYCLE</strong><small>Ageing &amp; family progression</small></span><select id="life-cycle-rate" aria-describedby="life-cycle-hint"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+            <p id="life-cycle-hint" class="lifecycle-control-hint">Separate from simulation speed. Does not change hunger, crops or work.</p>
             <button id="settings-open-layout" type="button">DISPLAY SETTINGS <span aria-hidden="true">→</span></button>
             <button id="settings-open-storage" type="button">WORLD SAVE &amp; LOAD <span aria-hidden="true">→</span></button>
           </div>
@@ -340,6 +343,7 @@ export function createAppShell(root: HTMLElement): AppShell {
     selectionEmptyState: required("#selection-empty"),
     settingsOpenLayoutButton: required<HTMLButtonElement>("#settings-open-layout"),
     settingsOpenStorageButton: required<HTMLButtonElement>("#settings-open-storage"),
+    lifeCycleRateSelect: required<HTMLSelectElement>("#life-cycle-rate"),
     minimapCanvas: required<HTMLCanvasElement>("#minimap"),
     newWorldButton: required<HTMLButtonElement>("#new-world"),
     activityPanel: required("#activity-panel"),

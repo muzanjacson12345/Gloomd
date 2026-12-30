@@ -1,4 +1,5 @@
 import { createStarterAgents } from "../core/agents";
+import { setLifeCycleRate } from "../core/lifecycle";
 import { getAgentVisualPosition } from "../core/movement";
 import { stepWorld } from "../core/simulation";
 import { getAgentWorkReservation } from "../core/reservations";
@@ -25,6 +26,7 @@ import { findWorldObjectAtPoint, renderWorldObjectInspector } from "../ui/world-
 import type { WorldObjectSelection } from "../ui/world-inspector";
 import { renderEventLog } from "../ui/event-log";
 import { renderAgentActivity } from "../ui/agent-activity";
+import { parseLifeCycleRateSelection } from "../ui/lifecycle-control";
 import { selectAgentsInWorldRect } from "../ui/selection";
 import type { WorldSelectionRect } from "../ui/selection";
 import { createRandomWorldSeed, createWorldSetup } from "../ui/world-setup";
@@ -124,6 +126,7 @@ function startWorld(
   onLoadSavedWorld: (save: WorldSave) => void
 ): () => void {
   const shell = createAppShell(root);
+  shell.lifeCycleRateSelect.value = String(world.lifeCycleRate ?? 1);
   let drawerNavigation: InterfaceNavigationState = createInterfaceNavigationState();
   const drawerTitles: Record<DrawerView, string> = {
     people: "People & activity",
@@ -675,6 +678,19 @@ function startWorld(
       setLayoutPanelOpen(false);
       shell.overlayPanel.hidden = true;
       shell.overlayToggleButton.setAttribute("aria-expanded", "false");
+    }
+  });
+  shell.lifeCycleRateSelect.addEventListener("change", () => {
+    const rate = parseLifeCycleRateSelection(shell.lifeCycleRateSelect.value);
+    if (rate === null) {
+      shell.lifeCycleRateSelect.value = String(world.lifeCycleRate ?? 1);
+      return;
+    }
+    try {
+      setLifeCycleRate(world, rate);
+      void saveCurrentWorld(true).catch(() => undefined);
+    } catch {
+      shell.lifeCycleRateSelect.value = String(world.lifeCycleRate ?? 1);
     }
   });
   shell.saveNowButton.addEventListener("click", () => {
