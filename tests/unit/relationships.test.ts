@@ -165,6 +165,10 @@ describe("relationship and household foundations", () => {
     siblingB.parentIds = [parentB.id];
     first.householdId = "household-a";
     second.householdId = "household-b";
+    parentA.householdId = "household-a";
+    siblingA.householdId = "household-a";
+    parentB.householdId = "household-b";
+    siblingB.householdId = "household-b";
     world.agents = [first, second, parentA, siblingA, parentB, siblingB];
     world.households = [
       { id: "household-a", memberIds: [first.id, parentA.id, siblingA.id], guardianIds: [parentA.id, first.id], homeBuildingId: null },
