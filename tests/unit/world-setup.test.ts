@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { createWorld } from "../../src/core/world-generation";
 import {
   clampStartingPopulation,
+  clampResourceAbundance,
   clampWaterCoverage,
+  clampWorldDimensions,
   createRandomWorldSeed,
   describeStartingArea,
   getWorldTerrainSummary,
@@ -33,6 +35,22 @@ describe("world setup population selection", () => {
       { id: "large", label: "LARGE · 192 × 144", width: 192, height: 144 },
       { id: "huge", label: "HUGE · 256 × 192", width: 256, height: 192 }
     ]);
+  });
+
+  it("offers custom map dimensions within the 65,536 tile budget", () => {
+    expect(clampWorldDimensions(16, 16)).toEqual({ width: 16, height: 16 });
+    expect(clampWorldDimensions(512, 512)).toEqual({ width: 256, height: 256 });
+    const custom = clampWorldDimensions(500, 120);
+    expect(custom.width * custom.height).toBeLessThanOrEqual(65_536);
+    expect(custom.width).toBeGreaterThanOrEqual(16);
+    expect(custom.height).toBeGreaterThanOrEqual(16);
+  });
+
+  it("clamps resource abundance and defaults invalid values", () => {
+    expect(clampResourceAbundance(0)).toBe(0.15);
+    expect(clampResourceAbundance(0.55)).toBe(0.55);
+    expect(clampResourceAbundance(2)).toBe(1);
+    expect(clampResourceAbundance(Number.NaN)).toBe(0.55);
   });
 
   it("generates a fresh seed in the reproducible numeric range for a new experiment", () => {
