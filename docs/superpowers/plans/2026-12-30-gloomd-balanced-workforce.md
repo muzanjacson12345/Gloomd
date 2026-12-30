@@ -82,7 +82,7 @@
 - Reuse the existing exploration target, pathfinding and knowledge-sharing state; do not add a duplicate exploration system.
 - Add a typed no-work reason to activity formatting only if that reason can be derived from authoritative state; do not persist presentation-only state.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `assigns an additional spare adult to a distinct reachable frontier when the current scout cap is full`.
   - `does not assign two scouts the same frontier or path`.
   - `keeps exploration population-bounded while an urgent food shortage exists`.
@@ -90,25 +90,25 @@
   - `shows no reachable work rather than generic idle when reserves are met and every frontier is mapped`.
   - `keeps reserved workers and workers within role tenure on their current task`.
 
-- [ ] **Step 2: Run focused RED**
+- [x] **Step 2: Run focused RED**
   - Run: `npm test -- tests/unit/adaptive-jobs.test.ts tests/unit/work-order-simulation.test.ts tests/unit/workforce-dashboard.test.ts`
   - Expected: the scout-cap fallback and truthful no-work-reason assertions fail.
 
-- [ ] **Step 3: Implement bounded spare-worker allocation**
+- [x] **Step 3: Implement bounded spare-worker allocation**
   - Re-evaluate spare adult capacity after urgent food/farm/material/building candidates have been matched.
   - Let additional available agents take distinct reachable exploration frontiers only while higher-priority needs are covered.
   - Keep the scout cap tied to living adults and available frontier count; use deterministic agent/frontier ordering.
   - When all real jobs and frontiers are exhausted, use an explicit no-reachable-work state rather than a repeated failed search loop.
 
-- [ ] **Step 4: Make task status legible**
+- [x] **Step 4: Make task status legible**
   - Distinguish working, travelling, survival, sleeping/resting, waiting for crop growth and genuine no-work in the workforce view.
   - Preserve the real currentGoal and reservation reason; never infer productivity from role alone.
 
-- [ ] **Step 5: Run focused GREEN**
+- [x] **Step 5: Run focused GREEN**
   - Run the focused command from Step 2.
   - Expected: spare work, exploration limits and truthful status tests pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
   - `fix: allocate spare workers to useful bounded exploration`
 
 ## Verification
