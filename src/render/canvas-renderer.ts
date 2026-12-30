@@ -410,8 +410,7 @@ function drawTerrainDetails(
         case "hill": drawHillContours(context, x, y, tile.elevation); break;
         case "mountain": drawMountainPeak(context, x, y, tile.elevation); break;
         case "water":
-        case "river":
-        case "forest": break;
+        case "river": break;
       }
     }
   }
@@ -562,11 +561,14 @@ function drawStone(context: CanvasRenderingContext2D, x: number, y: number): voi
   context.ellipse(x + 0.51, y + 0.78, 0.38, 0.08, 0, 0, Math.PI * 2);
   context.fill();
 
-  const rocks = [
+  type RockPoint = readonly [number, number];
+  const rocks: Array<{ points: readonly RockPoint[]; fill: string; light: string }> = [
     { points: [[0.19,0.66],[0.27,0.4],[0.48,0.31],[0.59,0.58],[0.48,0.77],[0.27,0.76]], fill: "#858e89", light: "#c1c8bd" },
     { points: [[0.47,0.68],[0.57,0.42],[0.78,0.38],[0.86,0.62],[0.72,0.78],[0.53,0.76]], fill: "#697775", light: "#aab4ac" }
   ];
   for (const rock of rocks) {
+    const [front, upper, ridge] = rock.points;
+    if (!front || !upper || !ridge) continue;
     context.fillStyle = rock.fill;
     context.beginPath();
     rock.points.forEach(([px, py], index) => {
@@ -580,9 +582,9 @@ function drawStone(context: CanvasRenderingContext2D, x: number, y: number): voi
     context.stroke();
     context.fillStyle = rock.light;
     context.beginPath();
-    context.moveTo(x + rock.points[0][0] + 0.06, y + rock.points[0][1] - 0.03);
-    context.lineTo(x + rock.points[1][0] + 0.04, y + rock.points[1][1] + 0.03);
-    context.lineTo(x + rock.points[2][0] - 0.02, y + rock.points[2][1] + 0.04);
+    context.moveTo(x + front[0] + 0.06, y + front[1] - 0.03);
+    context.lineTo(x + upper[0] + 0.04, y + upper[1] + 0.03);
+    context.lineTo(x + ridge[0] - 0.02, y + ridge[1] + 0.04);
     context.closePath();
     context.fill();
   }
@@ -1258,13 +1260,17 @@ function drawAgentSprite(
   context.scale(bodyScale, bodyScale);
 
   // A small pack is drawn first so it sits behind the shoulders.
-  if (cargoColour) {
+  if (cargoColour || role === "hauler") {
     context.fillStyle = "#3e3529";
     context.beginPath();
     context.ellipse(0, 0.04 - bob, 0.17, 0.2, 0, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = cargoColour;
+    context.fillStyle = appearance.pack;
     context.fillRect(-0.11, -0.045 - bob, 0.22, 0.17);
+    if (cargoColour) {
+      context.fillStyle = cargoColour;
+      context.fillRect(-0.065, -0.025 - bob, 0.13, 0.065);
+    }
     context.strokeStyle = "#53432e";
     context.lineWidth = 0.035;
     context.strokeRect(-0.11, -0.045 - bob, 0.22, 0.17);
@@ -1353,9 +1359,23 @@ function drawAgentSprite(
 
   context.fillStyle = appearance.hair;
   context.beginPath();
-  context.ellipse(0, -0.292 - bob, 0.12, 0.07, 0, Math.PI, Math.PI * 2);
-  context.ellipse(-0.095, -0.235 - bob, 0.035, 0.075, 0, Math.PI * 0.5, Math.PI * 1.5);
-  context.ellipse(0.095, -0.235 - bob, 0.035, 0.075, 0, -Math.PI * 0.5, Math.PI * 0.5);
+  if (appearance.hairStyle === "long") {
+    context.ellipse(0, -0.292 - bob, 0.12, 0.07, 0, Math.PI, Math.PI * 2);
+    context.ellipse(-0.102, -0.205 - bob, 0.04, 0.14, -0.08, 0, Math.PI * 2);
+    context.ellipse(0.102, -0.205 - bob, 0.04, 0.14, 0.08, 0, Math.PI * 2);
+  } else if (appearance.hairStyle === "tied") {
+    context.ellipse(0, -0.292 - bob, 0.12, 0.07, 0, Math.PI, Math.PI * 2);
+    context.ellipse(-0.12, -0.3 - bob, 0.055, 0.06, 0, 0, Math.PI * 2);
+    context.ellipse(0.095, -0.225 - bob, 0.035, 0.085, 0, -Math.PI * 0.5, Math.PI * 0.5);
+  } else if (appearance.hairStyle === "cropped") {
+    context.ellipse(0, -0.3 - bob, 0.108, 0.048, 0, Math.PI, Math.PI * 2);
+    context.ellipse(-0.095, -0.255 - bob, 0.027, 0.045, 0, Math.PI * 0.5, Math.PI * 1.5);
+    context.ellipse(0.095, -0.255 - bob, 0.027, 0.045, 0, -Math.PI * 0.5, Math.PI * 0.5);
+  } else {
+    context.ellipse(0, -0.292 - bob, 0.12, 0.07, 0, Math.PI, Math.PI * 2);
+    context.ellipse(-0.095, -0.235 - bob, 0.035, 0.075, 0, Math.PI * 0.5, Math.PI * 1.5);
+    context.ellipse(0.095, -0.235 - bob, 0.035, 0.075, 0, -Math.PI * 0.5, Math.PI * 0.5);
+  }
   context.fill();
 
   if (zoom >= 9) {

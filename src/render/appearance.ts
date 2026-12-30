@@ -1,6 +1,9 @@
+export type AgentHairStyle = "short" | "long" | "tied" | "cropped";
+
 export interface AgentAppearance {
   skin: string;
   hair: string;
+  hairStyle: AgentHairStyle;
   tunic: string;
   trim: string;
   trousers: string;
@@ -41,7 +44,8 @@ function stableHash(value: string): number {
 }
 
 function choose<T extends string>(palette: readonly T[], seed: string, feature: string): T {
-  return palette[stableHash(seed + ":" + feature) % palette.length];
+  const index = stableHash(seed + ":" + feature) % palette.length;
+  return palette[index] ?? palette[0]!;
 }
 
 /** Stable visual identity only; this never reads or changes simulation randomness. */
@@ -49,6 +53,7 @@ export function getAgentAppearance(id: string): AgentAppearance {
   return {
     skin: choose(SKIN_COLOURS, id, "skin"),
     hair: choose(HAIR_COLOURS, id, "hair"),
+    hairStyle: choose(["short", "long", "tied", "cropped"], id, "hair-style"),
     tunic: choose(TUNIC_COLOURS, id, "tunic"),
     trim: choose(TRIM_COLOURS, id, "trim"),
     trousers: choose(TROUSER_COLOURS, id, "trousers"),
