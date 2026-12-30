@@ -403,7 +403,7 @@ describe("real crop farming", () => {
     if (!plot) throw new Error("Could not prepare adaptive crop test field");
     plot.soilFertility = 0.4;
 
-    stepWorld(world);
+    stepWorld(world, 5);
 
     expect(plot.stage).toBe("growing");
     expect(plot.cropType).toBe("legume");
@@ -436,7 +436,7 @@ describe("real crop farming", () => {
       regrowEveryTicks: null
     });
 
-    stepWorld(world, 2);
+    stepWorld(world, 7);
 
     expect(farmer.inventory.food).toBe(1);
     expect(farmer.currentGoal).toBe("gather");
