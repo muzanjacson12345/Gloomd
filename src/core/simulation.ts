@@ -1757,7 +1757,11 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
     const reservationKind = assignment.reservationKind ??
       (assignment.kind === "farm" ? "farm_plot" : "resource");
     if (!reserveWorksite(world, agent.id, reservationKind, assignment.targetId,
-      assignment.targetX, assignment.targetY)) continue;
+      assignment.targetX, assignment.targetY, {
+        reason: assignment.reason,
+        priority: assignment.priority,
+        requestedUnits: assignment.requestedUnits
+      })) continue;
     agent.currentGoal = assignment.goal;
     agent.destination = { x: assignment.targetX, y: assignment.targetY };
     agent.plannedPath = (assignment.path ?? []).map((point) => ({ ...point }));

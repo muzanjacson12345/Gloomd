@@ -62,6 +62,9 @@ export interface WorkReservation {
   targetId: string;
   x: number;
   y: number;
+  reason?: string;
+  priority?: number;
+  requestedUnits?: number;
 }
 
 export type FarmCropType = "grain" | "legume";

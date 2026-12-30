@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAgentDestination, formatAgentGoal, formatAgentLoad, formatJobDistribution } from "../../src/ui/agent-activity";
+import { formatAgentDestination, formatAgentGoal, formatAgentLoad, formatAgentWorkReason, formatJobDistribution } from "../../src/ui/agent-activity";
 import type { AgentGoal } from "../../src/core/types";
 
 describe("readable inhabitant activity", () => {
@@ -31,6 +31,12 @@ describe("readable inhabitant activity", () => {
 
   it.each(cases)("translates %s into a clear current activity", (goal, label) => {
     expect(formatAgentGoal(goal)).toBe(label);
+  });
+
+  it("explains why a villager has a reserved task", () => {
+    expect(formatAgentWorkReason({ reason: "the settlement needs more food" }))
+      .toBe("WHY the settlement needs more food");
+    expect(formatAgentWorkReason(undefined)).toBe("NO RESERVED WORKSITE");
   });
 
   it("shows a villager destination independently of carried goods", () => {

@@ -1,6 +1,7 @@
 import { createStarterAgents } from "../core/agents";
 import { getAgentVisualPosition } from "../core/movement";
 import { stepWorld } from "../core/simulation";
+import { getAgentWorkReservation } from "../core/reservations";
 import { FixedStepClock } from "./fixed-step-clock";
 import { CanvasWorldRenderer, resizeCanvas } from "../render/canvas-renderer";
 import { AgentMotionAnimator } from "../render/motion";
@@ -329,7 +330,7 @@ function startWorld(
 
     if (selectedAgentId) {
       const target = selectedAgent();
-      renderAgentInspector(shell, target);
+      renderAgentInspector(shell, target, target ? getAgentWorkReservation(world, target.id) ?? null : null);
       shell.selectionEmptyState.hidden = target !== null;
 
     } else {
@@ -836,14 +837,14 @@ function startWorld(
         renderWorldObjectInspector(shell, world, selectedWorldObject);
       } else {
         const current = selectedAgent();
-        if (current) renderAgentInspector(shell, current);
+        if (current) renderAgentInspector(shell, current, getAgentWorkReservation(world, current.id) ?? null);
         else selectAgent(null);
       }
     }
 
     if (world.tick - lastActivityTick >= 4) {
       lastActivityTick = world.tick;
-      renderAgentActivity(shell, world.agents);
+      renderAgentActivity(shell, world.agents, world.workReservations ?? []);
     }
 
     const latestEvent = world.events.at(-1);

@@ -1,11 +1,11 @@
-import type { Agent } from "../core/types";
+import type { Agent, WorkReservation } from "../core/types";
 import type { AppShell, AgentNeed } from "./app-shell";
 import { formatAgentGoal } from "./agent-activity";
 import { ROLE_VISUALS } from "../core/role-visuals";
 
 const NEEDS: readonly AgentNeed[] = ["hunger", "thirst", "energy", "health"];
 
-export function renderAgentInspector(shell: AppShell, agent: Agent | null): void {
+export function renderAgentInspector(shell: AppShell, agent: Agent | null, reservation?: WorkReservation | null): void {
   shell.inspector.hidden = agent === null;
   shell.inspectorAgentContent.hidden = false;
   shell.inspectorDetails.hidden = true;
@@ -14,6 +14,7 @@ export function renderAgentInspector(shell: AppShell, agent: Agent | null): void
   shell.inspectorName.textContent = agent.name;
   shell.inspectorMeta.textContent = `AGE ${agent.ageYears} · ${ROLE_VISUALS[agent.role].label}`;
   shell.inspectorGoal.textContent = formatAgentGoal(agent.currentGoal);
+  shell.inspectorReason.textContent = reservation?.reason ?? "No exclusive worksite assigned; choosing the next useful action.";
   shell.inspectorLocation.textContent = `${agent.x + 1}, ${agent.y + 1}`;
   shell.inspectorHome.textContent = agent.homeId !== null
     ? "SHELTER"

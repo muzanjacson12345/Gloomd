@@ -1,4 +1,4 @@
-import type { Agent, AgentGoal, AgentRole } from "../core/types";
+import type { Agent, AgentGoal, AgentRole, WorkReservation } from "../core/types";
 import { ROLE_VISUALS } from "../core/role-visuals";
 import type { AppShell } from "./app-shell";
 
@@ -48,6 +48,10 @@ export function formatActivityDistribution(agents: readonly Agent[]): string {
   ).slice(0, 4).map(([label, count]) => `${label} ${count}`).join(" · ") || "NO CURRENT ACTIVITIES";
 }
 
+export function formatAgentWorkReason(reservation?: Pick<WorkReservation, "reason">): string {
+  return reservation?.reason ? "WHY " + reservation.reason : "NO RESERVED WORKSITE";
+}
+
 export function formatAgentDestination(agent: Pick<Agent, "destination">): string {
   return agent.destination
     ? "DESTINATION " + (agent.destination.x + 1) + ", " + (agent.destination.y + 1)
@@ -85,7 +89,8 @@ export function formatJobDistribution(agents: readonly Agent[]): string {
 
 export function renderAgentActivity(
   shell: AppShell,
-  agents: readonly Agent[]
+  agents: readonly Agent[],
+  reservations: readonly WorkReservation[] = []
 ): void {
   const living = agents.filter((agent) => agent.alive);
   shell.activityCount.textContent = `${living.length.toString().padStart(2, "0")} ALIVE`;
@@ -102,6 +107,7 @@ export function renderAgentActivity(
   }
 
   const ordered = [...living].sort((left, right) => left.currentGoal.localeCompare(right.currentGoal) || left.role.localeCompare(right.role) || left.name.localeCompare(right.name));
+  const reservationByAgent = new Map(reservations.map((reservation) => [reservation.agentId, reservation]));
   for (const agent of ordered) {
     const row = document.createElement("li");
     const button = document.createElement("button");
@@ -111,6 +117,7 @@ export function renderAgentActivity(
     const task = document.createElement("span");
     const destination = document.createElement("span");
     const carrying = document.createElement("span");
+    const reason = document.createElement("span");
 
     row.className = "activity-item";
     button.className = "activity-row";
@@ -118,7 +125,7 @@ export function renderAgentActivity(
     button.dataset.agentId = agent.id;
     button.setAttribute(
       "aria-label",
-      `${agent.name}, ${agent.role}, ${formatAgentGoal(agent.currentGoal)}. ${formatAgentDestination(agent)}. ${formatAgentLoad(agent)}. Select to inspect.`
+      `${agent.name}, ${agent.role}, ${formatAgentGoal(agent.currentGoal)}. ${formatAgentDestination(agent)}. ${formatAgentLoad(agent)}. ${formatAgentWorkReason(reservationByAgent.get(agent.id))}. Select to inspect.`
     );
     identity.className = "activity-identity";
     name.className = "activity-name";
@@ -132,11 +139,14 @@ export function renderAgentActivity(
     destination.textContent = formatAgentDestination(agent);
     carrying.className = "activity-carrying";
     carrying.textContent = formatAgentLoad(agent);
+    reason.className = "activity-reason";
+    reason.hidden = !reservationByAgent.get(agent.id)?.reason;
+    reason.textContent = formatAgentWorkReason(reservationByAgent.get(agent.id));
 
     identity.append(name, role);
     const detail = document.createElement("span");
     detail.className = "activity-detail";
-    detail.append(task, destination, carrying);
+    detail.append(task, destination, carrying, reason);
     button.append(identity, detail);
     row.append(button);
     shell.activityList.append(row);

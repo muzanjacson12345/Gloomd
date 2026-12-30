@@ -48,23 +48,40 @@ export function isWorksiteReserved(
   return Boolean(matches?.some((reservation) => reservation.agentId !== exceptAgentId));
 }
 
+export interface WorkReservationDetails {
+  reason?: string;
+  priority?: number;
+  requestedUnits?: number;
+}
+
 export function reserveWorksite(
   world: WorldState,
   agentId: string,
   kind: WorkReservationKind,
   targetId: string,
   x: number,
-  y: number
+  y: number,
+  details?: WorkReservationDetails
 ): boolean {
   const agent = world.agents.find((candidate) => candidate.id === agentId && candidate.alive);
   if (!agent || isWorksiteReserved(world, kind, targetId, agentId)) return false;
   const existing = (world.workReservations ?? []).find((reservation) => reservation.agentId === agentId &&
     reservation.kind === kind && reservation.targetId === targetId);
-  if (existing) return true;
+  if (existing) {
+    if (details?.reason !== undefined) existing.reason = details.reason;
+    if (details?.priority !== undefined) existing.priority = details.priority;
+    if (details?.requestedUnits !== undefined) existing.requestedUnits = details.requestedUnits;
+    return true;
+  }
   // releaseAgentWorksites replaces the array, so obtain the active reference only after release.
   releaseAgentWorksites(world, agentId);
   const reservations = world.workReservations ?? (world.workReservations = []);
-  reservations.push({ id: kind + ":" + targetId, agentId, kind, targetId, x, y });
+  reservations.push({
+    id: kind + ":" + targetId, agentId, kind, targetId, x, y,
+    ...(details?.reason === undefined ? {} : { reason: details.reason }),
+    ...(details?.priority === undefined ? {} : { priority: details.priority }),
+    ...(details?.requestedUnits === undefined ? {} : { requestedUnits: details.requestedUnits })
+  });
   return true;
 }
 
@@ -75,6 +92,14 @@ export function getWorkReservation(
 ): { agentId: string; x: number; y: number } | undefined {
   const match = getReservationLookup(world).byTarget.get(reservationKey(kind, targetId))?.[0];
   return match ? { agentId: match.agentId, x: match.x, y: match.y } : undefined;
+}
+
+export function getAgentWorkReservation(
+  world: WorldState,
+  agentId: string
+): WorkReservation | undefined {
+  const match = (world.workReservations ?? []).find((reservation) => reservation.agentId === agentId);
+  return match ? { ...match } : undefined;
 }
 
 export function releaseAgentWorksites(world: WorldState, agentId: string): void {

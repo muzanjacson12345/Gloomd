@@ -67,6 +67,7 @@ export interface AppShell {
   inspectorDetails: HTMLElement;
   inspectorMeta: HTMLElement;
   inspectorGoal: HTMLElement;
+  inspectorReason: HTMLElement;
   inspectorLocation: HTMLElement;
   inspectorHome: HTMLElement;
   inspectorInventory: HTMLElement;
@@ -141,6 +142,7 @@ export function createAppShell(root: HTMLElement): AppShell {
             <div id="inspector-agent-content" class="inspector-agent-content">
             <div class="agent-heading"><div class="agent-avatar">·</div><div><h2 id="inspector-name">Ari</h2><p id="inspector-meta">AGE 24 · FORAGER</p></div></div>
             <div class="inspector-status"><span>DOING NOW</span><strong id="inspector-goal">Exploring</strong></div>
+            <div class="inspector-status"><span>WHY</span><strong id="inspector-reason">Choosing a useful task</strong></div>
             <div class="inspector-status"><span>LOCATION</span><strong id="inspector-location">—</strong></div>
             <div class="inspector-status"><span>HOME</span><strong id="inspector-home">NONE</strong></div>
             <div class="needs-heading">CONDITION</div>
@@ -388,6 +390,7 @@ export function createAppShell(root: HTMLElement): AppShell {
     inspectorDetails: required("#inspector-details"),
     inspectorMeta: required("#inspector-meta"),
     inspectorGoal: required("#inspector-goal"),
+    inspectorReason: required("#inspector-reason"),
     inspectorLocation: required("#inspector-location"),
     inspectorHome: required("#inspector-home"),
     inspectorInventory: required("#inspector-inventory"),
