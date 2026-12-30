@@ -86,8 +86,8 @@ describe("relationship and household foundations", () => {
 
     world.tick = 120;
     updateRelationships(world);
-    expect(world.relationships[0]?.strength).toBeGreaterThan(5);
-    expect(world.relationships).toHaveLength(1);
+    expect((world.relationships ?? [])[0]?.strength).toBeGreaterThan(5);
+    expect((world.relationships ?? [])).toHaveLength(1);
   });
 
   it("forms one mutual partnership and household after enough encounters", () => {
