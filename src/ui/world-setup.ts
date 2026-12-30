@@ -13,7 +13,40 @@ export const WORLD_SIZE_PRESETS = [
   { id: "huge", label: "HUGE · 256 × 192", width: 256, height: 192 }
 ] as const;
 
-export type WorldSizePreset = typeof WORLD_SIZE_PRESETS[number];
+export type WorldSizePreset = typeof WORLD_SIZE_PRESETS[number] | {
+  id: "custom";
+  label: "CUSTOM";
+  width: number;
+  height: number;
+};
+
+export interface WorldDimensions {
+  width: number;
+  height: number;
+}
+
+export function clampWorldDimensions(width: number, height: number): WorldDimensions {
+  let safeWidth = Number.isFinite(width) ? Math.round(width) : 128;
+  let safeHeight = Number.isFinite(height) ? Math.round(height) : 96;
+  safeWidth = Math.max(16, Math.min(512, safeWidth));
+  safeHeight = Math.max(16, Math.min(512, safeHeight));
+  const budget = 65_536;
+  if (safeWidth * safeHeight > budget) {
+    const scale = Math.sqrt(budget / (safeWidth * safeHeight));
+    safeWidth = Math.max(16, Math.floor(safeWidth * scale));
+    safeHeight = Math.max(16, Math.floor(safeHeight * scale));
+    while (safeWidth * safeHeight > budget) {
+      if (safeWidth >= safeHeight) safeWidth -= 1;
+      else safeHeight -= 1;
+    }
+  }
+  return { width: safeWidth, height: safeHeight };
+}
+
+export function clampResourceAbundance(value: number): number {
+  if (!Number.isFinite(value)) return 0.55;
+  return Math.round(Math.max(0.15, Math.min(1, value)) * 100) / 100;
+}
 
 export function clampWaterCoverage(value: number): number {
   if (!Number.isFinite(value)) return 0.38;
@@ -175,7 +208,22 @@ export function createWorldSetup(root: HTMLElement, options: WorldSetupOptions):
               <label for="world-size">MAP SIZE</label>
               <select id="world-size">
                 ${WORLD_SIZE_PRESETS.map((preset) => `<option value="${preset.id}">${preset.label}</option>`).join("")}
+                <option value="custom">CUSTOM DIMENSIONS</option>
               </select>
+            </div>
+            <div class="generation-field custom-size-setting" id="custom-size-setting" hidden>
+              <span class="setup-field-label">CUSTOM DIMENSIONS · MAX 65,536 TILES</span>
+              <div class="seed-input-row">
+                <label for="custom-world-width">WIDTH</label>
+                <input id="custom-world-width" type="number" min="16" max="512" step="1" value="256" />
+                <label for="custom-world-height">HEIGHT</label>
+                <input id="custom-world-height" type="number" min="16" max="512" step="1" value="192" />
+              </div>
+            </div>
+            <div class="generation-field resource-setting">
+              <div class="generation-label"><label for="resource-abundance">RESOURCE ABUNDANCE</label><strong id="resource-value">55%</strong></div>
+              <input id="resource-abundance" type="range" min="15" max="100" step="1" value="55" />
+              <div class="range-labels"><span>SCARCE</span><span>ABUNDANT</span></div>
             </div>
             <div class="generation-field water-setting">
               <div class="generation-label"><label for="water-coverage">WATER COVERAGE</label><strong id="water-value">38%</strong></div>
@@ -244,6 +292,11 @@ export function createWorldSetup(root: HTMLElement, options: WorldSetupOptions):
   const returnButton = required<HTMLButtonElement>("#return-world");
   const seedLabel = required<HTMLElement>("#terrain-seed");
   const sizeInput = required<HTMLSelectElement>("#world-size");
+  const customSizeSetting = required<HTMLElement>("#custom-size-setting");
+  const customWidthInput = required<HTMLInputElement>("#custom-world-width");
+  const customHeightInput = required<HTMLInputElement>("#custom-world-height");
+  const abundanceInput = required<HTMLInputElement>("#resource-abundance");
+  const abundanceValue = required<HTMLElement>("#resource-value");
   const waterInput = required<HTMLInputElement>("#water-coverage");
   const waterValue = required<HTMLElement>("#water-value");
   const seedInput = required<HTMLInputElement>("#world-seed");
@@ -256,10 +309,12 @@ export function createWorldSetup(root: HTMLElement, options: WorldSetupOptions):
   let population = DEFAULT_STARTING_POPULATION;
   let size: WorldSizePreset = WORLD_SIZE_PRESETS[1];
   let waterCoverage = 0.38;
+  let resourceAbundance = 0.55;
   let world = createWorld(seed, {
     width: size.width,
     height: size.height,
-    waterCoverage
+    waterCoverage,
+    resourceAbundance
   });
   let camera = createCamera(world.width, world.height, 6);
   let startingPoint: GridPoint | null = null;
@@ -268,7 +323,8 @@ export function createWorldSetup(root: HTMLElement, options: WorldSetupOptions):
     world = createWorld(seed, {
       width: size.width,
       height: size.height,
-      waterCoverage
+      waterCoverage,
+      resourceAbundance
     });
     camera = createCamera(world.width, world.height, 6);
     startingPoint = findNearestWalkablePoint(world, {
@@ -352,8 +408,40 @@ export function createWorldSetup(root: HTMLElement, options: WorldSetupOptions):
     regenerateWorld();
   };
 
+  const applyCustomSize = (): void => {
+    const dimensions = clampWorldDimensions(
+      Number(customWidthInput.value),
+      Number(customHeightInput.value)
+    );
+    customWidthInput.value = String(dimensions.width);
+    customHeightInput.value = String(dimensions.height);
+    size = { id: "custom", label: "CUSTOM", ...dimensions };
+  };
+
   const onSizeChange = (): void => {
-    size = getWorldSizePreset(sizeInput.value);
+    if (sizeInput.value === "custom") {
+      customSizeSetting.hidden = false;
+      applyCustomSize();
+    } else {
+      customSizeSetting.hidden = true;
+      size = getWorldSizePreset(sizeInput.value);
+    }
+    regenerateWorld();
+  };
+
+  const onCustomDimensionsChange = (): void => {
+    applyCustomSize();
+    regenerateWorld();
+  };
+
+  const onAbundanceInput = (): void => {
+    abundanceValue.textContent = Math.round(Number(abundanceInput.value)) + "%";
+  };
+
+  const onAbundanceChange = (): void => {
+    resourceAbundance = clampResourceAbundance(Number(abundanceInput.value) / 100);
+    abundanceInput.value = String(Math.round(resourceAbundance * 100));
+    abundanceValue.textContent = Math.round(resourceAbundance * 100) + "%";
     regenerateWorld();
   };
 
@@ -392,6 +480,10 @@ export function createWorldSetup(root: HTMLElement, options: WorldSetupOptions):
   canvas.addEventListener("click", onPreviewClick);
   newTerrainButton.addEventListener("click", onNewTerrain);
   sizeInput.addEventListener("change", onSizeChange);
+  customWidthInput.addEventListener("change", onCustomDimensionsChange);
+  customHeightInput.addEventListener("change", onCustomDimensionsChange);
+  abundanceInput.addEventListener("input", onAbundanceInput);
+  abundanceInput.addEventListener("change", onAbundanceChange);
   waterInput.addEventListener("input", onWaterInput);
   waterInput.addEventListener("change", onWaterChange);
   applySeedButton.addEventListener("click", onApplySeed);
@@ -402,7 +494,10 @@ export function createWorldSetup(root: HTMLElement, options: WorldSetupOptions):
   populationInput.value = String(population);
   populationValue.textContent = `${population} PEOPLE`;
   waterValue.textContent = "38%";
+  abundanceValue.textContent = "55%";
+  abundanceInput.value = "55";
   sizeInput.value = size.id;
+  customSizeSetting.hidden = true;
   seedInput.value = String(seed);
   seedLabel.textContent = `${world.width} × ${world.height}`;
   updateTerrainSummary();
@@ -414,6 +509,10 @@ export function createWorldSetup(root: HTMLElement, options: WorldSetupOptions):
     canvas.removeEventListener("click", onPreviewClick);
     newTerrainButton.removeEventListener("click", onNewTerrain);
     sizeInput.removeEventListener("change", onSizeChange);
+    customWidthInput.removeEventListener("change", onCustomDimensionsChange);
+    customHeightInput.removeEventListener("change", onCustomDimensionsChange);
+    abundanceInput.removeEventListener("input", onAbundanceInput);
+    abundanceInput.removeEventListener("change", onAbundanceChange);
     waterInput.removeEventListener("input", onWaterInput);
     waterInput.removeEventListener("change", onWaterChange);
     applySeedButton.removeEventListener("click", onApplySeed);
