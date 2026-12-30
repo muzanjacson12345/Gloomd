@@ -14,8 +14,11 @@ describe("deterministic world-art palettes", () => {
     expect(new Set(appearances.map((appearance) => appearance.tunic)).size).toBeGreaterThan(1);
     expect(new Set(appearances.map((appearance) => appearance.hair)).size).toBeGreaterThan(1);
     for (const appearance of appearances) {
-      for (const colour of Object.values(appearance)) expect(colour).toMatch(HEX_COLOUR);
+      for (const colour of [appearance.skin, appearance.hair, appearance.tunic, appearance.trim, appearance.trousers, appearance.shoes, appearance.pack]) {
+        expect(colour).toMatch(HEX_COLOUR);
+      }
     }
+    expect(new Set(appearances.map((appearance) => appearance.hairStyle)).size).toBeGreaterThan(1);
   });
 
   it("returns stable but varied roof and wall colours for different homes", () => {
