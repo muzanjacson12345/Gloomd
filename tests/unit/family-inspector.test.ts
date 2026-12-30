@@ -99,9 +99,13 @@ describe("family inspector model", () => {
 
     expect(model.household).toMatchObject({
       livingMembers: 3,
-      capacity: 4,
+      capacity: 5,
+      adultMembers: 2,
+      dependentMembers: 1,
+      adultCapacity: 4,
+      dependentCapacity: 1,
       shelterStatus: "shared shelter",
-      label: "3 / 4 · SHARED SHELTER"
+      label: "2 / 4 ADULTS · 1 / 1 DEPENDANTS · SHARED SHELTER"
     });
   });
 
@@ -115,9 +119,13 @@ describe("family inspector model", () => {
 
     expect(model.household).toMatchObject({
       livingMembers: 2,
-      capacity: 5,
+      capacity: 3,
+      adultMembers: 2,
+      dependentMembers: 0,
+      adultCapacity: 2,
+      dependentCapacity: 1,
       shelterStatus: "shared shelter",
-      label: "2 / 5 · SHARED SHELTER"
+      label: "2 / 2 ADULTS · 0 / 1 DEPENDANTS · SHARED SHELTER"
     });
   });
 
