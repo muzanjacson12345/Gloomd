@@ -176,11 +176,10 @@ describe("delayed world hover timing", () => {
   });
 
   it("does not restart the delay when the pointer moves within the same object", () => {
-    const shown: string[] = [];
-    const moved: Array<{ x: number; y: number }> = [];
+    const shown: Array<{ value: string; point: { x: number; y: number } }> = [];
     const hover = createDelayedWorldHover<string>({
-      onShow(value) { shown.push(value); },
-      onMove(point) { moved.push(point); },
+      onShow(value, point) { shown.push({ value, point }); },
+      onMove() {},
       onHide() {}
     });
     hover.schedule("farm:field-1", { x: 10, y: 20 }, () => "Farm");
@@ -188,8 +187,7 @@ describe("delayed world hover timing", () => {
     hover.schedule("farm:field-1", { x: 14, y: 24 }, () => "Farm");
 
     vi.advanceTimersByTime(150);
-    expect(shown).toEqual(["Farm"]);
-    expect(moved).toEqual([{ x: 14, y: 24 }]);
+    expect(shown).toEqual([{ value: "Farm", point: { x: 14, y: 24 } }]);
   });
 
   it("resets the delay when the pointer moves to a different object", () => {
@@ -259,8 +257,8 @@ describe("delayed world hover timing", () => {
 describe("world hover tooltip positioning", () => {
   it("flips and clamps away from all four viewport edges", () => {
     expect(getWorldHoverPosition({ x: 4, y: 4 }, { width: 240, height: 150 }, { width: 1000, height: 700 }))
-      .toMatchObject({ left: 12, top: 12 });
+      .toMatchObject({ x: 12, y: 12 });
     expect(getWorldHoverPosition({ x: 990, y: 690 }, { width: 240, height: 150 }, { width: 1000, height: 700 }))
-      .toMatchObject({ left: 742, top: 532 });
+      .toMatchObject({ x: 742, y: 532 });
   });
 });
