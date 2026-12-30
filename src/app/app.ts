@@ -15,6 +15,8 @@ import { attachMapInput, findAgentAtWorldPoint } from "../ui/map-input";
 import type { MapDragRect } from "../ui/map-input";
 import { createAppShell } from "../ui/app-shell";
 import { loadLayoutPreferences, saveLayoutPreferences } from "../ui/layout-preferences";
+import { closeDrawer, createInterfaceNavigationState, openDrawerView } from "../ui/interface-navigation";
+import type { DrawerView, InterfaceNavigationState } from "../ui/interface-navigation";
 import type { LayoutPreferenceKey, LayoutPreferences } from "../ui/layout-preferences";
 import { updateHud } from "../ui/hud";
 import { renderAgentInspector } from "../ui/agent-inspector";
@@ -121,6 +123,37 @@ function startWorld(
   onLoadSavedWorld: (save: WorldSave) => void
 ): () => void {
   const shell = createAppShell(root);
+  let drawerNavigation: InterfaceNavigationState = createInterfaceNavigationState();
+  const drawerTitles: Record<DrawerView, string> = {
+    people: "People & activity",
+    selection: "Selected details",
+    world: "World overview",
+    layers: "Map layers",
+    settings: "Settings & saves"
+  };
+  const applyDrawerNavigation = (): void => {
+    shell.drawer.hidden = !drawerNavigation.drawerOpen;
+    shell.drawerTitle.textContent = drawerTitles[drawerNavigation.activeView];
+    for (const view of Object.keys(shell.drawerViews) as DrawerView[]) {
+      const active = view === drawerNavigation.activeView;
+      shell.drawerViews[view].hidden = !active;
+      shell.drawerViews[view].classList.toggle("is-active", active);
+    }
+    for (const button of shell.drawerNavButtons) {
+      const active = button.dataset.drawerView === drawerNavigation.activeView;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    }
+  };
+  const setDrawerView = (view: DrawerView): void => {
+    drawerNavigation = openDrawerView(drawerNavigation, view);
+    applyDrawerNavigation();
+  };
+  const closeWorldDrawer = (): void => {
+    drawerNavigation = closeDrawer(drawerNavigation);
+    applyDrawerNavigation();
+  };
+  applyDrawerNavigation();
   const worldApp = shell.canvas.closest<HTMLElement>(".world-app");
   const preferenceStorage = (() => {
     try { return window.localStorage; }
@@ -287,20 +320,22 @@ function startWorld(
   };
 
   const setSelectedAgents = (agentIds: readonly string[]): void => {
+    const validSelection = agentIds.filter((id) => world.agents.some((agent) => agent.id === id && agent.alive));
+    setDrawerView(validSelection.length > 0 ? "selection" : "people");
     selectedWorldObject = null;
-    selectedAgentIds = new Set(
-      agentIds.filter((id) => world.agents.some((agent) => agent.id === id && agent.alive))
-    );
+    selectedAgentIds = new Set(validSelection);
     selectedAgentId = selectedAgentIds.size === 1 ? [...selectedAgentIds][0] ?? null : null;
     followingAgentId = null;
 
     if (selectedAgentId) {
       const target = selectedAgent();
       renderAgentInspector(shell, target);
+      shell.selectionEmptyState.hidden = target !== null;
 
     } else {
       renderAgentInspector(shell, null);
-
+      shell.selectionEmptyState.hidden = selectedAgentIds.size > 0;
+      if (selectedAgentIds.size > 0) shell.selectionEmptyState.textContent = `${selectedAgentIds.size} villagers selected. Select one villager to inspect their details.`;
     }
     updateReadouts();
     draw();
@@ -311,6 +346,8 @@ function startWorld(
   };
 
   const selectWorldObject = (selection: WorldObjectSelection): void => {
+    setDrawerView("selection");
+    shell.selectionEmptyState.hidden = true;
     selectedWorldObject = selection;
     selectedAgentIds.clear();
     selectedAgentId = null;
@@ -319,6 +356,7 @@ function startWorld(
     selectionRect = null;
     renderAgentInspector(shell, null);
     renderWorldObjectInspector(shell, world, selection);
+    shell.selectionEmptyState.hidden = true;
 
     updateReadouts();
     draw();
@@ -353,6 +391,7 @@ function startWorld(
   };
 
   const setUiHidden = (hidden: boolean): void => {
+    if (hidden) closeWorldDrawer();
     uiHidden = hidden;
     worldApp?.classList.toggle("ui-hidden", hidden);
     shell.restoreUiButton.hidden = !hidden;
@@ -370,6 +409,7 @@ function startWorld(
   };
 
   const setMapLegendOpen = (open: boolean): void => {
+    setDrawerView("layers");
     shell.mapLegendPanel.hidden = !open;
     shell.mapKeyToggleButton.setAttribute("aria-expanded", String(open));
     if (!open) return;
@@ -382,6 +422,7 @@ function startWorld(
   };
 
   const setLayoutPanelOpen = (open: boolean): void => {
+    setDrawerView("settings");
     shell.layoutPanel.hidden = !open;
     shell.layoutToggleButton.setAttribute("aria-expanded", String(open));
     if (!open) return;
@@ -487,6 +528,10 @@ function startWorld(
   const onEscape = (event: KeyboardEvent): void => {
     if (event.key !== "Escape") return;
     if (uiHidden) {
+    if (drawerNavigation.drawerOpen) {
+      closeWorldDrawer();
+      return;
+    }
       setUiHidden(false);
       return;
     }
@@ -524,6 +569,13 @@ function startWorld(
     );
   };
   shell.newWorldButton.addEventListener("click", handleNewWorld);
+  for (const button of shell.drawerNavButtons) {
+    button.addEventListener("click", () => {
+      const view = button.dataset.drawerView as DrawerView | undefined;
+      if (view) setDrawerView(view);
+    });
+  }
+  shell.drawerCloseButton.addEventListener("click", closeWorldDrawer);
   shell.layoutToggleButton.addEventListener("click", toggleLayoutPanel);
   shell.closeLayoutButton.addEventListener("click", closeLayoutPanel);
   shell.layoutShowAllButton.addEventListener("click", () => setLayoutPreset("all"));
@@ -586,6 +638,7 @@ function startWorld(
 
   shell.selectionModeButton.addEventListener("click", () => setSelectionMode(!selectionMode));
   shell.overlayToggleButton.addEventListener("click", () => {
+    setDrawerView("layers");
     shell.overlayPanel.hidden = !shell.overlayPanel.hidden;
     shell.overlayToggleButton.setAttribute("aria-expanded", String(!shell.overlayPanel.hidden));
     if (!shell.overlayPanel.hidden) {
@@ -612,6 +665,7 @@ function startWorld(
   shell.hideUiButton.addEventListener("click", () => setUiHidden(true));
   shell.restoreUiButton.addEventListener("click", () => setUiHidden(false));
   shell.storageToggleButton.addEventListener("click", () => {
+    setDrawerView("settings");
     shell.storagePanel.hidden = !shell.storagePanel.hidden;
     shell.storageToggleButton.setAttribute("aria-expanded", String(!shell.storagePanel.hidden));
     if (!shell.storagePanel.hidden) {
