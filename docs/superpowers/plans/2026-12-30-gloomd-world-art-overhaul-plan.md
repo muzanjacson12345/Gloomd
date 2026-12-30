@@ -35,10 +35,10 @@
 **Interfaces:**
 - Produces `getAgentAppearance(id: string)` and `getBuildingAppearance(id: string)`, returning readonly colour sets.
 
-- [ ] **Step 1: Write failing palette tests** — stable IDs repeat exactly; several IDs produce varied clothing/roof colours; every colour is a valid hex string.
-- [ ] **Step 2: Run the focused test** — it must fail because the appearance module does not yet exist.
-- [ ] **Step 3: Implement deterministic hash-based palette selection** — no random calls and no world references.
-- [ ] **Step 4: Run focused and full tests.**
+- [x] **Step 1: Write failing palette tests** — stable IDs repeat exactly; several IDs produce varied clothing/roof colours; every colour is a valid hex string.
+- [x] **Step 2: Run the focused test** — it must fail because the appearance module does not yet exist.
+- [x] **Step 3: Implement deterministic hash-based palette selection** — no random calls and no world references.
+- [x] **Step 4: Run focused and full tests.**
 
 ### Task 2: Villager sprites
 
@@ -49,10 +49,10 @@
 **Interfaces:**
 - Pass each agent's stable ID and age to the sprite renderer and read its palette from Task 1.
 
-- [ ] **Step 1: Add a renderer regression test** — ordinary villagers have no large profession ring; selected villagers retain a clear selection outline; role tools still add readable drawing detail.
-- [ ] **Step 2: Run the focused test and confirm RED.**
-- [ ] **Step 3: Draw layered clothing, body/face/hair, feet, shadow, cargo, and role gear; scale children visually only.**
-- [ ] **Step 4: Run focused renderer tests.**
+- [x] **Step 1: Add a renderer regression test** — ordinary villagers have no large profession ring; selected villagers retain a clear selection outline; role tools still add readable drawing detail.
+- [x] **Step 2: Run the focused test and confirm RED.**
+- [x] **Step 3: Draw layered clothing, body/face/hair, feet, shadow, cargo, and role gear; scale children visually only.**
+- [x] **Step 4: Run focused renderer tests.**
 
 ### Task 3: Homes and environment art
 
@@ -65,11 +65,11 @@
 **Interfaces:**
 - Keep existing world entities and draw function inputs unchanged; only their visual representation changes.
 
-- [ ] **Step 1: Add rendering expectations for richer shelter, tree, and resource shapes.**
-- [ ] **Step 2: Run the focused tests and confirm RED.**
-- [ ] **Step 3: Draw layered home roofs/walls/scaffolds, tree canopies, crop rows, berry bushes, logs, and stone detail.**
-- [ ] **Step 4: Keep wide/medium zoom detail bounded and preserve the current close-zoom threshold.**
-- [ ] **Step 5: Run focused rendering and terrain tests.**
+- [x] **Step 1: Add rendering expectations for richer shelter, tree, and resource shapes.**
+- [x] **Step 2: Run the focused tests and confirm RED.**
+- [x] **Step 3: Draw layered home roofs/walls/scaffolds, tree canopies, crop rows, berry bushes, logs, and stone detail.**
+- [x] **Step 4: Keep wide/medium zoom detail bounded and preserve the current close-zoom threshold.**
+- [x] **Step 5: Run focused rendering and terrain tests.**
 
 ### Task 4: Release metadata and final verification
 
@@ -78,7 +78,13 @@
 - Modify: `tests/unit/version.test.ts`
 - Modify: `public/sw.js`
 
-- [ ] **Step 1: Bump app version from 0.1.29 to 0.1.30 and service-worker cache from v30 to v31.**
-- [ ] **Step 2: Run all tests, type-check, and production build.**
-- [ ] **Step 3: Review the branch diff for accidental simulation/UI changes.**
-- [ ] **Step 4: Merge only after GitHub CI reports success.**
+- [x] **Step 1: Bump app version from 0.1.29 to 0.1.30 and service-worker cache from v30 to v31.**
+- [x] **Step 2: Run all tests, type-check, and production build.**
+- [x] **Step 3: Review the branch diff for accidental simulation/UI changes.**
+- [x] **Step 4: Merge only after GitHub CI reports success.**
+
+**Implementation notes:**
+- Stable villager clothing, skin, hair colour and four hairstyle silhouettes are derived from agent IDs.
+- Three stable shelter profiles (cottage, longhouse, roundhouse) vary roof, wall and timber palettes; unfinished variants remain frame/scaffold-based.
+- Forests use simplified silhouettes at medium zoom and richer canopies close up; resource piles, crop stages and stockpile goods have separate silhouettes.
+- The full GitHub verification run passed: 371 tests, strict TypeScript type-check and production build. UI and simulation logic were not modified.

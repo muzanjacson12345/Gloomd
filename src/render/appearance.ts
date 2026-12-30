@@ -11,7 +11,10 @@ export interface AgentAppearance {
   pack: string;
 }
 
+export type BuildingStyle = "cottage" | "longhouse" | "roundhouse";
+
 export interface BuildingAppearance {
+  style: BuildingStyle;
   roof: string;
   roofLight: string;
   roofShadow: string;
@@ -68,6 +71,7 @@ export function getBuildingAppearance(id: string): BuildingAppearance {
   const wall = choose(WALL_COLOURS, id, "wall");
   const timber = choose(TIMBER_COLOURS, id, "timber");
   return {
+    style: choose(["cottage", "longhouse", "roundhouse"], id, "style"),
     roof,
     roofLight: choose(["#b28a60", "#c09a69", "#a9855e", "#c5a071"], id, "roof-light"),
     roofShadow: choose(["#493b2d", "#51402e", "#47382a"], id, "roof-shadow"),
