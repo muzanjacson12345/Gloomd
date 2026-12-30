@@ -202,7 +202,7 @@ describe("capacity-safe household homes", () => {
     const family = [
       makeAgent("parent-a", 2, 2, "family"),
       makeAgent("parent-b", 3, 2, "family"),
-      makeAgent("child", 4, 2, "family")
+      makeAgent("child", 4, 2, "family", null, 8)
     ];
     const single = makeAgent("single", 5, 2);
     world.agents = [...family, single];
