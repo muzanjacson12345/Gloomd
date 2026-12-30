@@ -1768,3 +1768,5 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 /* Keep legacy display preferences meaningful after the shell moved into the drawer. */
 .world-app.hide-map-tools .world-rail .map-tools { display: none !important; }
 .world-app.hide-map-layers .world-drawer .layer-tools { display: none !important; }
+
+.activity-destination { color: #b8ad89; font-size: 7px; line-height: 1.35; overflow-wrap: anywhere; }

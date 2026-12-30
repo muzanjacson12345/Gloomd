@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAgentGoal, formatJobDistribution } from "../../src/ui/agent-activity";
+import { formatAgentDestination, formatAgentGoal, formatAgentLoad, formatJobDistribution } from "../../src/ui/agent-activity";
 import type { AgentGoal } from "../../src/core/types";
 
 describe("readable inhabitant activity", () => {
@@ -31,6 +31,18 @@ describe("readable inhabitant activity", () => {
 
   it.each(cases)("translates %s into a clear current activity", (goal, label) => {
     expect(formatAgentGoal(goal)).toBe(label);
+  });
+
+  it("shows a villager destination independently of carried goods", () => {
+    expect(formatAgentDestination({ destination: { x: 3, y: 8 } })).toBe("DESTINATION 4, 9");
+    expect(formatAgentDestination({ destination: null })).toBe("NO ACTIVE DESTINATION");
+  });
+
+  it("shows all carried goods without hiding the current destination", () => {
+    expect(formatAgentLoad({ inventory: { food: 2, fish: 1, wood: 0, stone: 3 } }))
+      .toBe("CARRYING 2 food · 1 fish · 3 stone");
+    expect(formatAgentLoad({ inventory: { food: 0, fish: 0, wood: 0, stone: 0 } }))
+      .toBe("CARRYING NOTHING");
   });
 
   it("summarises visible occupations and excludes dead inhabitants", () => {

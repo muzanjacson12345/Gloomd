@@ -48,6 +48,22 @@ export function formatActivityDistribution(agents: readonly Agent[]): string {
   ).slice(0, 4).map(([label, count]) => `${label} ${count}`).join(" · ") || "NO CURRENT ACTIVITIES";
 }
 
+export function formatAgentDestination(agent: Pick<Agent, "destination">): string {
+  return agent.destination
+    ? "DESTINATION " + (agent.destination.x + 1) + ", " + (agent.destination.y + 1)
+    : "NO ACTIVE DESTINATION";
+}
+
+export function formatAgentLoad(agent: Pick<Agent, "inventory">): string {
+  const load = [
+    agent.inventory.food > 0 ? agent.inventory.food + " food" : "",
+    agent.inventory.fish > 0 ? agent.inventory.fish + " fish" : "",
+    agent.inventory.wood > 0 ? agent.inventory.wood + " wood" : "",
+    agent.inventory.stone > 0 ? agent.inventory.stone + " stone" : ""
+  ].filter(Boolean).join(" · ");
+  return load ? "CARRYING " + load : "CARRYING NOTHING";
+}
+
 export function formatJobDistribution(agents: readonly Agent[]): string {
   const counts: Record<AgentRole, number> = {
     forager: 0,
@@ -93,6 +109,7 @@ export function renderAgentActivity(
     const name = document.createElement("strong");
     const role = document.createElement("span");
     const task = document.createElement("span");
+    const destination = document.createElement("span");
     const carrying = document.createElement("span");
 
     row.className = "activity-item";
@@ -101,7 +118,7 @@ export function renderAgentActivity(
     button.dataset.agentId = agent.id;
     button.setAttribute(
       "aria-label",
-      `${agent.name}, ${agent.role}, ${formatAgentGoal(agent.currentGoal)}. Select to inspect.`
+      `${agent.name}, ${agent.role}, ${formatAgentGoal(agent.currentGoal)}. ${formatAgentDestination(agent)}. ${formatAgentLoad(agent)}. Select to inspect.`
     );
     identity.className = "activity-identity";
     name.className = "activity-name";
@@ -111,21 +128,15 @@ export function renderAgentActivity(
     task.className = "activity-task";
     task.textContent = formatAgentGoal(agent.currentGoal);
     task.dataset.goal = agent.currentGoal;
-    const load = [
-      agent.inventory.food > 0 ? `${agent.inventory.food} food` : "",
-      agent.inventory.fish > 0 ? `${agent.inventory.fish} fish` : "",
-      agent.inventory.wood > 0 ? `${agent.inventory.wood} wood` : "",
-      agent.inventory.stone > 0 ? `${agent.inventory.stone} stone` : ""
-    ].filter(Boolean).join(" · ");
+    destination.className = "activity-destination";
+    destination.textContent = formatAgentDestination(agent);
     carrying.className = "activity-carrying";
-    carrying.textContent = load ? `CARRYING ${load}` : agent.destination
-      ? `GOING TO ${agent.destination.x + 1}, ${agent.destination.y + 1}`
-      : "NO ACTIVE DESTINATION";
+    carrying.textContent = formatAgentLoad(agent);
 
     identity.append(name, role);
     const detail = document.createElement("span");
     detail.className = "activity-detail";
-    detail.append(task, carrying);
+    detail.append(task, destination, carrying);
     button.append(identity, detail);
     row.append(button);
     shell.activityList.append(row);
