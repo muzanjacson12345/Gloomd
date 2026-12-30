@@ -11,9 +11,9 @@ export const DEFAULT_LAYOUT_PREFERENCES: Readonly<LayoutPreferences> = {
   mapLayers: true,
   activity: true,
   events: true,
-  minimap: true,
+  minimap: false,
   playback: true,
-  mapHint: true,
+  mapHint: false,
   inspector: true
 };
 
