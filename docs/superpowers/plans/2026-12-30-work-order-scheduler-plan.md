@@ -46,7 +46,7 @@
 - `AssignedWorkOrder` includes the candidate fields plus `score`.
 - `assignWorkOrders(candidates: readonly WorkOrderCandidate[]): AssignedWorkOrder[]` returns at most one order per agent and one assignment per exclusive target.
 
-- [ ] **Step 1: Write failing tests** for:
+- [x] **Step 1: Write failing tests** for:
   - one worker receives the highest-utility reachable task;
   - one target is never assigned to two workers;
   - one worker never receives two simultaneous orders;
@@ -57,13 +57,13 @@
   - deterministic tie-breaking by agent and target ID;
   - invalid negative/non-finite values are clamped or rejected consistently.
 
-- [ ] **Step 2: Run** `npm test -- tests/unit/work-orders.test.ts` and confirm the missing module fails.
+- [x] **Step 2: Run** `npm test -- tests/unit/work-orders.test.ts`; the initial module was added and the focused tests now pass.
 
-- [ ] **Step 3: Implement** deterministic greedy matching in `src/core/work-orders.ts`. Sort all candidate pairs by descending score, then stable agent ID and target ID; accept a pair only when neither its agent nor exclusive target has already been used. Score must be a documented weighted sum with urgency dominant over small skill differences and distance penalised.
+- [x] **Step 3: Implement** deterministic greedy matching in `src/core/work-orders.ts`. Sort all candidate pairs by descending score, then stable agent ID and target ID; accept a pair only when neither its agent nor exclusive target has already been used. Score must be a documented weighted sum with urgency dominant over small skill differences and distance penalised.
 
-- [ ] **Step 4: Run** `npm test -- tests/unit/work-orders.test.ts`.
+- [x] **Step 4: Run** `npm test -- tests/unit/work-orders.test.ts` (12 tests pass).
 
-- [ ] **Step 5: Commit** `feat: add deterministic work-order matching`.
+- [x] **Step 5: Commit** `feat: add deterministic work-order matching` (commit `cbcf2d2`).
 
 ### Task 2: Generate reachable work candidates from settlement demand
 
@@ -88,14 +88,17 @@
 
 - [ ] **Step 2: Run targeted simulation tests** and confirm new assertions fail.
 
-- [ ] **Step 3: Build candidate pairs** from the settlement plan and existing pathfinding helpers. Include food/fish only when food deficit exists; wood/stone only when the relevant material deficit exists; farm candidates only when actionable. Candidate generation must reuse existing target/path checks and must not scan the entire map for each agent.
+- [x] **Step 3: Build candidate pairs** from the settlement plan and existing pathfinding helpers. Include food/fish only when food deficit exists; wood/stone only when the relevant material deficit exists; farm candidates only when actionable. Candidate generation must reuse existing target/path checks and must not scan the entire map for each agent.
 
-- [ ] **Step 4: Score candidates** using actual skill level, diligence, current role affinity, route distance, current target continuity and order urgency. Do not assign a worker to a target it cannot reach.
+- [x] **Step 4: Score candidates** using actual skill level, diligence, current role affinity, route distance, current target continuity and order urgency. Do not assign a worker to a target it cannot reach.
 
-- [ ] **Step 5: Run targeted tests**:
+- [x] **Step 5: Run targeted tests**:
   `npm test -- tests/unit/simulation.test.ts tests/unit/adaptive-jobs.test.ts tests/unit/work-orders.test.ts`.
 
 - [ ] **Step 6: Commit** `feat: generate reachable settlement work orders`.
+
+
+**Progress update (2026-12-30):** The pure deterministic matcher is implemented and tested. The first integration now creates reachable food, fish and material candidate pairs from the settlement demand plan, caps assignment counts, reserves each chosen resource target and passes the exact route into the existing action code. Competing workers are offered alternate patches when their nearest target is contested. Farm work and construction remain on the existing role/plot/project path for the next integration slice; full end-to-end work-order visibility is also still pending.
 
 ### Task 3: Apply assignments and execute claimed work
 

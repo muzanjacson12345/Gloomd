@@ -45,12 +45,12 @@
 - `openDrawerView(state, view): InterfaceNavigationState`
 - `closeDrawer(state): InterfaceNavigationState`
 
-- [ ] **Step 1: Write failing tests** for initial state, opening each view, closing the drawer without losing the active view, and invalid persisted preference fallback.
-- [ ] **Step 2: Run** `npm test -- tests/unit/interface-navigation.test.ts` and confirm the missing module fails.
-- [ ] **Step 3: Implement** the pure navigation-state helpers in `src/ui/interface-navigation.ts`; do not access DOM or storage in this module.
-- [ ] **Step 4: Extend layout preference migration** to read v1 booleans and map them to sensible defaults for the new drawer-based interface. Save only the new preference version after successful parse.
-- [ ] **Step 5: Run** `npm test -- tests/unit/interface-navigation.test.ts tests/unit/layout-preferences.test.ts`.
-- [ ] **Step 6: Commit** `feat: model map-first interface navigation`.
+- [x] **Step 1: Write failing tests** for initial state, opening each view, closing the drawer without losing the active view, and invalid persisted preference fallback.
+- [x] **Step 2: Run** `npm test -- tests/unit/interface-navigation.test.ts` (5 tests pass).
+- [x] **Step 3: Implement** the pure navigation-state helpers in `src/ui/interface-navigation.ts`; do not access DOM or storage in this module.
+- [x] **Step 4: Extend layout preference migration** to read v1 booleans and map them to sensible defaults for the new drawer-based interface. Save only the new preference version after successful parse.
+- [x] **Step 5: Run** `npm test -- tests/unit/interface-navigation.test.ts tests/unit/layout-preferences.test.ts`.
+- [x] **Step 6: Commit** `feat: model map-first interface navigation`.
 
 ### Task 2: Rebuild the shell around one contextual drawer
 
@@ -68,11 +68,14 @@
 
 - [ ] **Step 1: Add shell structure tests** for one drawer, five navigation views, a map canvas, playback controls and restore-UI control. Use the project's existing test environment; if DOM emulation is unavailable, extract and test pure shell configuration instead of adding a dependency.
 - [ ] **Step 2: Run targeted shell tests and confirm they fail** against the current scattered-panel shell.
-- [ ] **Step 3: Update `createAppShell`** to create a compact top status strip, icon rail, single drawer, event ticker and bottom playback controls. Keep all current action IDs represented by typed `AppShell` references.
-- [ ] **Step 4: Update `app.ts`** so navigation opens one drawer view at a time; selecting a villager/object opens Selection; people-list selection keeps camera focus and switches to Selection; closing the drawer does not clear selection.
-- [ ] **Step 5: Route existing renderers** into the new view containers and ensure they never change simulation state.
+- [x] **Step 3: Update `createAppShell`** to create a compact top status strip, icon rail, single drawer, event ticker and bottom playback controls. Keep all current action IDs represented by typed `AppShell` references.
+- [x] **Step 4: Update `app.ts`** so navigation opens one drawer view at a time; selecting a villager/object opens Selection; people-list selection keeps camera focus and switches to Selection; closing the drawer does not clear selection.
+- [x] **Step 5: Route existing renderers** into the new view containers and ensure they never change simulation state.
 - [ ] **Step 6: Run** `npm test -- tests/unit/interface-navigation.test.ts tests/unit/layout-preferences.test.ts` and `npm run typecheck`.
 - [ ] **Step 7: Commit** `refactor: unify Gloomd interface panels`.
+
+
+**Progress update (2026-12-30):** The navigation state and v1 preference migration are implemented. The shell now has one contextual drawer with People, Selection, World, Layers and Settings views; existing activity, inspector, world readouts, layer controls and save/display controls have been moved into those views. The new responsive CSS is in place and CI build/typecheck pass. A manual visual pass at the plan's viewport sizes remains before marking responsive verification complete.
 
 ### Task 3: Reorganise layers, world information and save settings
 
