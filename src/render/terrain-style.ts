@@ -36,6 +36,22 @@ export function terrainVariation(x: number, y: number, salt = 0): number {
   return (hash >>> 0) / 0xffff_ffff;
 }
 
+export type BiomeTreeKind = "broadleaf" | "conifer" | "coastal";
+
+export function getBiomeTreeKind(terrain: Tile["terrain"], x: number, y: number): BiomeTreeKind | null {
+  const chance = terrainVariation(x, y, 61);
+  switch (terrain) {
+    case "grassland": return chance > 0.94 ? "broadleaf" : null;
+    case "hill": return chance > 0.84 ? "conifer" : null;
+    case "mountain": return chance > 0.76 ? "conifer" : null;
+    case "beach": return chance > 0.975 ? "coastal" : null;
+    case "forest":
+    case "water":
+    case "river":
+      return null;
+  }
+}
+
 function clamp(value: number, minimum = 0, maximum = 1): number {
   return Math.max(minimum, Math.min(maximum, value));
 }
