@@ -2,8 +2,7 @@ import type { Agent, Building, Household, WorldState } from "./types";
 import {
   canFitShelterMembers,
   countHouseholdSlots,
-  getAdultShelterCapacity,
-  getShelterOccupancy
+  getAdultShelterCapacity
 } from "./shelter-capacity";
 export { getShelterOccupancy } from "./shelter-capacity";
 
