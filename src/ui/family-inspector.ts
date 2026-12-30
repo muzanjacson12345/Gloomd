@@ -1,5 +1,6 @@
 import type { Agent, Building, Household, LifeStage, WorldState } from "../core/types";
-import { DEFAULT_SHELTER_CAPACITY, GESTATION_YEARS, getConceptionReadinessForAgent, getLifeStage, type ConceptionReadiness } from "../core/lifecycle";
+import { GESTATION_YEARS, getConceptionReadinessForAgent, getLifeStage, type ConceptionReadiness } from "../core/lifecycle";
+import { countHouseholdSlots, getAdultShelterCapacity, getDependentShelterCapacity } from "../core/shelter-capacity";
 
 export interface FamilyInspectorContext {
   agents: readonly Agent[];
@@ -11,6 +12,10 @@ export interface FamilyInspectorContext {
 export interface HouseholdInspectorSummary {
   livingMembers: number;
   capacity: number | null;
+  adultMembers: number;
+  dependentMembers: number;
+  adultCapacity: number | null;
+  dependentCapacity: number | null;
   shelterStatus: "shared shelter" | "under construction" | "no shelter" | "unknown shelter" | "not recorded";
   label: string;
 }
@@ -51,43 +56,51 @@ function describeHousehold(
   if (!household) {
     const label = agent.householdId ? "HOUSEHOLD RECORD UNAVAILABLE" : "NO FAMILY RECORD";
     return {
-      livingMembers: 0,
-      capacity: null,
-      shelterStatus: "not recorded",
-      label
+      livingMembers: 0, capacity: null, adultMembers: 0, dependentMembers: 0,
+      adultCapacity: null, dependentCapacity: null, shelterStatus: "not recorded", label
     };
   }
-
   const memberIds = uniqueIds(household.memberIds);
-  const livingMembers = memberIds.filter(id => agentsById.get(id)?.alive === true).length;
+  const members = memberIds.map(id => agentsById.get(id)).filter((person): person is Agent =>
+    Boolean(person?.alive)
+  );
+  const livingMembers = members.length;
+  const slots = countHouseholdSlots(members);
+
   if (!household.homeBuildingId) {
     return {
-      livingMembers,
-      capacity: null,
+      livingMembers, capacity: null,
+      adultMembers: slots.adults, dependentMembers: slots.dependants,
+      adultCapacity: null, dependentCapacity: null,
       shelterStatus: "no shelter",
-      label: livingMembers + (livingMembers === 1 ? " MEMBER · NO SHARED SHELTER" : " MEMBERS · NO SHARED SHELTER")
+      label: slots.adults + " ADULTS · " + slots.dependants + " DEPENDANTS · NO SHARED SHELTER"
     };
   }
 
   const building = context.buildings?.find(item => item.id === household.homeBuildingId);
   if (!building) {
     return {
-      livingMembers,
-      capacity: null,
-      shelterStatus: "unknown shelter",
-      label: livingMembers + " MEMBERS · SHELTER RECORD UNAVAILABLE"
+      livingMembers, capacity: null,
+      adultMembers: slots.adults, dependentMembers: slots.dependants,
+      adultCapacity: null, dependentCapacity: null,
+      shelterStatus: "unknown shelter", label: "SHELTER RECORD UNAVAILABLE"
     };
   }
 
-  const rawCapacity = building.capacity ?? DEFAULT_SHELTER_CAPACITY;
-  const capacity = Number.isFinite(rawCapacity) ? Math.max(1, Math.floor(rawCapacity)) : DEFAULT_SHELTER_CAPACITY;
+  const adultCapacity = getAdultShelterCapacity(building);
+  const dependentCapacity = getDependentShelterCapacity(building);
   const shelterStatus = building.status === "complete" ? "shared shelter" : "under construction";
   const suffix = shelterStatus === "shared shelter" ? "SHARED SHELTER" : "UNDER CONSTRUCTION";
   return {
     livingMembers,
-    capacity,
+    capacity: adultCapacity + dependentCapacity,
+    adultMembers: slots.adults,
+    dependentMembers: slots.dependants,
+    adultCapacity,
+    dependentCapacity,
     shelterStatus,
-    label: livingMembers + " / " + capacity + " · " + suffix
+    label: slots.adults + " / " + adultCapacity + " ADULTS · " +
+      slots.dependants + " / " + dependentCapacity + " DEPENDANTS · " + suffix
   };
 }
 
