@@ -55,6 +55,10 @@ describe("adaptive work allocation", () => {
       { id: "home-a", kind: "shelter", x: 8, y: 8, status: "complete", workDone: 12, workRequired: 12, builderId: "test", capacity: 2, dependentCapacity: 1 },
       { id: "home-b", kind: "shelter", x: 12, y: 8, status: "complete", workDone: 12, workRequired: 12, builderId: "test", capacity: 2, dependentCapacity: 1 }
     );
+    world.buildings.push(
+      { id: "home-a", kind: "shelter", x: 8, y: 8, status: "complete", workDone: 12, workRequired: 12, builderId: "test", capacity: 2, dependentCapacity: 1 },
+      { id: "home-b", kind: "shelter", x: 12, y: 8, status: "complete", workDone: 12, workRequired: 12, builderId: "test", capacity: 2, dependentCapacity: 1 }
+    );
     world.agents.push(first, second);
     world.stockpile.inventory.wood = 5;
     world.stockpile.inventory.stone = 2;
@@ -305,32 +309,21 @@ describe("adaptive work allocation", () => {
     world.stockpile.inventory.food = 40;
     world.stockpile.inventory.wood = 20;
     world.stockpile.inventory.stone = 20;
-    world.buildings.push(
-      {
-        id: "home-a",
-        kind: "shelter",
-        x: 4,
-        y: 4,
-        status: "complete",
-        workDone: 12,
-        workRequired: 12,
-        builderId: "builder-a",
-        capacity: 5
-      },
-      {
-        id: "home-b",
-        kind: "shelter",
-        x: 12,
-        y: 12,
-        status: "complete",
-        workDone: 12,
-        workRequired: 12,
-        builderId: "builder-b",
-        capacity: 5
-      }
-    );
+    const homeIds = ["home-a", "home-b", "home-c", "home-d", "home-e"];
+    world.buildings.push(...homeIds.map((id, index) => ({
+      id,
+      kind: "shelter" as const,
+      x: 4 + index * 2,
+      y: 12,
+      status: "complete" as const,
+      workDone: 12,
+      workRequired: 12,
+      builderId: "builder-" + id,
+      capacity: 2,
+      dependentCapacity: 1
+    })));
     const workers = Array.from({ length: 10 }, (_, index) =>
-      makeWorker("worker-" + index, "generalist", index < 5 ? "home-a" : "home-b")
+      makeWorker("worker-" + index, "generalist", homeIds[Math.floor(index / 2)] ?? null)
     );
     workers.forEach((worker, index) => {
       worker.x = 8 + (index % 4);
@@ -409,7 +402,7 @@ describe("adaptive work allocation", () => {
       workDone: 12,
       workRequired: 12,
       builderId: "builder",
-      capacity: 5
+      capacity: 2
     });
     world.resources.push(
       {
@@ -530,30 +523,19 @@ describe("adaptive work allocation", () => {
     world.stockpile.x = 3;
     world.stockpile.y = 2;
     world.stockpile.inventory.food = 100;
-    world.buildings.push(
-      {
-        id: "ten-person-home-a",
-        kind: "shelter",
-        x: 8,
-        y: 8,
-        status: "complete",
-        workDone: 12,
-        workRequired: 12,
-        builderId: "builder-a",
-        capacity: 5
-      },
-      {
-        id: "ten-person-home-b",
-        kind: "shelter",
-        x: 10,
-        y: 8,
-        status: "complete",
-        workDone: 12,
-        workRequired: 12,
-        builderId: "builder-b",
-        capacity: 5
-      }
-    );
+    const homeIds = ["ten-person-home-a", "ten-person-home-b", "ten-person-home-c", "ten-person-home-d", "ten-person-home-e"];
+    world.buildings.push(...homeIds.map((id, index) => ({
+      id,
+      kind: "shelter" as const,
+      x: 8 + index * 2,
+      y: 8,
+      status: "complete" as const,
+      workDone: 12,
+      workRequired: 12,
+      builderId: "builder-" + id,
+      capacity: 2,
+      dependentCapacity: 1
+    })));
     world.resources.push(
       {
         id: "ten-person-wood",
@@ -578,7 +560,7 @@ describe("adaptive work allocation", () => {
       makeWorker(
         "reserve-worker-" + index,
         "generalist",
-        index < 5 ? "ten-person-home-a" : "ten-person-home-b"
+        homeIds[Math.floor(index / 2)] ?? null
       )
     ));
     world.tick = 29;
