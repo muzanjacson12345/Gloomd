@@ -27,7 +27,7 @@ const ORGANISM_BODY_COLOURS = [
   "#6f8b79", "#a09279"
 ] as const;
 const ORGANISM_ACCENT_COLOURS = [
-  "#405b47", "#4b5b5d", "#665442, "#5a4d67",
+  "#405b47", "#4b5b5d", "#665442", "#5a4d67",
   "#684b47", "#435964", "#596247", "#5c5149"
 ] as const;
 const ORGANISM_SHAPES = ["round", "oval", "drop"] as const;
