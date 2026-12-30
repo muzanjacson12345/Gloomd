@@ -1259,7 +1259,8 @@ function performFarmPlotWork(
     if (!moveToward(world, agent, target)) return true;
     if (tendFarmPlot(world, plot.id)) {
       increaseSkill(agent, "farming", 0.15);
-      if (plot.stage === "ready") {
+      const updatedPlot = getFarmPlots(world).find((candidate) => candidate.id === plot.id);
+      if (updatedPlot?.stage === "ready") {
         emit(world, emitted, null, "crop_ready", "A tended crop is ready to harvest.");
       } else {
         emit(world, emitted, agent, "crop_tended", `${agent.name} tended a growing field.`);
