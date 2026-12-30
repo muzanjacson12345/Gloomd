@@ -118,3 +118,10 @@
 
 - Focused root/food tests, npm run typecheck, full npm test and npm run build.
 - Inspect economy summaries over multiple seeds; never infer balance from one lucky map.
+
+
+## Save-version and lifecycle integration rulings
+
+- Root patches introduce a persisted ResourceKind and a recovery-stage field. Their release must bump WORLD_SAVE_VERSION from 9 to 10; simply accepting the new kind inside schema v9 would make newer saves unreadable to older builds without an explicit version boundary.
+- The family/lifecycle plan therefore starts from save version 10 and bumps to version 11 when households, relationships and pregnancy state are added. The integration fixtures must cover a v9-to-v10-to-v11 migration chain.
+- The lifecycle plan consumes the food-demand API from this plan. Its child food multiplier must be applied through a clearly defined per-agent demand helper, not by changing the existing global hunger rate.
