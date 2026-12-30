@@ -129,7 +129,7 @@ The work cycle remains demand-driven and reservation-based.
 7. Assign spare adults to bounded exploration while reachable unmapped frontiers exist and higher-priority work is covered.
 8. Use existing household care and knowledge-sharing opportunities when relevant. Do not create decorative tasks that consume no useful world action.
 
-The work planner must calculate the number of shelter material bundles from actual pending housing groups: each family household is one group, and an unpartnered resident without a home is a one-person group. Use effective shelter capacity, funded stock, material already carried by workers and active construction. Do not use total population alone as a proxy for the exact number of houses still needed, and do not plan unrelated shared occupancy to fill spare beds. Food remains bounded by the existing per-capita reserve and stockpile capacity.
+The work planner must calculate shelter demand by packing pending housing groups into real free capacity: each family household is one group that must fit together, while each unpartnered resident without a home is a one-person group. Existing housemates from other households count toward occupancy but do not merge into the family group. Use effective shelter capacity, funded stock, material already carried by workers and active construction. Do not use total population alone as a proxy for the exact number of houses still needed. Food remains bounded by the existing per-capita reserve and stockpile capacity.
 
 Worksite claims remain exclusive. Two farmers must not be assigned to the same plot, and two workers must not be given the same finite resource patch. If an assignment becomes invalid, release it and find another reachable task.
 
@@ -156,15 +156,15 @@ The existing fields remain the source of truth:
 - Set the builder's homeId to the completed shelter.
 - If the builder belongs to a household, set that household's homeBuildingId and assign the living household members to the same home, provided the whole group fits within capacity.
 - If the builder has no household, the completed shelter remains that person's individual home; do not group unrelated single residents into a family household merely to fill empty capacity.
-- Never overfill a shelter or silently take a home away from an unrelated household.
+- A shelter may house several residents or separate households as housemates up to its capacity. Sharing a building must never merge household membership or family links. Each family household still needs all of its own members assigned to the same shared home.
 - If a household cannot fit in the available shelter, leave its shared home unresolved and keep it as a real housing need for the work planner.
 
 **When a partnership forms**
 - Create a household for the new couple and their dependent children.
 - Move the partners out of their prior household memberships without absorbing the partners' parents, siblings or other unrelated members. Move with them only the living dependent children who belong to either partner's former household and for whom that partner is a guardian; other members stay with the former household.
 - Preserve biological parent/child links and living guardian links even when household membership changes. A living co-parent may remain a guardian without becoming a member of the new couple's household.
-- Reuse a completed home only when all of its current living occupants are members of the new household and the whole new household fits within capacity. If both partners have separate one-person homes, choose one suitable home deterministically and release the other once it is empty. Otherwise the partners leave former household homes, remain unhoused together, and the housing planner creates a real new shelter need.
-- Unrelated single residents do not become roommates. A couple's household home belongs to that couple and its dependants.
+- A completed home may be reused when it has enough free capacity for the whole new household without evicting or changing the assignments of existing residents. If both partners have separate one-person homes, prefer the option that fits the whole household and leaves the most capacity; use a stable building-ID tie-break and release any now-empty former home for reuse. If neither home has enough room, the couple remains unhoused together and the housing planner creates a real new shelter need.
+- Unpartnered residents may share physical shelter capacity as housemates, but their household records remain separate. A couple's Household.homeBuildingId points to the shelter shared by that couple and its dependants.
 - When both partners share a completed home, Household.homeBuildingId must point to that building.
 
 **Existing saves**
@@ -237,6 +237,21 @@ Supported summaries:
 - **Stockpile:** stored food/fish/wood/stone against capacity and any relevant expiry information.
 
 The tooltip must use the same authoritative calculations as the click inspector. A click continues to open the full detailed inspector; hover is only a concise preview. Empty terrain should not produce a large tooltip.
+
+Illustrative map hierarchy:
+
+    [compact navigation rail]       [full-screen world map]       [minimap]
+    [small event summary]             [delayed hover card]
+                                      [compact playback controls]
+
+Example hover card:
+
+    FARM PLOT · GROWING
+    GROWTH  68%   [progress]
+    MOISTURE 72%   FERTILITY 84%
+    CROP: GRAIN · HARVEST: 6 FOOD
+
+The values above are a layout example only; the tooltip must display the selected object's actual values.
 
 ### 7.7 Performance and compatibility
 
