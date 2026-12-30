@@ -79,6 +79,11 @@ function appendReservation(
     ? world.agents.find((candidate) => candidate.id === reservation.agentId && candidate.alive)
     : null;
   target.push(summaryRow("WORKSITE", agent ? "IN USE · " + agent.name : "AVAILABLE"));
+  if (reservation && reservation.workRequiredTicks !== undefined) {
+    target.push(summaryRow("WORK PROGRESS",
+      Math.min(reservation.workProgressTicks ?? 0, reservation.workRequiredTicks) +
+      " / " + reservation.workRequiredTicks + " WORLD MIN"));
+  }
 }
 
 function describeResource(resource: ResourceNode, world: WorldState, target: WorldObjectSummaryRow[]): void {
