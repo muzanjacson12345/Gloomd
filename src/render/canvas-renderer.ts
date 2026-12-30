@@ -8,6 +8,7 @@ import type { AgentMotionAnimator } from "./motion";
 import { getTerrainBaseColour, terrainVariation } from "./terrain-style";
 import { ROLE_VISUALS } from "../core/role-visuals";
 import { getAgentAppearance, getBuildingAppearance } from "./appearance";
+import type { AgentAppearance } from "./appearance";
 import { getAgentVisualPosition } from "../core/movement";
 import { getGoalLineColour } from "./goal-colours";
 import { getChangedTerrainDetailChunkKeys } from "./terrain-cache";
@@ -52,7 +53,8 @@ function drawForestTree(
   x: number,
   y: number,
   variation: number,
-  scale: number
+  scale: number,
+  detailed: boolean
 ): void {
   const centreX = x + 0.5 + (variation - 0.5) * 0.12;
   const centreY = y + 0.46 + (terrainVariation(x, y, 23) - 0.5) * 0.1;
@@ -68,6 +70,33 @@ function drawForestTree(
   context.fillRect(centreX - 0.045, centreY + 0.13, 0.09, 0.31);
   context.fillStyle = "#ad8b5d";
   context.fillRect(centreX - 0.018, centreY + 0.15, 0.035, 0.24);
+
+  if (!detailed) {
+    context.fillStyle = variation < 0.58 ? "#365c3e" : "#365a3d";
+    context.beginPath();
+    if (variation < 0.58) {
+      context.ellipse(centreX, centreY - 0.055, 0.3 * canopy, 0.23 * canopy, 0, 0, Math.PI * 2);
+    } else {
+      context.moveTo(centreX, y + 0.17);
+      context.lineTo(centreX - 0.32 * canopy, y + 0.77);
+      context.lineTo(centreX + 0.32 * canopy, y + 0.77);
+      context.closePath();
+    }
+    context.fill();
+    context.fillStyle = "#52774a";
+    context.beginPath();
+    if (variation < 0.58) {
+      context.ellipse(centreX - 0.1 * canopy, centreY - 0.14, 0.17 * canopy, 0.14 * canopy, -0.2, 0, Math.PI * 2);
+    } else {
+      context.moveTo(centreX, y + 0.31);
+      context.lineTo(centreX - 0.21 * canopy, y + 0.62);
+      context.lineTo(centreX + 0.21 * canopy, y + 0.62);
+      context.closePath();
+    }
+    context.fill();
+    context.restore();
+    return;
+  }
 
   if (variation < 0.58) {
     context.fillStyle = "#263f2e";
@@ -174,7 +203,7 @@ function drawForestTile(
 
   const variation = terrainVariation(x, y, 5);
   const canopyScale = stock === undefined ? 1 : Math.min(1, 0.58 + stock * 0.07);
-  drawForestTree(context, x, y, variation, canopyScale * (zoom < 7 ? 0.85 : 1));
+  drawForestTree(context, x, y, variation, canopyScale * (zoom < 7 ? 0.85 : 1), zoom >= 8);
 }
 
 function drawGrassTexture(
@@ -1329,7 +1358,7 @@ function drawAgentSprite(
   context.ellipse(0.095, -0.235 - bob, 0.035, 0.075, 0, -Math.PI * 0.5, Math.PI * 0.5);
   context.fill();
 
-  if (zoom >= 8) {
+  if (zoom >= 9) {
     context.fillStyle = "#2c3029";
     context.beginPath();
     context.arc(-0.04, -0.225 - bob, 0.012, 0, Math.PI * 2);
