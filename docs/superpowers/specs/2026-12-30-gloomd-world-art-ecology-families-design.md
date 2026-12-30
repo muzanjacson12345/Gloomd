@@ -1,3 +1,5 @@
+> **Current approved revision (2026-12-30):** Main baseline 6add3bdbc91e977304057ed29e8cc2843fe67345, application version 0.1.30, save schema v11. This design is approved and implementation is underway. The inhabitant visual correction below supersedes the earlier humanoid silhouette wording.
+
 # GLOOMD — world art, food ecology and family-life redesign
 
 **Date:** 2026-12-30  
@@ -20,7 +22,7 @@ The following decisions came directly from the user's questionnaire:
 
 - **Implementation approach:** Combined stages.
 - **Overall art direction:** Modern flat illustrated style.
-- **Villagers:** Minimal silhouettes/tokens.
+- **Villagers:** Minimal rounded organism/species tokens, with no human anatomy.
 - **Houses and buildings:** Detailed but simple top-down building sprites.
 - **Information panels:** Visual dashboards with percentages, health colours and progress bars.
 - **Food scarcity:** Balanced but genuinely scarce.
@@ -111,20 +113,21 @@ The art should use:
 
 No external asset download should be required for ordinary play. Prefer the existing Canvas drawing system and static/detail caches. A small visual change must not invalidate the entire terrain raster.
 
-### 7.2 Villagers
+### 7.2 Inhabitants
 
-Replace the current human-figure-with-circular-marker treatment with minimalist silhouette tokens:
+Inhabitants are stylised non-human life-forms. At map scale, they should read as small living organisms, not miniature human characters or arbitrary perfect dots.
 
-- A readable head/body/limb silhouette, using a small number of flat shapes.
-- No circular base ring under every person.
-- No portrait, face icon or decorative avatar in the inspector.
-- No permanent job letter, role-coloured uniform, hat or tool badge.
-- Use pose, facing, carrying state and lightweight movement/work/rest animation to communicate activity.
-- Occupation remains available in the People dashboard and selected-person details, not as a large symbol hovering over the character.
-- Selection uses a restrained outline or selection halo, not the normal circular base marker.
-- A small temporary condition marker may be used only where it materially improves observation; full health colouring belongs in the dashboard and optional observation layer.
+- Draw one compact, soft-edged, asymmetrical rounded shape per inhabitant: a pebble/blob/soft capsule silhouette rather than a mathematically perfect circle.
+- Use a few stable silhouette variants (rounded, oval and gently tapered/drop-like) and a restrained deterministic palette keyed to the agent's stable ID. Variation is visual only; do not invent species biology or mutate simulation state.
+- Do not draw heads, faces, eyes, hair, clothing, torsos, arms, legs, footwear, backpacks, hats, tools or role letters.
+- Do not draw a circular ground base or permanent ring. The organism itself is the rounded silhouette.
+- Facing is communicated by orienting the asymmetric shape. Movement uses a very subtle squash/stretch only; do not animate limbs or human walking poses.
+- A tiny separate trailing fleck may appear only when the inhabitant is actually carrying something. It must not resemble a backpack or body attachment.
+- Selection uses the existing restrained corner brackets. The normal unselected organism has no ring or halo.
+- Occupation, health, hunger, energy, age, family and current task remain available through the People dashboard and selected-agent inspector, not as character clothing or floating labels.
+- At wide zoom, keep the shape quiet and compact; at settlement/close zoom, make the silhouette variation readable without adding face or anatomy detail.
 
-At whole-world zoom, people may be clustered into compact counts or quiet markers. At settlement and close zoom, individual silhouettes should become readable without changing their authoritative tile positions.
+Visual rendering must remain read-only. Preserve authoritative tile positions, crowd offsets, movement direction, age-based scale, culling, selection state, and pass-through movement/collision behaviour.
 
 ### 7.3 Houses and buildings
 

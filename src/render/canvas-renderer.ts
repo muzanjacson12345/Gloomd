@@ -1302,9 +1302,8 @@ function drawStockpile(
 }
 
 /**
- * Small neutral headwear gives close-zoom specialists a second silhouette cue.
- * It deliberately uses the same restrained material palette across jobs:
- * no floating labels, bright role uniforms or extra wide-view detail.
+ * Stable, rounded organism silhouettes replace human-shaped map characters.
+ * Identity, occupation and condition are communicated by the observer UI.
  */
 function drawAgentSprite(
   context: CanvasRenderingContext2D,
@@ -1326,8 +1325,9 @@ function drawAgentSprite(
     facing,
     cargoColour,
     bodyScale: ageYears < 14 ? 0.76 : ageYears < 18 ? 0.9 : 1,
-    bodyColour: appearance.tunic,
-    headColour: appearance.skin,
+    bodyColour: appearance.bodyColour,
+    accentColour: appearance.accentColour,
+    shape: appearance.shape,
     zoom
   });
 }

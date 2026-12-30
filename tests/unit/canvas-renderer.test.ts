@@ -13,7 +13,7 @@ describe("Canvas world renderer", () => {
       canvas: { width: 96, height: 96 },
       save() {}, restore() {}, setTransform() {}, translate() {}, scale() {}, clearRect() {},
       fillRect() { calls.fillRect += 1; },
-      beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {}, ellipse() {},
+      beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, bezierCurveTo() {}, arc() {}, ellipse() {},
       fill() {}, stroke() {}, strokeRect() {}, fillText() {}, setLineDash() {}
     } as unknown as CanvasRenderingContext2D;
     const camera = createCamera(world.width, world.height, 12);
@@ -56,7 +56,7 @@ describe("Canvas world renderer", () => {
       beginPath() {},
       closePath() {},
       moveTo() {},
-      lineTo() {},
+      lineTo() {}, bezierCurveTo() {},
       arc() {},
       ellipse() {},
       fill() {},
@@ -119,7 +119,7 @@ describe("Canvas world renderer", () => {
       beginPath() {},
       closePath() {},
       moveTo() {},
-      lineTo() {},
+      lineTo() {}, bezierCurveTo() {},
       arc() {},
       ellipse() {},
       fill() { calls.fill += 1; },
@@ -171,7 +171,7 @@ describe("Canvas world renderer", () => {
       beginPath() {},
       closePath() {},
       moveTo() {},
-      lineTo() {},
+      lineTo() {}, bezierCurveTo() {},
       arc() {},
       ellipse() {},
       fill() { calls.fill += 1; },
@@ -235,7 +235,7 @@ describe("Canvas world renderer", () => {
       beginPath() {},
       closePath() {},
       moveTo() {},
-      lineTo() {},
+      lineTo() {}, bezierCurveTo() {},
       arc() { calls.arc += 1; },
       ellipse() {},
       fill() {},
@@ -287,7 +287,7 @@ describe("Canvas world renderer", () => {
       save() {}, restore() {}, setTransform() {}, translate() {}, scale() {},
       clearRect() {},
       fillRect() { calls.fillRect += 1; },
-      beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {},
+      beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, bezierCurveTo() {}, arc() {},
       ellipse() {}, fill() {}, stroke() {}, strokeRect() {}, fillText() {},
       setLineDash() {}
     } as unknown as CanvasRenderingContext2D;
@@ -331,7 +331,7 @@ describe("Canvas world renderer", () => {
       canvas: { width: 96, height: 96 },
       save() {}, restore() {}, setTransform() {}, translate() {}, scale() {},
       clearRect() {}, fillRect() {}, beginPath() {}, closePath() {},
-      moveTo() {}, lineTo() {}, arc() { calls.arc += 1; }, ellipse() {},
+      moveTo() {}, lineTo() {}, bezierCurveTo() {}, arc() { calls.arc += 1; }, ellipse() {},
       fill() {}, stroke() {}, strokeRect() {}, fillText() {}, setLineDash() {}
     } as unknown as CanvasRenderingContext2D;
     const camera = createCamera(world.width, world.height, 6);
@@ -359,7 +359,7 @@ describe("Canvas world renderer", () => {
       canvas: { width: 96, height: 96 },
       save() {}, restore() {}, setTransform() {}, translate() {}, scale() {},
       clearRect() {}, fillRect() { calls.fillRect += 1; },
-      beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {}, ellipse() {},
+      beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, bezierCurveTo() {}, arc() {}, ellipse() {},
       fill() {}, stroke() {}, strokeRect() {}, fillText() {}, setLineDash() {}
     } as unknown as CanvasRenderingContext2D;
     const camera = createCamera(world.width, world.height, 6);
@@ -402,7 +402,7 @@ describe("Canvas world renderer", () => {
       globalAlpha: 1,
       save() {}, restore() {}, setTransform() {}, translate() {}, scale() {},
       clearRect() {}, fillRect() {}, beginPath() {}, closePath() {},
-      moveTo() { calls.moveTo += 1; }, lineTo() {}, arc() {}, ellipse() {},
+      moveTo() { calls.moveTo += 1; }, lineTo() {}, bezierCurveTo() {}, arc() {}, ellipse() {},
       fill() {}, stroke() { calls.stroke += 1; }, strokeRect() {},
       fillText() {}, setLineDash() {}
     } as unknown as CanvasRenderingContext2D;
@@ -447,7 +447,7 @@ describe("Canvas world renderer", () => {
         canvas: { width: 96, height: 96 },
         set strokeStyle(value: string) { currentStroke = value; },
         save() {}, restore() {}, setTransform() {}, translate() {}, rotate() {}, scale() {},
-        clearRect() {}, fillRect() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {},
+        clearRect() {}, fillRect() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, bezierCurveTo() {},
         arc() {}, ellipse() {}, fill() {}, stroke() { strokes.push(currentStroke); },
         strokeRect() {}, fillText() {}, setLineDash() {}
       } as unknown as CanvasRenderingContext2D;
@@ -482,7 +482,7 @@ describe("Canvas world renderer", () => {
         canvas: { width: 96, height: 96 },
         save() {}, restore() {}, setTransform() {}, translate() {}, rotate() {}, scale() {},
         clearRect() {}, fillRect() { calls.fillRect += 1; }, beginPath() {}, closePath() {},
-        moveTo() {}, lineTo() {}, arc() { calls.arc += 1; }, ellipse() {}, fill() {},
+        moveTo() {}, lineTo() {}, bezierCurveTo() {}, arc() { calls.arc += 1; }, ellipse() {}, fill() {},
         stroke() { calls.stroke += 1; },
         strokeRect() { calls.strokeRect += 1; }, fillText() {}, setLineDash() {}
       } as unknown as CanvasRenderingContext2D;
@@ -586,7 +586,7 @@ describe("Canvas world renderer", () => {
         canvas: { width: 96, height: 96 },
         save() {}, restore() {}, setTransform() {}, translate() {}, rotate() {}, scale() {},
         clearRect() {}, fillRect() { calls.fillRect += 1; }, beginPath() {}, closePath() {},
-        moveTo() {}, lineTo() {}, arc() {},
+        moveTo() {}, lineTo() {}, bezierCurveTo() {}, arc() {},
         ellipse(x: number, y: number, rx: number, ry: number) {
           calls.ellipse += 1;
           if (x === 0.025 && y === 0.3 && rx === 0.27 && ry === 0.105) calls.baseEllipse = true;

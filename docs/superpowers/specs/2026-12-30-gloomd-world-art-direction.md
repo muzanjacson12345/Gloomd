@@ -1,3 +1,5 @@
+> **Superseded:** This historical art-direction note predates the user's 2026-12-30 correction. For current inhabitant art, use rounded, non-human organism/species tokens (pebble/blob/soft-capsule shapes), not head/body/limb humanoid silhouettes. The current rules are in the world-art ecology/families design spec.
+
 # Gloomd World Art Direction
 
 **Date:** 2026-12-30  

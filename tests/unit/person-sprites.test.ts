@@ -3,49 +3,118 @@ import { drawPersonSprite } from "../../src/render/person-sprites";
 import type { PersonSpriteState } from "../../src/render/person-sprites";
 
 function makeContext() {
-  const calls = { fill: 0, stroke: 0, moveTo: 0, lineTo: 0, ellipse: 0, fillRect: 0 };
+  const calls = {
+    fill: 0,
+    stroke: 0,
+    moveTo: 0,
+    lineTo: 0,
+    bezierCurveTo: 0,
+    arc: 0,
+    ellipse: 0,
+    fillRect: 0,
+    scales: [] as Array<[number, number]>,
+    moves: [] as Array<[number, number]>,
+    curves: [] as number[][]
+  };
   const context = {
-    save() {}, restore() {}, translate() {}, rotate() {}, scale() {},
+    save() {}, restore() {}, translate() {}, rotate() {},
+    scale(x: number, y: number) { calls.scales.push([x, y]); },
     beginPath() {}, closePath() {},
-    moveTo() { calls.moveTo += 1; }, lineTo() { calls.lineTo += 1; },
-    ellipse() { calls.ellipse += 1; }, arc() {},
-    fill() { calls.fill += 1; }, stroke() { calls.stroke += 1; },
-    fillRect() { calls.fillRect += 1; }, strokeRect() {}, setLineDash() {}
+    moveTo(x: number, y: number) { calls.moveTo += 1; calls.moves.push([x, y]); },
+    lineTo() { calls.lineTo += 1; },
+    bezierCurveTo(...points: number[]) { calls.bezierCurveTo += 1; calls.curves.push(points); },
+    arc() { calls.arc += 1; },
+    ellipse() { calls.ellipse += 1; },
+    fill() { calls.fill += 1; },
+    stroke() { calls.stroke += 1; },
+    fillRect() { calls.fillRect += 1; },
+    setLineDash() {}
   } as unknown as CanvasRenderingContext2D;
   return { context, calls };
 }
 
 const neutralState: PersonSpriteState = {
-  selected: false, moving: false, walkPhase: 0, facing: { x: 0, y: -1 },
-  cargoColour: null, bodyScale: 1, zoom: 8
+  selected: false,
+  moving: false,
+  walkPhase: 0,
+  facing: { x: 0, y: -1 },
+  cargoColour: null,
+  bodyScale: 1,
+  bodyColour: "#71876a",
+  accentColour: "#d5c7a0",
+  shape: "round",
+  zoom: 8
 };
 
-describe("minimal flat person sprites", () => {
-  it("draws a simple head, body and limbs without a face or circular base", () => {
+describe("minimal organic inhabitant tokens", () => {
+  it("draws one soft asymmetrical organism rather than a human body or circular base", () => {
     const { context, calls } = makeContext();
     drawPersonSprite(context, { x: 4, y: 7 }, neutralState);
-    expect(calls.fill).toBeGreaterThan(0);
-    expect(calls.stroke).toBeGreaterThan(0);
-    expect(calls.moveTo).toBeGreaterThan(0);
-    expect(calls.lineTo).toBeGreaterThan(0);
+
+    expect(calls.bezierCurveTo).toBeGreaterThanOrEqual(4);
+    expect(calls.fill).toBe(1);
+    expect(calls.stroke).toBe(1);
+    expect(calls.lineTo).toBe(0);
+    expect(calls.arc).toBe(0);
+    expect(calls.ellipse).toBe(0);
+    expect(calls.fillRect).toBe(0);
+  });
+
+  it("uses three visibly different stable organism outlines", () => {
+    const silhouettes = (["round", "oval", "drop"] as const).map((shape) => {
+      const { context, calls } = makeContext();
+      drawPersonSprite(context, { x: 4, y: 7 }, { ...neutralState, shape });
+      expect(calls.bezierCurveTo).toBeGreaterThanOrEqual(4);
+      return JSON.stringify(calls.curves);
+    });
+    expect(new Set(silhouettes).size).toBe(3);
+  });
+
+  it("keeps selection visible with four restrained corner brackets, not a base ring", () => {
+    const { context, calls } = makeContext();
+    drawPersonSprite(context, { x: 4, y: 7 }, { ...neutralState, selected: true });
+
+    expect(calls.lineTo).toBeGreaterThanOrEqual(8);
+    expect(calls.arc).toBe(0);
     expect(calls.ellipse).toBe(0);
   });
 
-  it("adds a selected cue and a small cargo shape only when those states are present", () => {
+  it("shows carried material as one tiny trailing marker rather than a backpack", () => {
     const { context, calls } = makeContext();
     drawPersonSprite(context, { x: 4, y: 7 }, {
-      ...neutralState, selected: true, moving: true, walkPhase: 0.6, cargoColour: "#b69a68"
+      ...neutralState,
+      cargoColour: "#c98267"
     });
-    expect(calls.stroke).toBeGreaterThan(0);
-    expect(calls.fillRect).toBeGreaterThan(0);
+
+    expect(calls.fill).toBe(2);
+    expect(calls.moves[0]).toEqual([-0.04, 0.28]);
+    expect(calls.fillRect).toBe(0);
+    expect(calls.arc).toBe(0);
   });
 
-  it("does not mutate the person position or animation state", () => {
+  it("uses only a gentle squash while moving and keeps age scale separate", () => {
+    const stationary = makeContext();
+    const moving = makeContext();
+    drawPersonSprite(stationary.context, { x: 4, y: 7 }, neutralState);
+    drawPersonSprite(moving.context, { x: 4, y: 7 }, {
+      ...neutralState,
+      moving: true,
+      walkPhase: 0.8,
+      bodyScale: 0.76
+    });
+
+    expect(moving.calls.scales[0]).not.toEqual(stationary.calls.scales[0]);
+    expect(moving.calls.lineTo).toBe(0);
+  });
+
+  it("does not mutate the inhabitant position or animation state", () => {
     const { context } = makeContext();
     const position = { x: 4, y: 7 };
     const state = { ...neutralState, facing: { x: 1, y: 0 } };
     const before = structuredClone(state);
+
     drawPersonSprite(context, position, state);
+
     expect(position).toEqual({ x: 4, y: 7 });
     expect(state).toEqual(before);
   });
