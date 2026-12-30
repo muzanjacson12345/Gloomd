@@ -1,6 +1,6 @@
 import { advanceAge, advancePregnancies, careForDependants, getLifeStage, getLifeStageFoodMultiplier, resolveNaturalDeaths, reviewConceptions } from "./lifecycle";
 import { updateRelationships } from "./relationships";
-import { assignHouseholdHome, reconcileHouseholdHomes } from "./households";
+import { assignHouseholdHome, processAdultHouseholdTransitions, reconcileHouseholdHomes } from "./households";
 import { createRandom } from "./random";
 import { getSeasonForTick, TICKS_PER_SEASON } from "./calendar";
 import { advanceFarmPlots, canPrepareFarmPlot, clearWitheredFarmPlot, FARM_LEGUME_SELECTION_THRESHOLD, FARM_SOIL_FERTILITY_PLANTING_THRESHOLD, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
@@ -1866,7 +1866,9 @@ function startShelter(
     status: "under_construction",
     workDone: 0,
     workRequired: SHELTER_WORK_TICKS,
-    builderId: agent.id
+    builderId: agent.id,
+    capacity: 2,
+    dependentCapacity: 1
   };
 
   // The shared material bundle is withdrawn atomically after a safe site is found.
@@ -2182,6 +2184,7 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
   for (let index = 0; index < ticks; index += 1) {
     world.tick += 1;
     advanceAge(world, 1);
+    processAdultHouseholdTransitions(world);
 
     if (world.tick > 0 && world.tick % TICKS_PER_SEASON === 0) {
       const season = getSeasonForTick(world.tick);
