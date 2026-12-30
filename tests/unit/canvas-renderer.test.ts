@@ -413,6 +413,51 @@ describe("Canvas world renderer", () => {
     });
     expect(calls.arc).toBe(0);
   });
+  it("labels only selected inhabitants at close zoom instead of covering the map", () => {
+    const world = createWorld(922, { width: 16, height: 16 });
+    const makeWorker = (id: string, x: number) => ({
+      id,
+      name: id,
+      ageYears: 24,
+      x,
+      y: 8,
+      traits: { curiosity: 0.5, diligence: 0.5, sociability: 0.5 },
+      needs: { hunger: 20, thirst: 20, energy: 100, health: 100 },
+      inventory: { food: 0, fish: 0, wood: 0, stone: 0 },
+      role: "hauler" as const,
+      currentGoal: "gather_wood" as const,
+      perceptionRadius: 12,
+      alive: true,
+      homeId: null,
+      buildingId: null
+    });
+    world.agents = [makeWorker("worker-a", 7), makeWorker("worker-b", 9)];
+    const calls = { fillText: 0 };
+    const context = {
+      canvas: { width: 160, height: 120 },
+      save() {}, restore() {}, setTransform() {}, translate() {}, scale() {},
+      clearRect() {}, fillRect() {}, beginPath() {}, closePath() {},
+      moveTo() {}, lineTo() {}, bezierCurveTo() {}, arc() {}, ellipse() {},
+      fill() {}, stroke() {}, strokeRect() {}, fillText() { calls.fillText += 1; }, setLineDash() {}
+    } as unknown as CanvasRenderingContext2D;
+    const renderer = new CanvasWorldRenderer();
+    const camera = createCamera(world.width, world.height, 12);
+    const viewport = { width: 160, height: 120 };
+    const layers = {
+      terrain: false, resources: false, agents: false, buildings: false,
+      stockpile: false, activities: true
+    };
+
+    renderer.render(world, camera, context, viewport, layers);
+    expect(calls.fillText).toBe(0);
+
+    renderer.render(world, camera, context, viewport, {
+      ...layers,
+      selectedAgentIds: ["worker-a"]
+    });
+    expect(calls.fillText).toBe(1);
+  });
+
   it("marks actual stored food and fish at the communal stockpile", () => {
     const world = createWorld(42, { width: 16, height: 16 });
     world.stockpile.inventory.food = 5;
