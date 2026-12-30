@@ -87,7 +87,7 @@ describe("minimal organic inhabitant tokens", () => {
 
     const eyeRadii = calls.ellipses.slice(0, 2).map((ellipse) => ellipse[2]);
     expect(eyeRadii).toHaveLength(2);
-    expect(eyeRadii[0] * 3).toBeGreaterThanOrEqual(0.24);
+    expect((eyeRadii[0] ?? 0) * 3).toBeGreaterThanOrEqual(0.24);
     expect(eyeRadii[1]).toBe(eyeRadii[0]);
   });
 
