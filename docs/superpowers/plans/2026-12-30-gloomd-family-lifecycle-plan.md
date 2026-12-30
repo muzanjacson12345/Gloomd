@@ -156,3 +156,20 @@
 - Focused lifecycle/relationship/save tests, npm run typecheck, full npm test and npm run build.
 - Simulate at 0.5×, 1×, 2× and 4× and prove only lifecycle progression changes.
 - Test save/reload during relationship formation, pregnancy, birth and caregiving.
+
+
+## Persistent data interfaces pinned for implementation
+
+The following shapes are part of this plan so the migration and runtime tasks share one contract:
+
+- LifeCycleRate is exactly 0.5 | 1 | 2 | 4. WorldState.lifeCycleRate defaults to 1.
+- LifeStage is exactly "infant" | "child" | "adolescent" | "adult" | "elder"; getLifeStage derives it from fractional Agent.ageYears using boundaries 2, 12, 18 and 65.
+- ReproductiveProfile is exactly "gestational" | "fertilising" | "none". It is internal simulation data and must not appear in person sprites, role visuals or ordinary workforce dashboards. Starter profiles are seeded; legacy profiles are derived deterministically from the world seed and agent ID.
+- Pregnancy is { partnerId: string; conceivedAtTick: number; progressYears: number }. At the default 1× rate, gestation completes at 0.75 progress-years. Changing the lifecycle rate changes progress only on subsequent simulation ticks.
+- SocialRelationship is { id: string; firstAgentId: string; secondAgentId: string; kind: "partner"; strength: number; formedAtTick: number; lastContactTick: number }. Pair ordering is stable and strength is bounded 0–100.
+- Household is { id: string; memberIds: string[]; guardianIds: string[]; homeBuildingId: string | null }. Membership IDs must refer to existing agents; a dead adult may remain in family history but is removed from guardian eligibility.
+- Agent family fields are parentIds: string[], childIds: string[], partnerId: string | null, householdId: string | null, pregnancy: Pregnancy | null and reproductiveProfile: ReproductiveProfile.
+- WorldState stores relationships: SocialRelationship[] and households: Household[].
+- Building gains a persisted capacity field. Legacy shelters migrate to capacity 5. Occupancy is calculated from living inhabitants whose homeId points to the building; it is not a second independently maintained count.
+
+Save-version rule: root ecology is schema v10. This family/lifecycle stage starts from v10 and raises WORLD_SAVE_VERSION to 11. The migration tests must cover v9 -> v10 -> v11 and direct loading of old IndexedDB/JSON saves.
