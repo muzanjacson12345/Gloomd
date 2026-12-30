@@ -109,6 +109,10 @@ export function drawPersonSprite(
   const eyeRadius = Number.isFinite(state.zoom) && state.zoom < 5
     ? Math.min(0.12, Math.max(0.045, 0.24 / Math.max(1, state.zoom)))
     : 0.045;
+  const eyeHeight = eyeRadius === 0.045 ? 0.052 : eyeRadius * (0.052 / 0.045);
+  const pupilRadiusX = eyeRadius === 0.045 ? 0.019 : eyeRadius * (0.019 / 0.045);
+  const pupilRadiusY = eyeRadius === 0.045 ? 0.026 : eyeRadius * (0.026 / 0.045);
+  const pupilOffsetY = eyeRadius === 0.045 ? 0.018 : eyeRadius * 0.4;
   const eyeOffset = eyeRadius * 1.6;
   const eyeY = -0.13;
 
@@ -116,14 +120,14 @@ export function drawPersonSprite(
   // rotation turns them with the body, so the gaze direction stays readable.
   context.fillStyle = "#f0e7d0";
   context.beginPath();
-  context.ellipse(-eyeOffset, eyeY, eyeRadius, eyeRadius * 1.16, 0, 0, Math.PI * 2);
-  context.ellipse(eyeOffset, eyeY, eyeRadius, eyeRadius * 1.16, 0, 0, Math.PI * 2);
+  context.ellipse(-eyeOffset, eyeY, eyeRadius, eyeHeight, 0, 0, Math.PI * 2);
+  context.ellipse(eyeOffset, eyeY, eyeRadius, eyeHeight, 0, 0, Math.PI * 2);
   context.fill();
 
   context.fillStyle = "#25352d";
   context.beginPath();
-  context.ellipse(-eyeOffset, eyeY - eyeRadius * 0.4, eyeRadius * 0.42, eyeRadius * 0.58, 0, 0, Math.PI * 2);
-  context.ellipse(eyeOffset, eyeY - eyeRadius * 0.4, eyeRadius * 0.42, eyeRadius * 0.58, 0, 0, Math.PI * 2);
+  context.ellipse(-eyeOffset, eyeY - pupilOffsetY, pupilRadiusX, pupilRadiusY, 0, 0, Math.PI * 2);
+  context.ellipse(eyeOffset, eyeY - pupilOffsetY, pupilRadiusX, pupilRadiusY, 0, 0, Math.PI * 2);
   context.fill();
 
   context.restore();

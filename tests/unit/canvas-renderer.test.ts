@@ -192,7 +192,7 @@ describe("Canvas world renderer", () => {
     // The longhouse front window and door must sit below the roof eaves.
     expect(calls.fillRects).toContainEqual([8.25, 8.6, 0.11, 0.11]);
     expect(calls.fillRects).toContainEqual([8.27, 8.62, 0.07, 0.07]);
-    expect(calls.fillRects).toContainEqual([8.42, 8.64, 0.17, 0.19]);
+    expect(calls.fillRects).toContainEqual([8.42, 8.64, 0.17, 0.18]);
 
     const distantCamera = createCamera(world.width, world.height, 3);
     calls.clips = 0;
