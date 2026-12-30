@@ -1583,7 +1583,11 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
   }
 
   const fillRole = (role: AgentRole, targetCount: number, reason: string): void => {
-    const lockedCount = role === "farmer" ? lockedFarmers : lockedBuilders;
+    const lockedCount = role === "forager" ? lockedForagers
+      : role === "fisher" ? lockedFishers
+        : role === "hauler" ? lockedHaulers
+          : role === "farmer" ? lockedFarmers
+            : lockedBuilders;
     const slots = Math.max(0, targetCount - lockedCount);
     if (slots === 0) return;
     const roleCandidates = [...remaining].sort((left, right) =>
@@ -1595,6 +1599,8 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
     }
   };
 
+  fillRole("forager", plan.staffing.foragerWorkers,
+    "the settlement needs a bounded food scout because no known food patch is currently actionable");
   fillRole("farmer", plan.staffing.farmerWorkers,
     "the settlement has actionable field work and growing food needs");
   fillRole("builder", plan.staffing.builderWorkers,
