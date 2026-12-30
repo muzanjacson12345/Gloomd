@@ -175,6 +175,14 @@ export function createAppShell(root: HTMLElement): AppShell {
             <div class="world-overview-stat"><span>STORED GOODS</span><strong id="stockpile-summary">WOOD 00 · STONE 00</strong></div>
             <div class="world-overview-stat"><span>NATURAL RESOURCES</span><strong id="resource-summary">FOOD — · FISH — · WOOD — · STONE —</strong></div>
             <p>These totals describe current world state. Select a resource on the map to inspect its remaining quantity and recovery.</p>
+            <section class="event-feed" aria-label="Recent world events">
+              <div class="feed-heading"><span>FIELD NOTES</span><span class="live-indicator">● LIVE</span></div>
+              <ul id="event-list" class="event-list"><li class="empty-event">The world is waking up.</li></ul>
+            </section>
+            <div class="minimap-wrap">
+              <div class="minimap-heading"><span>WORLD MAP</span><small>CLICK TO REPOSITION</small></div>
+              <canvas id="minimap" class="minimap" width="180" height="120" aria-label="World minimap; click to move the camera"></canvas>
+            </div>
           </div>
         </section>
         <section class="drawer-view drawer-layers-view" data-drawer-panel="layers" aria-label="Map layers and observation" hidden>
@@ -315,11 +323,6 @@ export function createAppShell(root: HTMLElement): AppShell {
         <button class="speed-button" data-speed="2" type="button" aria-pressed="false">2×</button>
         <button class="speed-button" data-speed="4" type="button" aria-pressed="false">4×</button>
       </nav>
-      <section class="event-feed" aria-label="Recent world events">
-        <div class="feed-heading"><span>FIELD NOTES</span><span class="live-indicator">● LIVE</span></div>
-        <ul id="event-list" class="event-list"><li class="empty-event">The world is waking up.</li></ul>
-      </section>
-      <canvas id="minimap" class="minimap" width="180" height="120" aria-label="World minimap; click to move the camera"></canvas>
       <button id="restore-ui" class="restore-ui-button" type="button" hidden>SHOW INTERFACE</button>
       <div class="map-hint">DRAG TO PAN <span>·</span> SCROLL TO ZOOM <span>·</span> CLICK AN INHABITANT TO INSPECT <span>·</span> SELECT INHABITANTS TO BOX-SELECT</div>
     </section>
