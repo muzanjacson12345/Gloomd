@@ -16,8 +16,19 @@ function memoryStorage() {
 }
 
 describe("interface layout preferences", () => {
-  it("starts with every display section available", () => {
+  it("starts with core controls available while keeping the minimap and map hint out of the way", () => {
     expect(loadLayoutPreferences(null)).toEqual(DEFAULT_LAYOUT_PREFERENCES);
+    expect(DEFAULT_LAYOUT_PREFERENCES).toMatchObject({
+      stats: true,
+      mapTools: true,
+      mapLayers: true,
+      activity: true,
+      events: true,
+      minimap: false,
+      playback: true,
+      mapHint: false,
+      inspector: true
+    });
   });
 
   it("loads only known boolean settings and preserves defaults for newer options", () => {
