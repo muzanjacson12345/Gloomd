@@ -409,9 +409,9 @@ function createTerrain(
         waterKind = ocean ? "ocean" : "freshwater";
         terrain = "water";
         walkable = false;
-      } else if (elevationValue >= 0.82) {
+      } else if (elevationValue >= 0.9) {
         terrain = "mountain";
-      } else if (elevationValue >= 0.69) {
+      } else if (elevationValue >= 0.78) {
         terrain = "hill";
       } else if (moistureValue >= 0.57) {
         terrain = "forest";

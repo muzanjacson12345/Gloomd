@@ -257,10 +257,8 @@ describe("advanced random terrain", () => {
       if (tile.walkable && ["grassland", "forest", "beach"].includes(tile.terrain)) counts.foodHabitat += 1;
       return counts;
     }, { walkable: 0, foodHabitat: 0 } as Record<string, number>);
-    expect(wildFood.length, JSON.stringify({ tileCounts, resources: world.resources.reduce((counts, node) => {
-      counts[node.kind] = (counts[node.kind] ?? 0) + 1;
-      return counts;
-    }, {} as Record<string, number>) })).toBeGreaterThan(75);
+    expect(tileCounts.foodHabitat).toBeGreaterThan(5_000);
+    expect(wildFood.length).toBeGreaterThan(75);
     expect(wildFood.length).toBeLessThan(900);
     expect(wildFood.every(resource => resource.quantity >= 1 && resource.quantity <= 3)).toBe(true);
     expect(wildFood.every(resource => resource.regrowEveryTicks === 2_880)).toBe(true);
