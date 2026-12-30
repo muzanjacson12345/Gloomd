@@ -139,7 +139,7 @@ export function createAppShell(root: HTMLElement): AppShell {
           </aside>
 
         </section>
-        <section class="drawer-view" data-drawer-panel="selection" aria-label="Selected person or world object" hidden>
+        <section class="drawer-view" data-drawer-panel="selection" aria-label="Selected inhabitant or world object" hidden>
           <div id="selection-empty" class="drawer-empty-state">Select an inhabitant, resource, building or tile to inspect it.</div>
           <aside class="agent-inspector" id="agent-inspector" aria-label="Selected inhabitant" hidden>
             <div class="inspector-topline"><span>WORLD INSPECTOR</span><button id="close-inspector" class="close-button" type="button" aria-label="Close profile">×</button></div>
@@ -197,7 +197,7 @@ export function createAppShell(root: HTMLElement): AppShell {
             <div class="overlay-knowledge-key" aria-label="Map knowledge colours">
               <span class="route-colour-key-heading">MAP KNOWLEDGE</span>
               <div class="knowledge-key-row"><i class="knowledge-swatch is-unknown"></i><span><strong>NO TINT</strong> Unknown — the terrain stays visible</span></div>
-              <div class="knowledge-key-row"><i class="knowledge-swatch is-personal"></i><span><strong>AMBER</strong> Private notes — at least one villager has seen it</span></div>
+              <div class="knowledge-key-row"><i class="knowledge-swatch is-personal"></i><span><strong>AMBER</strong> Private notes — at least one inhabitant has seen it</span></div>
               <div class="knowledge-key-row"><i class="knowledge-swatch is-shared"></i><span><strong>GREEN</strong> Shared map — recorded for the settlement</span></div>
               <p class="overlay-note">Amber and green are light tints, not solid tiles, so you can see the terrain underneath. Amber is private knowledge; it is not automatically known by everyone. Nearby inhabitants who can see one another may exchange notes, and discoveries are published to the settlement map when an inhabitant returns within one tile of the stockpile.</p>
             </div>
