@@ -6,14 +6,14 @@ export interface MapLegendItem {
 }
 
 export const TERRAIN_LEGEND_ITEMS: readonly MapLegendItem[] = [
-  { label: "OCEAN", color: "#294650" },
-  { label: "FRESHWATER", color: "#3a6871" },
-  { label: "RIVER", color: "#477987" },
-  { label: "COAST / BEACH", color: "#a79772" },
-  { label: "GRASSLAND", color: "#697b57" },
-  { label: "FOREST", color: "#385541" },
-  { label: "HILLS", color: "#777854" },
-  { label: "MOUNTAINS", color: "#858980" }
+  { label: "OCEAN", color: "#254a57" },
+  { label: "FRESHWATER", color: "#3e7180" },
+  { label: "RIVER", color: "#4a8190" },
+  { label: "COAST / BEACH", color: "#b7a078" },
+  { label: "GRASSLAND", color: "#6f8b58" },
+  { label: "FOREST", color: "#3f5f42" },
+  { label: "HILLS", color: "#858258" },
+  { label: "MOUNTAINS", color: "#88938e" }
 ] as const;
 
 export const MAP_SYMBOL_LEGEND_ITEMS: readonly (MapLegendItem & { shape: "dot" | "square" })[] = [
@@ -74,35 +74,35 @@ export function getTerrainBaseColour(tile: Tile, x: number, y: number): string {
 
   switch (tile.terrain) {
     case "water":
-      base = tile.waterKind === "ocean" ? "#294650" : "#3a6871";
+      base = tile.waterKind === "ocean" ? "#254a57" : "#3e7180";
       break;
     case "river":
-      base = "#477987";
+      base = "#4a8190";
       break;
     case "beach":
-      base = "#a79772";
+      base = "#b7a078";
       break;
     case "grassland":
       if (moisture < 0.32) {
-        base = mixHex("#a08d60", "#858658", moisture / 0.32);
+        base = mixHex("#aa9568", "#8c8b58", moisture / 0.32);
       } else if (moisture > 0.72) {
-        base = mixHex("#617a55", "#47714e", (moisture - 0.72) / 0.28);
+        base = mixHex("#6a865a", "#4b7951", (moisture - 0.72) / 0.28);
       } else {
-        base = mixHex("#697b57", "#617650", (moisture - 0.32) / 0.4);
+        base = mixHex("#6f8b58", "#657c50", (moisture - 0.32) / 0.4);
       }
       break;
     case "forest":
-      base = mixHex("#304a37", "#527149", (moisture - 0.42) / 0.58);
+      base = mixHex("#35533b", "#56794a", (moisture - 0.42) / 0.58);
       break;
     case "hill":
-      base = mixHex("#747653", "#96916c", (elevation - 0.69) / 0.13);
+      base = mixHex("#7b7b56", "#9b946e", (elevation - 0.69) / 0.13);
       break;
     case "mountain":
-      base = mixHex("#68736d", "#b4b9b0", (elevation - 0.82) / 0.18);
+      base = mixHex("#6b7770", "#b8beb2", (elevation - 0.82) / 0.18);
       break;
   }
 
-  const variation = (terrainVariation(x, y, 17) - 0.5) * 0.075;
+  const variation = (terrainVariation(x, y, 17) - 0.5) * 0.085;
   const colour = shade(base, variation);
   if (!tileCache) {
     tileCache = new Map<string, { signature: string; colour: string }>();

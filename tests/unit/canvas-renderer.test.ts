@@ -421,6 +421,48 @@ describe("Canvas world renderer", () => {
     expect(calls.moveTo).toBeGreaterThanOrEqual(4);
   });
 
+
+  it("reserves the villager selection halo for the selected person", () => {
+    const renderVillager = (selected: boolean): string[] => {
+      const world = createWorld(42, { width: 16, height: 16 });
+      world.agents = [{
+        id: "villager-selection-test",
+        name: "Kemi",
+        ageYears: 24,
+        x: 8,
+        y: 8,
+        traits: { curiosity: 0.5, diligence: 0.5, sociability: 0.5 },
+        needs: { hunger: 20, thirst: 20, energy: 100, health: 100 },
+        inventory: { food: 0, fish: 0, wood: 0, stone: 0 },
+        role: "generalist",
+        currentGoal: "wait",
+        perceptionRadius: 12,
+        alive: true,
+        homeId: null,
+        buildingId: null
+      }];
+      const strokes: string[] = [];
+      let currentStroke = "";
+      const context = {
+        canvas: { width: 96, height: 96 },
+        set strokeStyle(value: string) { currentStroke = value; },
+        save() {}, restore() {}, setTransform() {}, translate() {}, rotate() {}, scale() {},
+        clearRect() {}, fillRect() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {},
+        arc() {}, ellipse() {}, fill() {}, stroke() { strokes.push(currentStroke); },
+        strokeRect() {}, fillText() {}, setLineDash() {}
+      } as unknown as CanvasRenderingContext2D;
+      const camera = createCamera(world.width, world.height, 8);
+      new CanvasWorldRenderer().render(world, camera, context, { width: 96, height: 96 }, {
+        terrain: false, resources: false, buildings: false, stockpile: false, agents: true,
+        selectedAgentId: selected ? "villager-selection-test" : null
+      });
+      return strokes;
+    };
+
+    expect(renderVillager(false)).not.toContain("#f0d99f");
+    expect(renderVillager(true)).toContain("#f0d99f");
+  });
+
 });
 
   
