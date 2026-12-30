@@ -96,6 +96,34 @@ describe("autonomous agents and consequential actions", () => {
     expect(agent.needs.energy).toBe(60);
   });
 
+  it("sleeps at its assigned shelter and uses the sheltered recovery rate", () => {
+    const world = makeWorld();
+    world.buildings.push({
+      id: "assigned-home",
+      kind: "shelter",
+      x: 5,
+      y: 5,
+      status: "complete",
+      workDone: 12,
+      workRequired: 12,
+      builderId: "builder",
+      capacity: 5
+    });
+    const agent = makeAgent({
+      x: 5,
+      y: 4,
+      homeId: "assigned-home",
+      needs: { hunger: 0, thirst: 0, energy: 20, health: 100 },
+      currentGoal: "wait"
+    });
+    world.agents.push(agent);
+
+    stepWorld(world);
+
+    expect(agent.currentGoal).toBe("sleep");
+    expect(agent.needs.energy).toBe(24);
+  });
+
   it("keeps following its current freshwater bank when another bank appears closer", () => {
     const world = makeWorld();
     const firstWater = world.tiles[1]?.[6];
