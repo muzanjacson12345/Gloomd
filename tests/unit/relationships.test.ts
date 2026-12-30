@@ -149,4 +149,77 @@ describe("relationship and household foundations", () => {
     expect(first.partnerId).toBe(second.id);
     expect(third.partnerId).toBeNull();
   });
+  it("forms a couple household without absorbing either partner's parents or siblings", () => {
+    const { world, first, second } = nearbyAdultPair();
+    const parentA = agent("parent-a", 2, 2, 58);
+    const siblingA = agent("sibling-a", 3, 2, 30);
+    const parentB = agent("parent-b", 58, 42, 60);
+    const siblingB = agent("sibling-b", 57, 42, 31);
+    for (const relative of [parentA, siblingA, parentB, siblingB]) relative.alive = false;
+
+    first.parentIds = [parentA.id];
+    parentA.childIds = [first.id, siblingA.id];
+    siblingA.parentIds = [parentA.id];
+    second.parentIds = [parentB.id];
+    parentB.childIds = [second.id, siblingB.id];
+    siblingB.parentIds = [parentB.id];
+    first.householdId = "household-a";
+    second.householdId = "household-b";
+    world.agents = [first, second, parentA, siblingA, parentB, siblingB];
+    world.households = [
+      { id: "household-a", memberIds: [first.id, parentA.id, siblingA.id], guardianIds: [parentA.id, first.id], homeBuildingId: null },
+      { id: "household-b", memberIds: [second.id, parentB.id, siblingB.id], guardianIds: [parentB.id, second.id], homeBuildingId: null }
+    ];
+
+    for (let encounter = 1; encounter <= 24; encounter += 1) {
+      world.tick = encounter * 60;
+      updateRelationships(world);
+    }
+
+    const couple = world.households?.find(item => item.id === first.householdId);
+    expect(couple).toBeDefined();
+    expect(new Set(couple?.memberIds)).toEqual(new Set([first.id, second.id]));
+    expect(world.households?.find(item => item.id === "household-a")?.memberIds)
+      .toEqual(expect.arrayContaining([parentA.id, siblingA.id]));
+    expect(world.households?.find(item => item.id === "household-b")?.memberIds)
+      .toEqual(expect.arrayContaining([parentB.id, siblingB.id]));
+    expect(parentA.householdId).toBe("household-a");
+    expect(parentB.householdId).toBe("household-b");
+  });
+
+  it("moves linked dependent children into the couple household but keeps co-parents as guardians", () => {
+    const { world, first, second } = nearbyAdultPair();
+    const childA = agent("child-a", first.x, first.y, 8);
+    const childB = agent("child-b", first.x, first.y, 14);
+    const coParentA = agent("co-parent-a", 55, 40, 29);
+    const coParentB = agent("co-parent-b", 54, 40, 29);
+    first.parentIds = [];
+    first.childIds = [childA.id];
+    second.childIds = [childB.id];
+    childA.parentIds = [first.id, coParentA.id];
+    childB.parentIds = [second.id, coParentB.id];
+    first.householdId = "household-first";
+    second.householdId = "household-second";
+    childA.householdId = "household-first";
+    childB.householdId = "household-second";
+    world.agents = [first, second, childA, childB, coParentA, coParentB];
+    world.households = [
+      { id: "household-first", memberIds: [first.id, childA.id], guardianIds: [first.id, coParentA.id], homeBuildingId: null },
+      { id: "household-second", memberIds: [second.id, childB.id], guardianIds: [second.id, coParentB.id], homeBuildingId: null }
+    ];
+
+    for (let encounter = 1; encounter <= 24; encounter += 1) {
+      world.tick = encounter * 60;
+      updateRelationships(world);
+    }
+
+    const couple = world.households?.find(item => item.id === first.householdId);
+    expect(new Set(couple?.memberIds)).toEqual(new Set([first.id, second.id, childA.id, childB.id]));
+    expect(couple?.guardianIds).toEqual(expect.arrayContaining([first.id, second.id, coParentA.id, coParentB.id]));
+    expect(couple?.memberIds).not.toContain(coParentA.id);
+    expect(couple?.memberIds).not.toContain(coParentB.id);
+    expect(childA.parentIds).toEqual([first.id, coParentA.id]);
+    expect(childB.parentIds).toEqual([second.id, coParentB.id]);
+  });
+
 });
