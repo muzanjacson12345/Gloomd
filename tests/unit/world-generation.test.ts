@@ -44,6 +44,26 @@ describe("procedural world generation", () => {
     expect(world.resources.some((node: { x: number; y: number; quantity: number }) => node.x === world.stockpile.x && node.y === world.stockpile.y && node.quantity > 0)).toBe(false);
   });
 
+  it("creates fewer and smaller resource patches at low abundance without removing essential resource kinds", () => {
+    const scarce = createWorld(4444, { width: 128, height: 96, resourceAbundance: 0.25 });
+    const normal = createWorld(4444, { width: 128, height: 96, resourceAbundance: 0.55 });
+    const abundant = createWorld(4444, { width: 128, height: 96, resourceAbundance: 1 });
+    const quantity = (world: WorldState) => world.resources.reduce((sum, resource) => sum + resource.quantity, 0);
+
+    expect(scarce.resources.length).toBeLessThan(normal.resources.length);
+    expect(normal.resources.length).toBeLessThan(abundant.resources.length);
+    expect(quantity(scarce)).toBeLessThan(quantity(normal));
+    expect(quantity(normal)).toBeLessThan(quantity(abundant));
+    for (const kind of ["wild_food", "fish", "wood", "stone"]) {
+      expect(scarce.resources.some(resource => resource.kind === kind)).toBe(true);
+    }
+  });
+
+  it("rejects resource abundance outside the supported range", () => {
+    expect(() => createWorld(1, { resourceAbundance: 0.1 })).toThrow(/abundance/i);
+    expect(() => createWorld(1, { resourceAbundance: 1.01 })).toThrow(/abundance/i);
+  });
+
   it("rejects dimensions that are too small or too large", async () => {
     const modulePath = "../../src/core/world-generation.ts";
     const worldModule = await import(/* @vite-ignore */ modulePath).catch(() => null);
