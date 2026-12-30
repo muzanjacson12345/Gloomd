@@ -81,7 +81,7 @@
 - Produce `getUnhousedHousingGroups(world: WorldState): HousingGroup[]`; each living household is one atomic group, while each unpartnered/unhoused resident without a household is a one-person group. A group includes stable ID, member IDs and required capacity.
 - Reuse `DEFAULT_SHELTER_CAPACITY` from `src/core/lifecycle.ts`; occupancy counts all living agents whose homeId is the candidate building, including housemates from other households.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `assigns all living household members to a completed shelter without exceeding capacity`.
   - `refuses to split a family across two shelters when no one shelter can fit the group`.
   - `reuses free completed shelter capacity before reporting a new housing need`.
@@ -91,26 +91,26 @@
   - `reconciliation is idempotent and does not reassign a shelter owned by an unrelated group`.
   - Extend the shelter-completion simulation test: completing a shelter for a household assigns its builder and all eligible living members and sets Household.homeBuildingId.
 
-- [ ] **Step 2: Run focused RED**
+- [x] **Step 2: Run focused RED**
   - Run: `npm test -- tests/unit/households.test.ts tests/unit/simulation.test.ts tests/unit/lifecycle.test.ts`
   - Expected: the new household helper imports fail or the new assertions fail because the module/assignment behavior does not exist.
 
-- [ ] **Step 3: Implement household home allocation**
+- [x] **Step 3: Implement household home allocation**
   - Count current living occupants, excluding members of the group being reassigned when computing post-move occupancy.
   - Allocate the whole family group to an existing completed shelter only when all members fit; never evict unrelated residents.
   - If no existing building fits, leave the household home unresolved and let the normal builder work create a shelter need.
   - On shelter completion, call the shared assignment helper; a builder with no household receives an individual home without creating a fake household.
   - Allow physical housemates from different households, but keep each Household.homeBuildingId and member list independent.
 
-- [ ] **Step 4: Add safe reconciliation**
+- [x] **Step 4: Add safe reconciliation**
   - Repair only clear cases: members demonstrably share one completed home and fit, or one member has a valid home that can fit the whole group.
   - Leave conflicting/missing/over-capacity cases unresolved. Do not rewrite family membership during load repair.
 
-- [ ] **Step 5: Run focused GREEN**
+- [x] **Step 5: Run focused GREEN**
   - Run: `npm test -- tests/unit/households.test.ts tests/unit/simulation.test.ts tests/unit/lifecycle.test.ts`
   - Expected: all focused household, shelter and lifecycle tests pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
   - `fix: assign complete households to capacity-safe shelters`
 
 ### Task 3: Sleeping at assigned homes and truthful conception readiness
