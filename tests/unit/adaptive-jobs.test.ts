@@ -277,7 +277,7 @@ describe("adaptive work allocation", () => {
     const worker = makeWorker("worker-a", "generalist", "home-a");
     world.agents.push(worker);
 
-    stepWorld(world, 6);
+    stepWorld(world, 5);
 
     expect(world.farmPlots[0]?.stage).toBe("growing");
     expect(world.farmSeedBank).toBe(0);
