@@ -42,27 +42,27 @@
 - Use the same summary calculations from both `renderWorldObjectInspector` and the hover tooltip; avoid maintaining separate growth, occupancy, recovery or reservation formulas.
 - Tooltip supports farm_plot, building, resource and stockpile only. It returns null for tile.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `builds farm progress, soil, expected harvest and reservation from authoritative farm data`.
   - `builds building progress, occupancy and sleeping count from the current world`.
   - `builds resource remaining, recovery state and worksite reservation`.
   - `builds stockpile inventory against capacity without inventing values`.
   - `does not create a tooltip summary for ordinary terrain tiles`.
 
-- [ ] **Step 2: Run focused RED**
+- [x] **Step 2: Run focused RED**
   - Run: `npm test -- tests/unit/world-hover.test.ts`
   - Expected: the new summary module/function is not present and the tests fail to compile.
 
-- [ ] **Step 3: Extract the shared summary model**
+- [x] **Step 3: Extract the shared summary model**
   - Move the existing inspector's real values into a pure summary builder.
   - Keep DOM creation separate; the click inspector renders all rows and the hover view renders only its compact subset.
   - Derive building occupancy/sleeping from living Agent.homeId/currentGoal and household data.
 
-- [ ] **Step 4: Run focused GREEN**
+- [x] **Step 4: Run focused GREEN**
   - Run: `npm test -- tests/unit/world-hover.test.ts`
   - Expected: all summary tests pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
   - `refactor: share world object summary data between inspector and hover`
 
 ### Task 2: Delayed hover state and map input cancellation
@@ -80,7 +80,7 @@
 - Produce a small `DelayedWorldHover<T>` controller with schedule/cancel semantics and a 550 ms delay, tested with Vitest fake timers.
 - On timer expiry, convert canvas-local screen point with `screenToWorld`, call `findWorldObjectAtPoint`, and re-resolve the selected object against current world state.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `emits a canvas-local hover point while the pointer is not captured`.
   - `clears hover immediately when pan or rectangle selection begins`.
   - `clears hover on pointerleave, pointercancel and detach`.
@@ -89,20 +89,20 @@
   - `cancels the pending tooltip when pointer moves to another object or leaves`.
   - `does not show stale tooltip data if the object is removed before the timer fires`.
 
-- [ ] **Step 2: Run focused RED**
+- [x] **Step 2: Run focused RED**
   - Run: `npm test -- tests/unit/map-input.test.ts tests/unit/world-hover.test.ts`
   - Expected: hover events/controller are absent and the new tests fail.
 
-- [ ] **Step 3: Implement cancellable hover**
+- [x] **Step 3: Implement cancellable hover**
   - Use canvas-local CSS-pixel coordinates based on getBoundingClientRect; do not scale by backing store unless a drawing-pixel API is used.
   - Keep the same object identity under the pointer for the entire delay; moving to a different identity resets the timer.
   - Cancel on pointerdown/capture, selection mode, hide UI, pointerleave, pointercancel and detach.
 
-- [ ] **Step 4: Run focused GREEN**
+- [x] **Step 4: Run focused GREEN**
   - Run: `npm test -- tests/unit/map-input.test.ts tests/unit/world-hover.test.ts`
   - Expected: all event and timing tests pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
   - `feat: add delayed non-interactive map object hover`
 
 ### Task 3: Map-first presentation and clutter reduction
@@ -121,32 +121,32 @@
 - Add one tooltip element to AppShell; it must be aria-live polite only if content changes and pointer-events none.
 - Remove automatic labels for unselected inhabitants while retaining activity rings/colour overlays and selected-agent labels.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `does not draw automatic activity text over every unselected inhabitant at close zoom`.
   - `continues to label an explicitly selected inhabitant in a crowd`.
   - `keeps click-to-inspect and map navigation available with tooltip visible`.
   - `clamps the tooltip within each viewport edge`.
   - `hides empty Selected Details until a selection or explicit view is opened`.
 
-- [ ] **Step 2: Run focused RED**
+- [x] **Step 2: Run focused RED**
   - Run: `npm test -- tests/unit/canvas-renderer.test.ts tests/unit/interface-navigation.test.ts tests/unit/map-input.test.ts`
   - Expected: automatic labels are still drawn and tooltip shell/presentation assertions fail.
 
-- [ ] **Step 3: Implement map-first hover surface**
+- [x] **Step 3: Implement map-first hover surface**
   - Add the small DOM tooltip and style it consistently with the existing dark/earthy interface.
   - Position near pointer, flip sides at edges and clamp to viewport.
   - Render concise status/progress rows only; keep the full inspector on click.
   - Cancel and hide on UI hide, view change, selection mode and teardown.
 
-- [ ] **Step 4: Remove map clutter**
+- [x] **Step 4: Remove map clutter**
   - Draw labels only for selected/focused inhabitants; leave activity colour rings and optional route overlays intact.
   - Keep normal selection, click and dragging paths unchanged.
 
-- [ ] **Step 5: Run focused GREEN**
+- [x] **Step 5: Run focused GREEN**
   - Run the focused command from Step 2 plus `npm test -- tests/unit/world-hover.test.ts`.
   - Expected: selected labels, navigation and hover all pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
   - `feat: make map object inspection hover-first and uncluttered`
 
 ## Verification
