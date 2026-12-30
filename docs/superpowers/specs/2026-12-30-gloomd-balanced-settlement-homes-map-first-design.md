@@ -45,7 +45,7 @@ The source was reviewed on main at the baseline above.
 - Household creation currently merges entire existing household records when two partnered adults came from different households. This can accidentally combine parents and siblings with a new couple instead of creating a household for the couple and their dependants.
 - The family and reproduction foundations already exist: relationships, household records, reproductive profiles, pregnancy, birth, ageing, guardian references and a family inspector are implemented.
 - Conception is intentionally conditional: eligible adult partners need adequate health, a shared completed household home with spare capacity, at least two days of food cover, no active pregnancy or birth cooldown, and population below the cap. Eligible pairs are considered once per simulated day with the existing deterministic 5% chance. Gestation is 0.75 simulated years, approximately 90 simulated days at the normal lifecycle rate.
-- Because completed homes are not linked back to households, the housing requirement can block conception even when a builder has a visible completed shelter. The slow daily chance and long gestation also mean births should not be expected during a short experiment.
+- Because completed homes are not linked back to households, the housing requirement can block conception even when a builder has a visible completed shelter. Relationship formation still requires repeated real, visible encounters; this design does not auto-pair adults or change attraction/conception probability. The slow daily chance and long gestation also mean births should not be expected during a short experiment.
 
 ### 3.3 Buildings and object information
 
@@ -129,7 +129,7 @@ The work cycle remains demand-driven and reservation-based.
 7. Assign spare adults to bounded exploration while reachable unmapped frontiers exist and higher-priority work is covered.
 8. Use existing household care and knowledge-sharing opportunities when relevant. Do not create decorative tasks that consume no useful world action.
 
-The work planner must calculate the number of shelter material bundles from actual unhoused residents, effective shelter capacity, funded stock, material already carried by workers and active construction. It must not use total population alone as a proxy for the exact number of houses still needed. Food remains bounded by the existing per-capita reserve and stockpile capacity.
+The work planner must calculate the number of shelter material bundles from actual pending housing groups: each family household is one group, and an unpartnered resident without a home is a one-person group. Use effective shelter capacity, funded stock, material already carried by workers and active construction. Do not use total population alone as a proxy for the exact number of houses still needed, and do not plan unrelated shared occupancy to fill spare beds. Food remains bounded by the existing per-capita reserve and stockpile capacity.
 
 Worksite claims remain exclusive. Two farmers must not be assigned to the same plot, and two workers must not be given the same finite resource patch. If an assignment becomes invalid, release it and find another reachable task.
 
@@ -155,14 +155,16 @@ The existing fields remain the source of truth:
 **When a shelter is completed**
 - Set the builder's homeId to the completed shelter.
 - If the builder belongs to a household, set that household's homeBuildingId and assign the living household members to the same home, provided the whole group fits within capacity.
+- If the builder has no household, the completed shelter remains that person's individual home; do not group unrelated single residents into a family household merely to fill empty capacity.
 - Never overfill a shelter or silently take a home away from an unrelated household.
 - If a household cannot fit in the available shelter, leave its shared home unresolved and keep it as a real housing need for the work planner.
 
 **When a partnership forms**
 - Create a household for the new couple and their dependent children.
-- Move the partners out of their prior household memberships without absorbing the partners' parents, siblings or other unrelated members.
-- Preserve biological parent/child links and living guardian links even when household membership changes.
-- Reuse a completed home only when it can accommodate the new household without displacing other residents. Otherwise the new household remains unhoused until a shelter is completed for it.
+- Move the partners out of their prior household memberships without absorbing the partners' parents, siblings or other unrelated members. Move with them only the living dependent children who belong to either partner's former household and for whom that partner is a guardian; other members stay with the former household.
+- Preserve biological parent/child links and living guardian links even when household membership changes. A living co-parent may remain a guardian without becoming a member of the new couple's household.
+- Reuse a completed home only when all of its current living occupants are members of the new household and the whole new household fits within capacity. If both partners have separate one-person homes, choose one suitable home deterministically and release the other once it is empty. Otherwise the partners leave former household homes, remain unhoused together, and the housing planner creates a real new shelter need.
+- Unrelated single residents do not become roommates. A couple's household home belongs to that couple and its dependants.
 - When both partners share a completed home, Household.homeBuildingId must point to that building.
 
 **Existing saves**
