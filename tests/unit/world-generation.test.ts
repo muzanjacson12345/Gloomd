@@ -251,7 +251,8 @@ describe("advanced random terrain", () => {
     const wildFood = world.resources.filter(resource => resource.kind === "wild_food");
     const roots = world.resources.filter(resource => resource.kind === "roots");
 
-    const tileCounts = world.tiles.flat().reduce((counts, tile) => {
+    type HabitatCounts = { walkable: number; foodHabitat: number; [terrain: string]: number };
+    const tileCounts = world.tiles.flat().reduce<HabitatCounts>((counts, tile) => {
       counts[tile.terrain] = (counts[tile.terrain] ?? 0) + 1;
       if (tile.walkable) counts.walkable += 1;
       if (tile.walkable && ["grassland", "forest", "beach"].includes(tile.terrain)) counts.foodHabitat += 1;

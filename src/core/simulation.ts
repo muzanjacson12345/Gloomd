@@ -1461,7 +1461,7 @@ function hasUsefulWorkReservation(world: WorldState, agent: Agent): boolean {
   if (reservation.kind === "resource") {
     const resource = world.resources.find((candidate) => candidate.id === reservation.targetId);
     if (!resource || !isResourceHarvestable(resource)) return false;
-    if (resource.kind === "wild_food" || resource.kind === "fish") {
+    if (resource.kind === "wild_food" || resource.kind === "fish" || resource.kind === "roots") {
       return committedFoodUnits(world) < sharedFoodReserveTarget(world);
     }
     return committedMaterialCount(world, resource.kind) <
@@ -2151,7 +2151,7 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
     const recoveredRootPatches = advanceRootPatchRecovery(world);
     for (const patch of recoveredRootPatches) {
       emit(world, emitted, null, "roots_regrown",
-        "A root plant has fully regrown and can be uprooted again.");
+        "A root plant at " + (patch.x + 1) + ", " + (patch.y + 1) + " has fully regrown and can be uprooted again.");
     }
 
     for (const resource of world.resources) {
