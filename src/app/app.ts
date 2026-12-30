@@ -333,7 +333,7 @@ function startWorld(
 
     if (selectedAgentId) {
       const target = selectedAgent();
-      renderAgentInspector(shell, target, target ? getAgentWorkReservation(world, target.id) ?? null : null);
+      renderAgentInspector(shell, target, target ? getAgentWorkReservation(world, target.id) ?? null : null, world);
       shell.selectionEmptyState.hidden = target !== null;
 
     } else {
@@ -853,7 +853,7 @@ function startWorld(
         renderWorldObjectInspector(shell, world, selectedWorldObject);
       } else {
         const current = selectedAgent();
-        if (current) renderAgentInspector(shell, current, getAgentWorkReservation(world, current.id) ?? null);
+        if (current) renderAgentInspector(shell, current, getAgentWorkReservation(world, current.id) ?? null, world);
         else selectAgent(null);
       }
     }

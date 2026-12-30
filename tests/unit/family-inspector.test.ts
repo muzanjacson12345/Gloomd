@@ -35,7 +35,7 @@ function makeBuilding(options: Partial<Building> = {}): Building {
     status: "complete",
     workDone: 100,
     workRequired: 100,
-    builderId: "parent",
+    builderId: "parent-id",
     ...options
   };
 }
@@ -43,8 +43,8 @@ function makeBuilding(options: Partial<Building> = {}): Building {
 function makeHousehold(options: Partial<Household> = {}): Household {
   return {
     id: "family",
-    memberIds: ["parent", "partner", "child"],
-    guardianIds: ["parent", "partner"],
+    memberIds: ["parent-id", "partner-id", "child-id"],
+    guardianIds: ["parent-id", "partner-id"],
     homeBuildingId: "home",
     ...options
   };
@@ -52,19 +52,19 @@ function makeHousehold(options: Partial<Household> = {}): Household {
 
 describe("family inspector model", () => {
   it("resolves a selected inhabitant's life stage and family names without showing internal IDs", () => {
-    const child = makeAgent("child", {
+    const child = makeAgent("child-id", {
       name: "Mira",
       ageYears: 7,
-      parentIds: ["parent", "missing-parent"],
-      partnerId: "partner",
-      childIds: ["grandchild", "dead-child"]
+      parentIds: ["parent-id", "missing-parent-id"],
+      partnerId: "partner-id",
+      childIds: ["grandchild-id", "dead-child-id"]
     });
     const worldAgents = [
       child,
-      makeAgent("parent", { name: "Ari", alive: false }),
-      makeAgent("partner", { name: "Sena" }),
-      makeAgent("grandchild", { name: "Nilo", ageYears: 1 }),
-      makeAgent("dead-child", { name: "Esi", alive: false })
+      makeAgent("parent-id", { name: "Ari", alive: false }),
+      makeAgent("partner-id", { name: "Sena" }),
+      makeAgent("grandchild-id", { name: "Nilo", ageYears: 1 }),
+      makeAgent("dead-child-id", { name: "Esi", alive: false })
     ];
 
     const model = buildFamilyInspectorModel(child, {
@@ -73,26 +73,26 @@ describe("family inspector model", () => {
       buildings: []
     });
 
-    expect(model.lifeStage).toBe("child");
+    expect(model.lifeStage).toBe("child-id");
     expect(model.ageLabel).toBe("7 YEARS");
     expect(model.partner).toBe("Sena");
     expect(model.parents).toEqual(["Ari (DECEASED)", "UNKNOWN"]);
     expect(model.children).toEqual(["Nilo", "Esi (DECEASED)"]);
-    expect(JSON.stringify(model)).not.toContain("partner");
-    expect(JSON.stringify(model)).not.toContain("grandchild");
+    expect(JSON.stringify(model)).not.toContain("partner-id");
+    expect(JSON.stringify(model)).not.toContain("grandchild-id");
   });
 
   it("counts only living household members and uses the shelter's real capacity", () => {
-    const selected = makeAgent("parent", { householdId: "family" });
+    const selected = makeAgent("parent-id", { householdId: "family" });
     const agents = [
       selected,
-      makeAgent("partner", { alive: true }),
-      makeAgent("child", { ageYears: 4 }),
-      makeAgent("deceased", { alive: false })
+      makeAgent("partner-id", { alive: true }),
+      makeAgent("child-id", { ageYears: 4 }),
+      makeAgent("deceased-id", { alive: false })
     ];
     const model = buildFamilyInspectorModel(selected, {
       agents,
-      households: [makeHousehold({ memberIds: ["parent", "partner", "child", "deceased"] })],
+      households: [makeHousehold({ memberIds: ["parent-id", "partner-id", "child-id", "deceased-id"] })],
       buildings: [makeBuilding({ capacity: 4 })]
     });
 
@@ -105,10 +105,10 @@ describe("family inspector model", () => {
   });
 
   it("uses the legacy shelter capacity when a building has no capacity field", () => {
-    const selected = makeAgent("parent", { householdId: "family" });
+    const selected = makeAgent("parent-id", { householdId: "family" });
     const model = buildFamilyInspectorModel(selected, {
-      agents: [selected, makeAgent("partner")],
-      households: [makeHousehold({ memberIds: ["parent", "partner"] })],
+      agents: [selected, makeAgent("partner-id")],
+      households: [makeHousehold({ memberIds: ["parent-id", "partner-id"] })],
       buildings: [makeBuilding({ capacity: undefined })]
     });
 
@@ -121,11 +121,11 @@ describe("family inspector model", () => {
   });
 
   it("shows pregnancy progress and the recorded co-parent, clamped to gestation bounds", () => {
-    const selected = makeAgent("parent", {
-      partnerId: "partner",
-      pregnancy: { partnerId: "partner", conceivedAtTick: 10, progressYears: GESTATION_YEARS / 2 }
+    const selected = makeAgent("parent-id", {
+      partnerId: "partner-id",
+      pregnancy: { partnerId: "partner-id", conceivedAtTick: 10, progressYears: GESTATION_YEARS / 2 }
     });
-    const agents = [selected, makeAgent("partner", { name: "Tavi" })];
+    const agents = [selected, makeAgent("partner-id", { name: "Tavi" })];
     const context = { agents, households: [], buildings: [] };
 
     expect(buildFamilyInspectorModel(selected, context).pregnancy).toEqual({
@@ -133,10 +133,10 @@ describe("family inspector model", () => {
       partner: "Tavi"
     });
 
-    selected.pregnancy = { partnerId: "partner", conceivedAtTick: 10, progressYears: 999 };
+    selected.pregnancy = { partnerId: "partner-id", conceivedAtTick: 10, progressYears: 999 };
     expect(buildFamilyInspectorModel(selected, context).pregnancy?.progressPercent).toBe(100);
 
-    selected.pregnancy = { partnerId: "partner", conceivedAtTick: 10, progressYears: -1 };
+    selected.pregnancy = { partnerId: "partner-id", conceivedAtTick: 10, progressYears: -1 };
     expect(buildFamilyInspectorModel(selected, context).pregnancy?.progressPercent).toBe(0);
   });
 

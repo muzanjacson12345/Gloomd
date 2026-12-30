@@ -1982,3 +1982,20 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   outline-offset: 2px;
 }
 .lifecycle-control-hint { margin: -5px 1px 2px; }
+
+
+/* Compact family/life summary in the selected inhabitant inspector. */
+.inspector-family-panel {
+  padding-top: 2px;
+  border-top: 1px solid rgba(220,228,206,.08);
+}
+.inspector-family-progress {
+  display: grid;
+  gap: 5px;
+  padding: 5px 0 7px;
+}
+.inspector-family-progress .workforce-progress {
+  width: 100%;
+  height: 5px;
+  margin: 0;
+}
