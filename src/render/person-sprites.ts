@@ -1,5 +1,7 @@
 import type { GridPoint } from "../core/types";
 
+export type OrganismShape = "round" | "oval" | "drop";
+
 export interface PersonSpriteState {
   selected: boolean;
   moving: boolean;
@@ -7,95 +9,109 @@ export interface PersonSpriteState {
   facing: GridPoint;
   cargoColour: string | null;
   bodyScale: number;
-  bodyColour?: string;
-  headColour?: string;
+  bodyColour: string;
+  accentColour: string;
+  shape: OrganismShape;
   zoom: number;
 }
 
+function traceOrganism(context: CanvasRenderingContext2D, shape: OrganismShape): void {
+  context.beginPath();
+
+  if (shape === "oval") {
+    context.moveTo(-0.02, -0.23);
+    context.bezierCurveTo(-0.19, -0.26, -0.32, -0.13, -0.3, 0.025);
+    context.bezierCurveTo(-0.28, 0.19, -0.13, 0.25, 0.05, 0.235);
+    context.bezierCurveTo(0.22, 0.22, 0.32, 0.095, 0.28, -0.065);
+    context.bezierCurveTo(0.245, -0.205, 0.13, -0.25, -0.02, -0.23);
+  } else if (shape === "drop") {
+    context.moveTo(-0.025, -0.285);
+    context.bezierCurveTo(-0.105, -0.205, -0.275, -0.105, -0.27, 0.045);
+    context.bezierCurveTo(-0.265, 0.205, -0.12, 0.265, 0.035, 0.255);
+    context.bezierCurveTo(0.19, 0.25, 0.285, 0.135, 0.265, -0.005);
+    context.bezierCurveTo(0.245, -0.145, 0.075, -0.235, -0.025, -0.285);
+  } else {
+    context.moveTo(-0.055, -0.255);
+    context.bezierCurveTo(-0.205, -0.285, -0.29, -0.16, -0.265, -0.015);
+    context.bezierCurveTo(-0.29, 0.145, -0.165, 0.255, -0.015, 0.245);
+    context.bezierCurveTo(0.145, 0.27, 0.285, 0.155, 0.265, -0.015);
+    context.bezierCurveTo(0.25, -0.175, 0.105, -0.275, -0.055, -0.255);
+  }
+
+  context.closePath();
+}
+
 /**
- * A deliberately quiet, flat villager token.
- * Occupation is communicated by the People drawer, not clothing, badges or props.
+ * Draws a compact, non-human organism token.
+ * Its rounded, slightly irregular silhouette is the complete inhabitant; role,
+ * condition and identity details remain in the observer UI.
  */
 export function drawPersonSprite(
   context: CanvasRenderingContext2D,
   position: GridPoint,
   state: PersonSpriteState
 ): void {
-  const bob = state.moving ? Math.abs(state.walkPhase) * 0.035 : 0;
-  const legSwing = state.moving ? state.walkPhase * 0.085 : 0;
   const facing = state.facing;
   const angle = Math.atan2(facing.x, -facing.y);
-  const bodyColour = state.bodyColour ?? "#647764";
-  const headColour = state.headColour ?? "#b98768";
+  const ageScale = Number.isFinite(state.bodyScale)
+    ? Math.max(0.56, Math.min(1, state.bodyScale))
+    : 1;
+  const movementPulse = state.moving ? Math.sin(state.walkPhase * Math.PI * 2) * 0.035 : 0;
 
   context.save();
   context.translate(position.x + 0.5, position.y + 0.5);
   context.rotate(angle);
-  context.scale(Math.max(0.6, Math.min(1, state.bodyScale)), Math.max(0.6, Math.min(1, state.bodyScale)));
+  context.scale(ageScale * (1 + movementPulse), ageScale * (1 - movementPulse));
 
   if (state.selected) {
     context.strokeStyle = "#f0d99f";
     context.lineWidth = 0.045;
     context.setLineDash([0.1, 0.07]);
     context.beginPath();
-    context.moveTo(-0.34, -0.2);
-    context.lineTo(-0.34, -0.47);
-    context.lineTo(-0.08, -0.47);
-    context.moveTo(0.08, -0.47);
-    context.lineTo(0.34, -0.47);
-    context.lineTo(0.34, -0.2);
-    context.moveTo(0.34, 0.16);
-    context.lineTo(0.34, 0.43);
-    context.lineTo(0.08, 0.43);
-    context.moveTo(-0.08, 0.43);
-    context.lineTo(-0.34, 0.43);
-    context.lineTo(-0.34, 0.16);
+    context.moveTo(-0.36, -0.18);
+    context.lineTo(-0.36, -0.38);
+    context.lineTo(-0.16, -0.38);
+    context.moveTo(0.16, -0.38);
+    context.lineTo(0.36, -0.38);
+    context.lineTo(0.36, -0.18);
+    context.moveTo(0.36, 0.18);
+    context.lineTo(0.36, 0.38);
+    context.lineTo(0.16, 0.38);
+    context.moveTo(-0.16, 0.38);
+    context.lineTo(-0.36, 0.38);
+    context.lineTo(-0.36, 0.18);
     context.stroke();
     context.setLineDash([]);
   }
 
-  // Cargo is a small back-pack shape, shown only while something is carried.
+  // A carried item is a tiny trailing fleck, not a backpack attached to a body.
   if (state.cargoColour) {
     context.fillStyle = "#354236";
-    context.fillRect(-0.22, -0.08 - bob, 0.12, 0.22);
+    context.beginPath();
+    context.moveTo(-0.27, -0.015);
+    context.lineTo(-0.34, 0.055);
+    context.lineTo(-0.275, 0.125);
+    context.lineTo(-0.21, 0.055);
+    context.closePath();
+    context.fill();
+
     context.fillStyle = state.cargoColour;
-    context.fillRect(-0.2, -0.05 - bob, 0.08, 0.12);
+    context.beginPath();
+    context.moveTo(-0.275, 0.005);
+    context.lineTo(-0.31, 0.055);
+    context.lineTo(-0.275, 0.09);
+    context.lineTo(-0.24, 0.055);
+    context.closePath();
+    context.fill();
   }
 
-  // Legs and arms remain readable as the token walks, without detailed clothing.
-  context.strokeStyle = "#303b32";
-  context.lineWidth = 0.075;
-  context.lineCap = "round";
-  context.beginPath();
-  context.moveTo(-0.055, 0.1 - bob);
-  context.lineTo(-0.085 - legSwing, 0.31);
-  context.moveTo(0.055, 0.1 - bob);
-  context.lineTo(0.085 + legSwing, 0.31);
-  context.moveTo(-0.12, -0.11 - bob);
-  context.lineTo(-0.19, 0.07 - bob);
-  context.moveTo(0.12, -0.11 - bob);
-  context.lineTo(0.19, 0.07 - bob);
+  context.fillStyle = state.bodyColour;
+  context.strokeStyle = state.accentColour;
+  context.lineWidth = 0.04;
+  context.lineJoin = "round";
+  traceOrganism(context, state.shape);
+  context.fill();
   context.stroke();
-
-  // A single compact torso silhouette: no role-specific uniform or tool.
-  context.fillStyle = bodyColour;
-  context.beginPath();
-  context.moveTo(-0.14, -0.17 - bob);
-  context.lineTo(-0.095, -0.21 - bob);
-  context.lineTo(0.095, -0.21 - bob);
-  context.lineTo(0.14, -0.17 - bob);
-  context.lineTo(0.12, 0.11 - bob);
-  context.lineTo(0.075, 0.15 - bob);
-  context.lineTo(-0.075, 0.15 - bob);
-  context.lineTo(-0.12, 0.11 - bob);
-  context.closePath();
-  context.fill();
-
-  // Simple round head only; no portrait face, hair detail or headwear.
-  context.fillStyle = headColour;
-  context.beginPath();
-  context.arc(0, -0.31 - bob, 0.105, 0, Math.PI * 2);
-  context.fill();
 
   context.restore();
 }

@@ -1,14 +1,9 @@
-export type AgentHairStyle = "short" | "long" | "tied" | "cropped";
+export type AgentOrganismShape = "round" | "oval" | "drop";
 
 export interface AgentAppearance {
-  skin: string;
-  hair: string;
-  hairStyle: AgentHairStyle;
-  tunic: string;
-  trim: string;
-  trousers: string;
-  shoes: string;
-  pack: string;
+  bodyColour: string;
+  accentColour: string;
+  shape: AgentOrganismShape;
 }
 
 export type BuildingStyle = "cottage" | "longhouse" | "roundhouse";
@@ -26,13 +21,16 @@ export interface BuildingAppearance {
   chimney: string;
 }
 
-const SKIN_COLOURS = ["#d9a47e", "#b77b5d", "#e5b88f", "#875a43", "#c88d69", "#f0c9a0", "#9f694f", "#c58b72"] as const;
-const HAIR_COLOURS = ["#292723", "#4b3529", "#805b36", "#d0b989", "#874b35", "#354437", "#625047"] as const;
-const TUNIC_COLOURS = ["#718b62", "#7e687e", "#a36e58", "#557f91", "#b08b4c", "#8c7959", "#6b8f7b", "#9b7050"] as const;
-const TRIM_COLOURS = ["#e2d1a8", "#d3b77d", "#c5d0ac", "#e0bca3", "#b6c8c0"] as const;
-const TROUSER_COLOURS = ["#4d5148", "#5c5347", "#50515f", "#655b4c", "#485a5a"] as const;
-const SHOE_COLOURS = ["#49372b", "#5a4433", "#3e4039", "#68503b"] as const;
-const PACK_COLOURS = ["#8f6745", "#776b4a", "#9b7655", "#6d6550", "#8b5846"] as const;
+const ORGANISM_BODY_COLOURS = [
+  "#789477", "#87966f", "#718d91", "#a08770",
+  "#8d8298", "#9b786f", "#80929b", "#929a7b",
+  "#6f8b79", "#a09279"
+] as const;
+const ORGANISM_ACCENT_COLOURS = [
+  "#405b47", "#4b5b5d", "#665442, "#5a4d67",
+  "#684b47", "#435964", "#596247", "#5c5149"
+] as const;
+const ORGANISM_SHAPES = ["round", "oval", "drop"] as const;
 
 const ROOF_COLOURS = ["#856348", "#9a744e", "#75604a", "#9b7658", "#806249", "#a17b54"] as const;
 const WALL_COLOURS = ["#c9b38a", "#d2bd94", "#bba984", "#d4c19d", "#c2ad88"] as const;
@@ -54,14 +52,9 @@ function choose<T extends string>(palette: readonly T[], seed: string, feature: 
 /** Stable visual identity only; this never reads or changes simulation randomness. */
 export function getAgentAppearance(id: string): AgentAppearance {
   return {
-    skin: choose(SKIN_COLOURS, id, "skin"),
-    hair: choose(HAIR_COLOURS, id, "hair"),
-    hairStyle: choose(["short", "long", "tied", "cropped"], id, "hair-style"),
-    tunic: choose(TUNIC_COLOURS, id, "tunic"),
-    trim: choose(TRIM_COLOURS, id, "trim"),
-    trousers: choose(TROUSER_COLOURS, id, "trousers"),
-    shoes: choose(SHOE_COLOURS, id, "shoes"),
-    pack: choose(PACK_COLOURS, id, "pack")
+    bodyColour: choose(ORGANISM_BODY_COLOURS, id, "organism-body"),
+    accentColour: choose(ORGANISM_ACCENT_COLOURS, id, "organism-accent"),
+    shape: choose(ORGANISM_SHAPES, id, "organism-shape")
   };
 }
 
