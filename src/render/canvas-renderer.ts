@@ -1631,7 +1631,6 @@ function drawAgentActivities(
     return;
   }
 
-  const showEveryLabel = zoom >= 12 && visible.length <= 24;
   for (const agent of visible) {
     const position = getAgentVisualPosition(world, agent, motion?.getPosition(agent.id, agent) ?? agent);
     context.save();
@@ -1643,9 +1642,9 @@ function drawAgentActivities(
     context.stroke();
     context.restore();
 
-    // Keep the map quiet at normal zoom. Close-up views label a small
-    // settlement; selected people remain labelled even in a larger crowd.
-    if (zoom >= 9 && (showEveryLabel || selectedIds.has(agent.id))) {
+    // Activity text is reserved for explicit selection. Unselected people
+    // keep their task-coloured rings without covering the settlement in labels.
+    if (zoom >= 9 && selectedIds.has(agent.id)) {
       const label = getAgentActivityMapLabel(agent.currentGoal);
       const width = Math.min(5.6, Math.max(1.6, label.length * 0.255 + 0.35));
       const left = position.x + 0.5 - width / 2;
