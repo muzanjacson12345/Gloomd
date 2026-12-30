@@ -29,9 +29,10 @@ None recorded. The RED fixture was corrected to initialize each relative's prior
 - Balanced workforce — Task 2 useful spare work and exploration fallback: complete. Routine scout limit retained at 20%; after flexible food/material/farm work finds no task, an extra bounded scout tier permits up to 30% of living population (max 12). Frontier reservations remain unique. Genuine no-work labels now read “No useful work reachable”; farmer dashboard separates sleeping/resting/crop waiting/no-task. CI run 52801239930: 56 files / 456 tests plus typecheck/build; follow-up dashboard CI run 52802113785: 56 files / 462 tests plus typecheck/build. Key implementation commit: 5b010873; dashboard commits include 99ad625 and 335f325.
 - Building facade: complete. Rebuilt far/close zoom house silhouette with distinct wall/facade and raised pitched roof edges to ~0.53 tile units. Kept construction stages, three deterministic styles, tile clipping and balanced save/restore. Added geometry regression tests for all styles, progressive frames and far zoom. CI run 52802113785: 56 files / 462 tests plus typecheck/build. Implementation commits: 1b994c9, 335f325.
 - Building facade: pending
-- Map-first hover: pending
-- Full tests / typecheck / production build: pending
-- Final whole-branch review: pending
+- Map-first hover: complete. Added pure shared object summaries, 550 ms delayed tooltip, cancellation/stale-object safeguards, pointer-transparent DOM, progress bars, selected-only map labels and per-tile hit-test caching. Tooltip summaries refresh at the existing four-tick cadence. No persistent fields or save migration were added.
+- Release metadata: app 0.1.36; service-worker cache `gloomd-shell-v37`; save schema remains v11.
+- Final release verification: 57 test files / 479 tests, TypeScript type-check and production build passed on implementation head `ffd024604d2b68a31e07c76355becee2e210c0a5` before version-only metadata updates; a new run is required for the final release head.
+- Final whole-branch review: in progress.
 
 ## Verification record
 Record each test-first RED result, GREEN result, CI run, and commit SHA here as work proceeds. A task is complete only after its focused tests pass and its completion command is recorded.
