@@ -1129,7 +1129,7 @@ function drawBuildings(
     context.beginPath();
     if (roundhouse) {
       context.moveTo(x + 0.11, y + 0.51);
-      context.quadraticCurveTo(x + 0.44, y + 0.12, x + 0.5, y + 0.51);
+      context.bezierCurveTo(x + 0.28, y + 0.13, x + 0.48, y + 0.18, x + 0.5, y + 0.51);
       context.closePath();
     } else {
       context.moveTo(x + (longhouse ? 0.11 : 0.21), y + 0.5);
@@ -1159,7 +1159,7 @@ function drawBuildings(
     const doorWidth = roundhouse ? 0.14 : longhouse ? 0.13 : 0.14;
     const doorX = roundhouse ? 0.43 : 0.5 - doorWidth / 2;
     context.fillStyle = appearance.timber;
-    context.fillRect(x + doorX - 0.025, y + 0.635, doorWidth + 0.05, 0.19);
+    context.fillRect(x + doorX + (doorWidth - 0.17) / 2, y + 0.635, 0.17, 0.19);
     context.fillStyle = appearance.door;
     context.fillRect(x + doorX, y + 0.655, doorWidth, 0.165);
     context.fillStyle = "#d9c18e";
