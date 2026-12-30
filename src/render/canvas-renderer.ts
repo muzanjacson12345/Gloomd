@@ -961,7 +961,7 @@ function drawBuildings(
       context.beginPath();
       if (roundhouse) {
         context.moveTo(x + 0.13, y + 0.53);
-        context.quadraticCurveTo(x + 0.5, y + 0.05, x + 0.87, y + 0.53);
+        context.bezierCurveTo(x + 0.22, y + 0.16, x + 0.78, y + 0.16, x + 0.87, y + 0.53);
         context.lineTo(x + 0.13, y + 0.53);
       } else {
         context.moveTo(x + (longhouse ? 0.04 : 0.14), y + 0.54);
@@ -1093,7 +1093,7 @@ function drawBuildings(
     context.beginPath();
     if (roundhouse) {
       context.moveTo(x + 0.08, y + 0.525);
-      context.quadraticCurveTo(x + 0.5, y + 0.015, x + 0.92, y + 0.525);
+      context.bezierCurveTo(x + 0.2, y + 0.11, x + 0.8, y + 0.11, x + 0.92, y + 0.525);
       context.lineTo(x + 0.08, y + 0.525);
     } else {
       const left = longhouse ? 0.04 : 0.13;
@@ -1112,7 +1112,7 @@ function drawBuildings(
     context.beginPath();
     if (roundhouse) {
       context.moveTo(x + 0.11, y + 0.51);
-      context.quadraticCurveTo(x + 0.5, y + 0.075, x + 0.89, y + 0.51);
+      context.bezierCurveTo(x + 0.21, y + 0.13, x + 0.79, y + 0.13, x + 0.89, y + 0.51);
       context.lineTo(x + 0.11, y + 0.51);
     } else {
       const left = longhouse ? 0.09 : 0.19;
