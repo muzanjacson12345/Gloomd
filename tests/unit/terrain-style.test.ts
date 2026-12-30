@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getTerrainBaseColour, terrainVariation, TERRAIN_LEGEND_ITEMS } from "../../src/render/terrain-style";
+import { getBiomeTreeKind, getTerrainBaseColour, terrainVariation, TERRAIN_LEGEND_ITEMS } from "../../src/render/terrain-style";
 import type { Tile } from "../../src/core/types";
 
 function tile(overrides: Partial<Tile> = {}): Tile {
@@ -38,6 +38,26 @@ describe("map terrain appearance", () => {
     const lake = getTerrainBaseColour(tile({ terrain: "water", waterKind: "freshwater", walkable: false }), 2, 3);
     const river = getTerrainBaseColour(tile({ terrain: "river", waterKind: "freshwater", walkable: false }), 2, 3);
     expect(new Set([ocean, lake, river]).size).toBe(3);
+  });
+
+  it("places coordinate-seeded trees in all terrestrial biomes but not water", () => {
+    const cases = [
+      ["grassland", "broadleaf"],
+      ["hill", "conifer"],
+      ["mountain", "conifer"],
+      ["beach", "coastal"]
+    ] as const;
+    for (const [terrain, expected] of cases) {
+      const found = Array.from({ length: 20_000 }, (_, index) => ({
+        x: index % 200,
+        y: Math.floor(index / 200)
+      })).find(point => getBiomeTreeKind(terrain, point.x, point.y) === expected);
+      expect(found, terrain + " should have deterministic decorative trees").toBeDefined();
+      expect(getBiomeTreeKind(terrain, found!.x, found!.y)).toBe(expected);
+    }
+    expect(getBiomeTreeKind("forest", 4, 4)).toBeNull();
+    expect(getBiomeTreeKind("water", 4, 4)).toBeNull();
+    expect(getBiomeTreeKind("river", 4, 4)).toBeNull();
   });
 
   it("provides a visible key for every generated terrain type", () => {
