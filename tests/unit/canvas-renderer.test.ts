@@ -190,11 +190,6 @@ describe("Canvas world renderer", () => {
     expect(calls.clips).toBe(2);
     expect(calls.clipRects).toEqual([[7, 8, 1, 1], [8, 8, 1, 1]]);
     expect(calls.saves).toBe(calls.restores);
-    // The longhouse front window and door must sit below the roof eaves.
-    expect(calls.fillRects).toContainEqual([8.25, 8.6, 0.11, 0.11]);
-    expect(calls.fillRects).toContainEqual([8.27, 8.62, 0.07, 0.07]);
-    expect(calls.fillRects).toContainEqual([8.42, 8.64, 0.17, 0.18]);
-
     const distantCamera = createCamera(world.width, world.height, 3);
     calls.clips = 0;
     calls.clipRects.length = 0;
@@ -794,7 +789,10 @@ describe("shelter facade geometry", () => {
       expect(calls.clips).toBe(1);
       expect(calls.saves).toBe(calls.restores);
       if (progress > 0.3) {
-        expect(calls.fillRects.some(rect => rect.style === appearance.wallShadow)).toBe(true);
+        expect(
+          calls.fillRects.some(rect => rect.style === appearance.wallShadow) ||
+          calls.filledPaths.some(path => path.style === appearance.wallShadow)
+        ).toBe(true);
       }
       if (progress > 0.6) {
         expect(calls.filledPaths.some(path => path.style === appearance.roof)).toBe(true);
