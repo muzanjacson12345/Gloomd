@@ -12,7 +12,7 @@ describe("Canvas world renderer", () => {
     const context = {
       canvas: { width: 96, height: 96 },
       save() {}, restore() {}, setTransform() {}, translate() {}, scale() {}, clearRect() {},
-      fillRect(x: number, y: number, width: number, height: number) { calls.fillRect += 1; calls.fillRects.push([x, y, width, height]); },
+      fillRect() { calls.fillRect += 1; },
       beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, bezierCurveTo() {}, arc() {}, ellipse() {},
       fill() {}, stroke() {}, strokeRect() {}, fillText() {}, setLineDash() {}
     } as unknown as CanvasRenderingContext2D;
@@ -159,7 +159,7 @@ describe("Canvas world renderer", () => {
       translate() {},
       scale() {},
       clearRect() {},
-      fillRect() { calls.fillRect += 1; },
+      fillRect(x: number, y: number, width: number, height: number) { calls.fillRect += 1; calls.fillRects.push([x, y, width, height]); },
       beginPath() {},
       closePath() {},
       rect(x: number, y: number, width: number, height: number) { calls.clipRects.push([x, y, width, height]); },
