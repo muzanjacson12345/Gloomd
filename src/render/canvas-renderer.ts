@@ -7,6 +7,7 @@ import type { WorldSelectionRect } from "../ui/selection";
 import type { AgentMotionAnimator } from "./motion";
 import { getTerrainBaseColour, terrainVariation } from "./terrain-style";
 import { ROLE_VISUALS } from "../core/role-visuals";
+import { getAgentAppearance, getBuildingAppearance } from "./appearance";
 import { getAgentVisualPosition } from "../core/movement";
 import { getGoalLineColour } from "./goal-colours";
 import { getChangedTerrainDetailChunkKeys } from "./terrain-cache";
@@ -54,45 +55,76 @@ function drawForestTree(
   scale: number
 ): void {
   const centreX = x + 0.5 + (variation - 0.5) * 0.12;
-  const centreY = y + 0.48 + (terrainVariation(x, y, 23) - 0.5) * 0.1;
+  const centreY = y + 0.46 + (terrainVariation(x, y, 23) - 0.5) * 0.1;
   const canopy = Math.max(0.58, Math.min(1, scale));
 
   context.save();
-  context.fillStyle = "#1b3025";
+  context.fillStyle = "#182d22";
   context.beginPath();
-  context.ellipse(centreX + 0.04, y + 0.84, 0.31 * canopy, 0.11, 0, 0, Math.PI * 2);
+  context.ellipse(centreX + 0.05, y + 0.84, 0.34 * canopy, 0.105, -0.08, 0, Math.PI * 2);
   context.fill();
-  context.fillStyle = "#8d7854";
-  context.fillRect(centreX - 0.045, centreY + 0.13, 0.09, 0.26);
+
+  context.fillStyle = "#755b3c";
+  context.fillRect(centreX - 0.045, centreY + 0.13, 0.09, 0.31);
+  context.fillStyle = "#ad8b5d";
+  context.fillRect(centreX - 0.018, centreY + 0.15, 0.035, 0.24);
 
   if (variation < 0.58) {
-    context.fillStyle = "#294533";
+    context.fillStyle = "#263f2e";
     context.beginPath();
-    context.arc(centreX, centreY - 0.06, 0.31 * canopy, 0, Math.PI * 2);
+    context.ellipse(centreX, centreY - 0.035, 0.32 * canopy, 0.25 * canopy, -0.08, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = "#416849";
+
+    context.fillStyle = "#365c3e";
     context.beginPath();
-    context.arc(centreX - 0.1, centreY - 0.13, 0.19 * canopy, 0, Math.PI * 2);
+    context.ellipse(centreX - 0.13 * canopy, centreY - 0.12 * canopy, 0.2 * canopy, 0.17 * canopy, -0.25, 0, Math.PI * 2);
+    context.ellipse(centreX + 0.13 * canopy, centreY - 0.02, 0.19 * canopy, 0.16 * canopy, 0.22, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = "#5a7950";
+
+    context.fillStyle = "#52774a";
     context.beginPath();
-    context.arc(centreX + 0.11, centreY - 0.04, 0.15 * canopy, 0, Math.PI * 2);
+    context.ellipse(centreX - 0.07 * canopy, centreY - 0.19 * canopy, 0.15 * canopy, 0.115 * canopy, -0.2, 0, Math.PI * 2);
+    context.ellipse(centreX + 0.15 * canopy, centreY - 0.12 * canopy, 0.12 * canopy, 0.105 * canopy, 0.25, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = "#8ca363";
+    context.beginPath();
+    context.arc(centreX - 0.12 * canopy, centreY - 0.21 * canopy, 0.035 * canopy, 0, Math.PI * 2);
+    context.arc(centreX + 0.13 * canopy, centreY - 0.055 * canopy, 0.025 * canopy, 0, Math.PI * 2);
     context.fill();
   } else {
-    context.fillStyle = "#243f31";
+    context.fillStyle = "#223c2c";
     context.beginPath();
-    context.moveTo(centreX, y + 0.13);
-    context.lineTo(centreX - 0.34 * canopy, y + 0.79);
-    context.lineTo(centreX + 0.34 * canopy, y + 0.79);
+    context.moveTo(centreX, y + 0.1);
+    context.lineTo(centreX - 0.35 * canopy, y + 0.78);
+    context.lineTo(centreX + 0.35 * canopy, y + 0.78);
     context.closePath();
     context.fill();
-    context.fillStyle = "#3d6143";
+
+    context.fillStyle = "#365a3d";
     context.beginPath();
-    context.moveTo(centreX, y + 0.29);
-    context.lineTo(centreX - 0.25 * canopy, y + 0.69);
-    context.lineTo(centreX + 0.25 * canopy, y + 0.69);
+    context.moveTo(centreX, y + 0.22);
+    context.lineTo(centreX - 0.29 * canopy, y + 0.66);
+    context.lineTo(centreX + 0.29 * canopy, y + 0.66);
     context.closePath();
     context.fill();
+
+    context.fillStyle = "#507247";
+    context.beginPath();
+    context.moveTo(centreX, y + 0.34);
+    context.lineTo(centreX - 0.21 * canopy, y + 0.55);
+    context.lineTo(centreX + 0.21 * canopy, y + 0.55);
+    context.closePath();
+    context.fill();
+
+    context.strokeStyle = "#77935a";
+    context.lineWidth = 0.035;
+    context.beginPath();
+    context.moveTo(centreX - 0.16 * canopy, y + 0.62);
+    context.lineTo(centreX - 0.27 * canopy, y + 0.62);
+    context.moveTo(centreX + 0.16 * canopy, y + 0.62);
+    context.lineTo(centreX + 0.27 * canopy, y + 0.62);
+    context.stroke();
   }
   context.restore();
 }
@@ -101,38 +133,48 @@ function drawForestTile(
   context: CanvasRenderingContext2D,
   x: number,
   y: number,
-  stock: number | undefined
+  stock: number | undefined,
+  zoom: number
 ): void {
   if (stock === 0) {
-    context.fillStyle = "#756b4c";
+    context.save();
+    context.fillStyle = "#5f6147";
     context.beginPath();
-    context.ellipse(x + 0.5, y + 0.69, 0.43, 0.23, -0.12, 0, Math.PI * 2);
+    context.ellipse(x + 0.5, y + 0.76, 0.38, 0.14, -0.12, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = "#665641";
-    context.fillRect(x + 0.17, y + 0.73, 0.66, 0.13);
-    context.fillStyle = "#927b56";
-    context.fillRect(x + 0.37, y + 0.57, 0.26, 0.2);
-    context.fillStyle = "#c1a77a";
-    context.fillRect(x + 0.4, y + 0.55, 0.18, 0.05);
+    context.fillStyle = "#715539";
+    context.fillRect(x + 0.2, y + 0.68, 0.6, 0.16);
+    context.fillStyle = "#a98d61";
+    context.fillRect(x + 0.37, y + 0.58, 0.26, 0.16);
+    context.fillStyle = "#d1b17c";
+    context.fillRect(x + 0.4, y + 0.57, 0.18, 0.04);
+    context.restore();
     return;
   }
 
   if (stock !== undefined && stock <= 2) {
-    context.fillStyle = "#4d754e";
+    context.save();
+    context.fillStyle = "#263b2a";
     context.beginPath();
-    context.moveTo(x + 0.5, y + 0.42);
-    context.lineTo(x + 0.27, y + 0.82);
-    context.lineTo(x + 0.73, y + 0.82);
-    context.closePath();
+    context.ellipse(x + 0.5, y + 0.81, 0.22, 0.07, 0, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = "#9a8b62";
-    context.fillRect(x + 0.46, y + 0.73, 0.08, 0.15);
+    context.fillStyle = "#806447";
+    context.fillRect(x + 0.47, y + 0.58, 0.06, 0.25);
+    context.fillStyle = "#416747";
+    context.beginPath();
+    context.ellipse(x + 0.5, y + 0.48, 0.14, 0.13, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#789255";
+    context.beginPath();
+    context.arc(x + 0.46, y + 0.43, 0.06, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
     return;
   }
 
   const variation = terrainVariation(x, y, 5);
   const canopyScale = stock === undefined ? 1 : Math.min(1, 0.58 + stock * 0.07);
-  drawForestTree(context, x, y, variation, canopyScale);
+  drawForestTree(context, x, y, variation, canopyScale * (zoom < 7 ? 0.85 : 1));
 }
 
 function drawGrassTexture(
@@ -145,17 +187,29 @@ function drawGrassTexture(
   if (variation > 0.72) return;
 
   context.save();
-  context.globalAlpha = 0.2 + Math.min(0.14, tile.moisture * 0.12);
-  context.strokeStyle = tile.moisture < 0.32 ? "#d5c18a" : "#b4c18b";
+  context.globalAlpha = 0.18 + Math.min(0.16, tile.moisture * 0.14);
+  context.strokeStyle = tile.moisture < 0.32 ? "#d6c18b" : "#b6c792";
   context.lineWidth = 0.035;
-  context.beginPath();
   const startX = x + 0.18 + terrainVariation(x, y, 11) * 0.52;
   const startY = y + 0.34 + terrainVariation(x, y, 13) * 0.38;
+  context.beginPath();
   context.moveTo(startX, startY + 0.08);
   context.lineTo(startX - 0.035, startY - 0.05);
   context.moveTo(startX, startY + 0.08);
   context.lineTo(startX + 0.055, startY - 0.04);
+  context.moveTo(startX + 0.2, startY + 0.1);
+  context.lineTo(startX + 0.18, startY - 0.01);
+  context.moveTo(startX + 0.2, startY + 0.1);
+  context.lineTo(startX + 0.25, startY + 0.015);
   context.stroke();
+
+  if (variation < 0.22) {
+    context.fillStyle = "#e0c77d";
+    context.beginPath();
+    context.arc(x + 0.72, y + 0.3, 0.025, 0, Math.PI * 2);
+    context.arc(x + 0.75, y + 0.33, 0.022, 0, Math.PI * 2);
+    context.fill();
+  }
   context.restore();
 }
 
@@ -167,10 +221,15 @@ function drawBeachTexture(
   if (terrainVariation(x, y, 31) > 0.68) return;
   context.save();
   context.globalAlpha = 0.34;
-  context.fillStyle = "#e0d0a5";
+  context.fillStyle = "#eadbb5";
   context.beginPath();
   context.arc(x + 0.24 + terrainVariation(x, y, 33) * 0.46, y + 0.28 + terrainVariation(x, y, 35) * 0.48, 0.035, 0, Math.PI * 2);
   context.arc(x + 0.67, y + 0.72, 0.025, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#8e8b70";
+  context.beginPath();
+  context.ellipse(x + 0.74, y + 0.28, 0.045, 0.022, 0.4, 0, Math.PI * 2);
+  context.ellipse(x + 0.31, y + 0.78, 0.03, 0.018, -0.3, 0, Math.PI * 2);
   context.fill();
   context.restore();
 }
@@ -276,14 +335,16 @@ function drawWaterTexture(
   if (zoom < 11.5 || terrainVariation(x, y, 53) > 0.62) return;
   const offset = terrainVariation(x, y, 59) * 0.48;
   context.save();
-  context.globalAlpha = tile.waterKind === "ocean" ? 0.18 : 0.24;
-  context.strokeStyle = "#b1d1c8";
+  context.globalAlpha = tile.waterKind === "ocean" ? 0.19 : 0.26;
+  context.strokeStyle = "#b9d8d2";
   context.lineWidth = 0.035;
   context.beginPath();
-  context.moveTo(x + 0.16 + offset, y + 0.32);
-  context.lineTo(x + 0.46 + offset, y + 0.32);
-  context.moveTo(x + 0.25, y + 0.7 - offset * 0.25);
-  context.lineTo(x + 0.56, y + 0.7 - offset * 0.25);
+  context.moveTo(x + 0.12 + offset, y + 0.31);
+  context.lineTo(x + 0.45 + offset, y + 0.31);
+  context.moveTo(x + 0.23, y + 0.68 - offset * 0.25);
+  context.lineTo(x + 0.53, y + 0.68 - offset * 0.25);
+  context.moveTo(x + 0.59 - offset * 0.2, y + 0.47);
+  context.lineTo(x + 0.83 - offset * 0.2, y + 0.47);
   context.stroke();
   context.restore();
 }
@@ -304,29 +365,24 @@ function drawTerrainDetails(
       if (tile.waterKind !== "none") {
         drawShoreline(context, world, x, y, zoom);
         drawWaterTexture(context, x, y, tile, zoom);
-      } else if (zoom >= 4) {
-        if (tile.terrain === "forest" && zoom < 11.5) {
-          context.save();
-          context.fillStyle = "#20392b";
-          context.beginPath();
-          context.arc(x + 0.5, y + 0.48, 0.24, 0, Math.PI * 2);
-          context.fill();
-          context.fillStyle = "#52734b";
-          context.beginPath();
-          context.arc(x + 0.45, y + 0.42, 0.15, 0, Math.PI * 2);
-          context.fill();
-          context.restore();
-        } else if (zoom >= 11.5) {
-        switch (tile.terrain) {
-          case "grassland": drawGrassTexture(context, x, y, tile); break;
-          case "beach": drawBeachTexture(context, x, y); break;
-          case "forest": drawForestTile(context, x, y, woodQuantities.get(`${x}:${y}`)); break;
-          case "hill": drawHillContours(context, x, y, tile.elevation); break;
-          case "mountain": drawMountainPeak(context, x, y, tile.elevation); break;
-          case "water":
-          case "river": break;
-        }
-        }
+        continue;
+      }
+      if (zoom < 4) continue;
+
+      if (tile.terrain === "forest") {
+        drawForestTile(context, x, y, woodQuantities.get(`${x}:${y}`), zoom);
+        continue;
+      }
+      if (zoom < 11.5) continue;
+
+      switch (tile.terrain) {
+        case "grassland": drawGrassTexture(context, x, y, tile); break;
+        case "beach": drawBeachTexture(context, x, y); break;
+        case "hill": drawHillContours(context, x, y, tile.elevation); break;
+        case "mountain": drawMountainPeak(context, x, y, tile.elevation); break;
+        case "water":
+        case "river":
+        case "forest": break;
       }
     }
   }
@@ -353,66 +409,155 @@ function drawTerrain(
 }
 
 function drawFood(context: CanvasRenderingContext2D, x: number, y: number): void {
-  context.fillStyle = "#c57d65";
-  for (const [dx, dy] of [[0.32, 0.48], [0.58, 0.4], [0.52, 0.66]] as const) {
+  context.save();
+  context.fillStyle = "#293b27";
+  context.beginPath();
+  context.ellipse(x + 0.5, y + 0.76, 0.31, 0.09, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#426b3d";
+  context.beginPath();
+  context.ellipse(x + 0.37, y + 0.58, 0.19, 0.16, -0.35, 0, Math.PI * 2);
+  context.ellipse(x + 0.59, y + 0.55, 0.18, 0.17, 0.3, 0, Math.PI * 2);
+  context.ellipse(x + 0.49, y + 0.43, 0.17, 0.15, 0.05, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#7c9a53";
+  context.beginPath();
+  context.ellipse(x + 0.38, y + 0.49, 0.11, 0.08, -0.55, 0, Math.PI * 2);
+  context.ellipse(x + 0.61, y + 0.48, 0.1, 0.07, 0.5, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#c85f50";
+  for (const [dx, dy] of [[0.33, 0.57], [0.51, 0.39], [0.65, 0.59], [0.46, 0.65]] as const) {
     context.beginPath();
-    context.arc(x + dx, y + dy, 0.11, 0, Math.PI * 2);
+    context.arc(x + dx, y + dy, 0.055, 0, Math.PI * 2);
     context.fill();
   }
-  context.strokeStyle = "#9b8b5d";
-  context.lineWidth = 0.055;
+  context.fillStyle = "#efb27a";
   context.beginPath();
-  context.moveTo(x + 0.48, y + 0.4);
-  context.lineTo(x + 0.56, y + 0.25);
-  context.stroke();
+  context.arc(x + 0.49, y + 0.38, 0.018, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
 }
 
 function drawFish(context: CanvasRenderingContext2D, x: number, y: number): void {
   context.save();
-  context.fillStyle = "#77aeb0";
+  context.fillStyle = "#426d72";
   context.beginPath();
-  context.ellipse(x + 0.48, y + 0.5, 0.25, 0.13, -0.12, 0, Math.PI * 2);
-  context.fill();
-  context.beginPath();
-  context.moveTo(x + 0.25, y + 0.5);
-  context.lineTo(x + 0.08, y + 0.34);
-  context.lineTo(x + 0.08, y + 0.66);
+  context.moveTo(x + 0.22, y + 0.5);
+  context.lineTo(x + 0.07, y + 0.34);
+  context.lineTo(x + 0.1, y + 0.51);
+  context.lineTo(x + 0.07, y + 0.67);
   context.closePath();
   context.fill();
-  context.fillStyle = "#d9e1c8";
+
+  context.fillStyle = "#75aeb0";
   context.beginPath();
-  context.arc(x + 0.61, y + 0.46, 0.025, 0, Math.PI * 2);
+  context.ellipse(x + 0.48, y + 0.51, 0.27, 0.15, -0.08, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#9bc2b9";
+  context.beginPath();
+  context.moveTo(x + 0.4, y + 0.39);
+  context.lineTo(x + 0.49, y + 0.27);
+  context.lineTo(x + 0.56, y + 0.4);
+  context.closePath();
+  context.fill();
+
+  context.strokeStyle = "#477d83";
+  context.lineWidth = 0.025;
+  context.beginPath();
+  context.moveTo(x + 0.49, y + 0.41);
+  context.lineTo(x + 0.48, y + 0.62);
+  context.moveTo(x + 0.63, y + 0.45);
+  context.lineTo(x + 0.66, y + 0.56);
+  context.stroke();
+
+  context.fillStyle = "#e8dfc3";
+  context.beginPath();
+  context.arc(x + 0.66, y + 0.47, 0.027, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#273b38";
+  context.beginPath();
+  context.arc(x + 0.67, y + 0.47, 0.012, 0, Math.PI * 2);
   context.fill();
   context.restore();
 }
 
 function drawWood(context: CanvasRenderingContext2D, x: number, y: number): void {
-  context.strokeStyle = "#b19770";
-  context.lineWidth = 0.12;
-  context.lineCap = "round";
+  context.save();
+  context.fillStyle = "#263126";
   context.beginPath();
-  context.moveTo(x + 0.24, y + 0.68);
-  context.lineTo(x + 0.72, y + 0.3);
-  context.moveTo(x + 0.42, y + 0.53);
-  context.lineTo(x + 0.36, y + 0.31);
-  context.moveTo(x + 0.57, y + 0.42);
-  context.lineTo(x + 0.78, y + 0.5);
-  context.stroke();
+  context.ellipse(x + 0.5, y + 0.78, 0.37, 0.08, 0, 0, Math.PI * 2);
+  context.fill();
+
+  const logs = [
+    { x1: x + 0.19, y1: y + 0.62, x2: x + 0.73, y2: y + 0.35, colour: "#98714b" },
+    { x1: x + 0.26, y1: y + 0.72, x2: x + 0.78, y2: y + 0.48, colour: "#b18a5d" },
+    { x1: x + 0.28, y1: y + 0.47, x2: x + 0.59, y2: y + 0.7, colour: "#8b6848" }
+  ];
+  for (const log of logs) {
+    context.strokeStyle = "#4a3929";
+    context.lineWidth = 0.16;
+    context.lineCap = "round";
+    context.beginPath();
+    context.moveTo(log.x1, log.y1);
+    context.lineTo(log.x2, log.y2);
+    context.stroke();
+
+    context.strokeStyle = log.colour;
+    context.lineWidth = 0.105;
+    context.beginPath();
+    context.moveTo(log.x1, log.y1);
+    context.lineTo(log.x2, log.y2);
+    context.stroke();
+
+    context.fillStyle = "#d0b58a";
+    context.beginPath();
+    context.arc(log.x1, log.y1, 0.053, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = "#6a5139";
+    context.lineWidth = 0.025;
+    context.beginPath();
+    context.arc(log.x1, log.y1, 0.026, 0, Math.PI * 2);
+    context.stroke();
+  }
+  context.restore();
 }
 
 function drawStone(context: CanvasRenderingContext2D, x: number, y: number): void {
-  context.fillStyle = "#a5aaa5";
+  context.save();
+  context.fillStyle = "#222d2d";
   context.beginPath();
-  context.moveTo(x + 0.2, y + 0.68);
-  context.lineTo(x + 0.3, y + 0.38);
-  context.lineTo(x + 0.62, y + 0.28);
-  context.lineTo(x + 0.82, y + 0.58);
-  context.lineTo(x + 0.68, y + 0.78);
-  context.closePath();
+  context.ellipse(x + 0.51, y + 0.78, 0.38, 0.08, 0, 0, Math.PI * 2);
   context.fill();
-  context.strokeStyle = "#d0d3ca";
-  context.lineWidth = 0.05;
-  context.stroke();
+
+  const rocks = [
+    { points: [[0.19,0.66],[0.27,0.4],[0.48,0.31],[0.59,0.58],[0.48,0.77],[0.27,0.76]], fill: "#858e89", light: "#c1c8bd" },
+    { points: [[0.47,0.68],[0.57,0.42],[0.78,0.38],[0.86,0.62],[0.72,0.78],[0.53,0.76]], fill: "#697775", light: "#aab4ac" }
+  ];
+  for (const rock of rocks) {
+    context.fillStyle = rock.fill;
+    context.beginPath();
+    rock.points.forEach(([px, py], index) => {
+      if (index === 0) context.moveTo(x + px, y + py);
+      else context.lineTo(x + px, y + py);
+    });
+    context.closePath();
+    context.fill();
+    context.strokeStyle = "#46534f";
+    context.lineWidth = 0.035;
+    context.stroke();
+    context.fillStyle = rock.light;
+    context.beginPath();
+    context.moveTo(x + rock.points[0][0] + 0.06, y + rock.points[0][1] - 0.03);
+    context.lineTo(x + rock.points[1][0] + 0.04, y + rock.points[1][1] + 0.03);
+    context.lineTo(x + rock.points[2][0] - 0.02, y + rock.points[2][1] + 0.04);
+    context.closePath();
+    context.fill();
+  }
+  context.restore();
 }
 
 function drawResources(
@@ -550,45 +695,69 @@ function drawFarmPlots(
     if (!isInsideBounds(plot.x, plot.y, bounds)) continue;
     const x = plot.x, y = plot.y;
     if (zoom < 4) {
-      context.fillStyle = plot.stage === "ready" ? "#c5a45f"
-        : plot.stage === "growing" ? "#77966b"
-          : plot.stage === "withered" ? "#65513e" : "#806d50";
-      context.globalAlpha = 0.85;
-      context.fillRect(x + 0.22, y + 0.22, 0.56, 0.56);
+      context.fillStyle = plot.stage === "ready" ? "#d0ae65"
+        : plot.stage === "growing" ? "#789a67"
+          : plot.stage === "withered" ? "#66513d" : "#8a7657";
+      context.globalAlpha = 0.88;
+      context.fillRect(x + 0.18, y + 0.2, 0.64, 0.6);
       context.globalAlpha = 1;
       continue;
     }
+
     context.save();
-    context.fillStyle = "#766344";
-    context.fillRect(x + 0.08, y + 0.12, 0.84, 0.76);
-    context.strokeStyle = "#a48a5e";
-    context.lineWidth = 0.055;
+    context.fillStyle = "#263227";
+    context.beginPath();
+    context.ellipse(x + 0.5, y + 0.83, 0.43, 0.1, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#725d40";
+    context.fillRect(x + 0.08, y + 0.14, 0.84, 0.68);
+    context.fillStyle = "#8b7652";
+    context.fillRect(x + 0.1, y + 0.16, 0.8, 0.05);
+    context.strokeStyle = "#4e412f";
+    context.lineWidth = 0.045;
     for (let row = 0; row < 3; row += 1) {
-      const lineY = y + 0.29 + row * 0.22;
+      const lineY = y + 0.32 + row * 0.18;
       context.beginPath();
       context.moveTo(x + 0.15, lineY);
       context.lineTo(x + 0.85, lineY);
       context.stroke();
     }
+    context.strokeStyle = "#a48b60";
+    context.lineWidth = 0.025;
+    for (let row = 0; row < 3; row += 1) {
+      const lineY = y + 0.35 + row * 0.18;
+      context.beginPath();
+      context.moveTo(x + 0.17, lineY);
+      context.lineTo(x + 0.83, lineY);
+      context.stroke();
+    }
+
     if (plot.stage !== "prepared") {
       const ready = plot.stage === "ready";
       const withered = plot.stage === "withered";
-      context.strokeStyle = withered ? "#84694e" : ready ? "#d6b65f" : "#83a76f";
-      context.fillStyle = withered ? "#8b7353" : ready ? "#d8bd70" : "#789c68";
-      context.lineWidth = 0.065;
+      context.strokeStyle = withered ? "#927252" : ready ? "#d6b45e" : "#83a76d";
+      context.fillStyle = withered ? "#a08459" : ready ? "#e0c36e" : "#7d9d62";
+      context.lineWidth = 0.045;
       for (let row = 0; row < 3; row += 1) {
         for (let column = 0; column < 3; column += 1) {
-          const stemX = x + 0.25 + column * 0.25;
-          const stemY = y + 0.24 + row * 0.22;
+          const stemX = x + 0.25 + column * 0.25 + (terrainVariation(x + column, y + row, 3) - 0.5) * 0.025;
+          const stemY = y + 0.27 + row * 0.18;
+          const height = ready ? 0.15 : withered ? 0.025 : 0.08;
           context.beginPath();
           context.moveTo(stemX, stemY + 0.1);
-          context.lineTo(stemX - 0.035, stemY - (ready ? 0.13 : withered ? 0.015 : 0.07));
-          context.moveTo(stemX, stemY + 0.04);
-          context.lineTo(stemX + (withered ? -0.04 : 0.06), stemY - (withered ? 0.04 : 0.015));
+          context.lineTo(stemX - 0.025, stemY - height);
+          context.moveTo(stemX, stemY + 0.06);
+          context.lineTo(stemX + (withered ? -0.035 : 0.055), stemY - (withered ? 0.015 : 0.02));
           context.stroke();
+          if (!withered) {
+            context.beginPath();
+            context.ellipse(stemX - 0.035, stemY + 0.015, 0.045, 0.022, -0.55, 0, Math.PI * 2);
+            context.ellipse(stemX + 0.04, stemY + 0.035, 0.04, 0.02, 0.55, 0, Math.PI * 2);
+            context.fill();
+          }
           if (ready) {
             context.beginPath();
-            context.arc(stemX - 0.035, stemY - 0.13, 0.045, 0, Math.PI * 2);
+            context.arc(stemX - 0.025, stemY - height, 0.04, 0, Math.PI * 2);
             context.fill();
           }
         }
@@ -610,53 +779,203 @@ function drawBuildings(
     const x = building.x;
     const y = building.y;
     const complete = building.status === "complete";
+    const progress = Math.max(0, Math.min(1, building.workDone / Math.max(1, building.workRequired)));
+    const appearance = getBuildingAppearance(building.id);
 
     if (zoom < 4) {
-      context.fillStyle = complete ? "#d2c092" : "#b58c6d";
-      context.fillRect(x + 0.25, y + 0.25, 0.5, 0.5);
-      if (!complete) {
-        context.strokeStyle = "#e2c99b";
-        context.lineWidth = 0.07;
-        context.strokeRect(x + 0.18, y + 0.18, 0.64, 0.64);
-      }
+      context.save();
+      context.fillStyle = "#1d2a23";
+      context.beginPath();
+      context.ellipse(x + 0.5, y + 0.78, 0.36, 0.11, 0, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = complete ? appearance.roof : appearance.timber;
+      context.beginPath();
+      context.moveTo(x + 0.16, y + 0.62);
+      context.lineTo(x + 0.5, y + 0.23);
+      context.lineTo(x + 0.84, y + 0.62);
+      context.lineTo(x + 0.74, y + 0.78);
+      context.lineTo(x + 0.26, y + 0.78);
+      context.closePath();
+      context.fill();
+      context.restore();
       continue;
     }
 
-    // Low-detail walls and roof keep buildings cheap to draw at close zoom.
-    context.fillStyle = "#18231c";
-    context.fillRect(x + 0.17, y + 0.48, 0.66, 0.39);
-
-    context.fillStyle = complete ? "#b5a17a" : "#8d907a";
-    context.fillRect(x + 0.25, y + 0.46, 0.5, 0.38);
-
-    context.fillStyle = complete ? "#465649" : "#96775e";
+    context.save();
+    context.fillStyle = "#1d2a23";
     context.beginPath();
-    context.moveTo(x + 0.17, y + 0.49);
-    context.lineTo(x + 0.5, y + 0.18);
-    context.lineTo(x + 0.83, y + 0.49);
+    context.ellipse(x + 0.51, y + 0.86, 0.43, 0.12, -0.03, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = "#88765a";
+    context.beginPath();
+    context.moveTo(x + 0.19, y + 0.61);
+    context.lineTo(x + 0.78, y + 0.57);
+    context.lineTo(x + 0.9, y + 0.76);
+    context.lineTo(x + 0.29, y + 0.88);
     context.closePath();
     context.fill();
 
-    if (complete) {
-      context.fillStyle = "#594b39";
-      context.fillRect(x + 0.44, y + 0.63, 0.12, 0.21);
-      context.fillStyle = "#d8c79d";
-      context.fillRect(x + 0.29, y + 0.55, 0.09, 0.09);
-    } else {
-      context.strokeStyle = "#d9c39b";
-      context.lineWidth = 0.045;
+    if (!complete) {
+      const postTop = y + 0.36 - progress * 0.12;
+      context.strokeStyle = "#4a3626";
+      context.lineWidth = 0.095;
+      context.lineCap = "round";
       context.beginPath();
-      context.moveTo(x + 0.22, y + 0.39);
-      context.lineTo(x + 0.22, y + 0.88);
-      context.moveTo(x + 0.78, y + 0.39);
-      context.lineTo(x + 0.78, y + 0.88);
-      context.moveTo(x + 0.22, y + 0.55);
-      context.lineTo(x + 0.78, y + 0.55);
+      context.moveTo(x + 0.23, y + 0.83);
+      context.lineTo(x + 0.23, postTop);
+      context.moveTo(x + 0.75, y + 0.82);
+      context.lineTo(x + 0.75, postTop);
+      context.moveTo(x + 0.49, y + 0.78);
+      context.lineTo(x + 0.49, y + 0.25);
+      context.moveTo(x + 0.23, y + 0.54);
+      context.lineTo(x + 0.75, y + 0.54);
+      context.moveTo(x + 0.23, y + 0.83);
+      context.lineTo(x + 0.49, y + 0.54);
+      context.moveTo(x + 0.75, y + 0.82);
+      context.lineTo(x + 0.49, y + 0.54);
+      context.stroke();
+
+      if (progress > 0.3) {
+        context.fillStyle = appearance.wallShadow;
+        context.fillRect(x + 0.29, y + 0.56, 0.43 * progress, 0.23);
+      }
+      if (progress > 0.6) {
+        context.fillStyle = appearance.roof;
+        context.beginPath();
+        context.moveTo(x + 0.12, y + 0.44);
+        context.lineTo(x + 0.5, y + 0.15);
+        context.lineTo(x + 0.5, y + 0.46);
+        context.closePath();
+        context.fill();
+      }
+      context.strokeStyle = appearance.timberLight;
+      context.lineWidth = 0.035;
+      context.beginPath();
+      context.moveTo(x + 0.17, y + 0.44);
+      context.lineTo(x + 0.82, y + 0.44);
+      context.moveTo(x + 0.29, y + 0.56);
+      context.lineTo(x + 0.29, y + 0.79);
+      context.stroke();
+
+      context.fillStyle = "#9b7952";
+      context.fillRect(x + 0.78, y + 0.73, 0.13, 0.08);
+      context.fillStyle = "#c1a071";
+      context.fillRect(x + 0.8, y + 0.7, 0.1, 0.035);
+      context.restore();
+      continue;
+    }
+
+    // Plastered walls sit under a thick, two-plane thatch roof.
+    context.fillStyle = appearance.wallShadow;
+    context.fillRect(x + 0.25, y + 0.47, 0.53, 0.37);
+    context.fillStyle = appearance.wall;
+    context.fillRect(x + 0.25, y + 0.46, 0.46, 0.34);
+
+    context.fillStyle = "#9b8968";
+    context.beginPath();
+    context.moveTo(x + 0.71, y + 0.48);
+    context.lineTo(x + 0.84, y + 0.56);
+    context.lineTo(x + 0.84, y + 0.78);
+    context.lineTo(x + 0.71, y + 0.8);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = appearance.timber;
+    context.fillRect(x + 0.22, y + 0.76, 0.57, 0.075);
+    context.fillStyle = appearance.timberLight;
+    context.fillRect(x + 0.24, y + 0.76, 0.53, 0.025);
+
+    // A darker back roof edge gives the roof a clear silhouette above the walls.
+    context.fillStyle = appearance.roofShadow;
+    context.beginPath();
+    context.moveTo(x + 0.08, y + 0.47);
+    context.lineTo(x + 0.49, y + 0.1);
+    context.lineTo(x + 0.93, y + 0.44);
+    context.lineTo(x + 0.79, y + 0.66);
+    context.lineTo(x + 0.5, y + 0.48);
+    context.lineTo(x + 0.22, y + 0.67);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = appearance.roof;
+    context.beginPath();
+    context.moveTo(x + 0.1, y + 0.45);
+    context.lineTo(x + 0.49, y + 0.13);
+    context.lineTo(x + 0.5, y + 0.52);
+    context.lineTo(x + 0.24, y + 0.67);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = appearance.roofLight;
+    context.beginPath();
+    context.moveTo(x + 0.49, y + 0.13);
+    context.lineTo(x + 0.91, y + 0.45);
+    context.lineTo(x + 0.78, y + 0.67);
+    context.lineTo(x + 0.5, y + 0.52);
+    context.closePath();
+    context.fill();
+
+    context.strokeStyle = appearance.roofShadow;
+    context.lineWidth = 0.035;
+    for (let row = 0; row < 4; row += 1) {
+      const roofY = y + 0.27 + row * 0.075;
+      context.beginPath();
+      context.moveTo(x + 0.19 + row * 0.025, roofY);
+      context.lineTo(x + 0.44, roofY + 0.14);
+      context.moveTo(x + 0.55, roofY + 0.14);
+      context.lineTo(x + 0.83 - row * 0.025, roofY);
       context.stroke();
     }
+    context.strokeStyle = appearance.roofLight;
+    context.lineWidth = 0.045;
+    context.beginPath();
+    context.moveTo(x + 0.49, y + 0.14);
+    context.lineTo(x + 0.5, y + 0.51);
+    context.stroke();
+
+    // Door, window frames, lintel, and a short chimney make this read as a home.
+    context.fillStyle = appearance.timber;
+    context.fillRect(x + 0.45, y + 0.62, 0.17, 0.19);
+    context.fillStyle = appearance.door;
+    context.fillRect(x + 0.47, y + 0.64, 0.13, 0.17);
+    context.fillStyle = "#d8c291";
+    context.beginPath();
+    context.arc(x + 0.57, y + 0.73, 0.012, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = "#48534a";
+    context.fillRect(x + 0.29, y + 0.56, 0.11, 0.11);
+    context.fillRect(x + 0.3, y + 0.57, 0.09, 0.09);
+    context.fillStyle = "#b9c5ab";
+    context.fillRect(x + 0.32, y + 0.59, 0.045, 0.045);
+    context.strokeStyle = appearance.timber;
+    context.lineWidth = 0.035;
+    context.beginPath();
+    context.moveTo(x + 0.345, y + 0.57);
+    context.lineTo(x + 0.345, y + 0.66);
+    context.moveTo(x + 0.3, y + 0.615);
+    context.lineTo(x + 0.39, y + 0.615);
+    context.stroke();
+
+    context.fillStyle = appearance.chimney;
+    context.fillRect(x + 0.68, y + 0.22, 0.11, 0.21);
+    context.fillStyle = "#c4b9a1";
+    context.fillRect(x + 0.66, y + 0.2, 0.15, 0.045);
+    context.fillStyle = "#5a5042";
+    context.fillRect(x + 0.7, y + 0.22, 0.07, 0.045);
+
+    context.strokeStyle = appearance.timber;
+    context.lineWidth = 0.045;
+    context.beginPath();
+    context.moveTo(x + 0.24, y + 0.49);
+    context.lineTo(x + 0.24, y + 0.83);
+    context.moveTo(x + 0.71, y + 0.5);
+    context.lineTo(x + 0.71, y + 0.81);
+    context.stroke();
+    context.restore();
   }
 }
-
 
 function drawStockpile(
   context: CanvasRenderingContext2D,
@@ -728,15 +1047,15 @@ function drawStockpile(
  * It deliberately uses the same restrained material palette across jobs:
  * no floating labels, bright role uniforms or extra wide-view detail.
  */
-function drawRoleHeadwear(context: CanvasRenderingContext2D, role: AgentRole, bob: number): void {
+function drawRoleHeadwear(context: CanvasRenderingContext2D, role: AgentRole, bob: number, appearance: AgentAppearance): void {
   if (role === "generalist") return;
 
   context.save();
   context.lineCap = "round";
   context.lineJoin = "round";
   context.lineWidth = 0.045;
-  context.fillStyle = "#a99a75";
-  context.strokeStyle = "#625943";
+  context.fillStyle = role === "farmer" ? "#c5a15e" : role === "builder" ? "#c1a56d" : appearance.hair;
+  context.strokeStyle = "#514333";
 
   switch (role) {
     case "forager":
@@ -878,72 +1197,156 @@ function drawAgentSprite(
   facing: GridPoint,
   cargoColour: string | null,
   role: AgentRole,
+  appearanceId: string,
+  ageYears: number,
   zoom: number
 ): void {
-  const bob = moving ? Math.abs(walkPhase) * 0.025 : 0;
-  const legSwing = moving ? walkPhase * 0.09 : 0;
-  // The sprite's local forward direction is north. Rotate the whole figure so
-  // the visible facing follows its actual last/active grid movement.
+  const appearance = getAgentAppearance(appearanceId);
+  const bob = moving ? Math.abs(walkPhase) * 0.035 : 0;
+  const legSwing = moving ? walkPhase * 0.12 : 0;
+  const bodyScale = ageYears < 14 ? 0.76 : ageYears < 18 ? 0.9 : 1;
   const angle = Math.atan2(facing.x, -facing.y);
-  const x = -0.5;
-  const y = -0.5;
 
   context.save();
   context.translate(position.x + 0.5, position.y + 0.5);
   context.rotate(angle);
 
-  context.fillStyle = "#111b16a8";
+  context.fillStyle = "#17231ca8";
   context.beginPath();
-  context.ellipse(0, 0.33, 0.26, 0.09, 0, 0, Math.PI * 2);
+  context.ellipse(0.025, 0.3, 0.27, 0.105, -0.08, 0, Math.PI * 2);
   context.fill();
 
-  // Every inhabitant has a clean circular base marker; its muted rim identifies the profession.
-  context.strokeStyle = selected ? "#f0d99f" : ROLE_VISUALS[role].markerColor;
-  context.lineWidth = selected ? 0.105 : 0.065;
-  context.beginPath();
-  context.arc(0, -0.02, 0.46, 0, Math.PI * 2);
-  context.stroke();
-
-  if (cargoColour) {
-    // A small pack sits behind the body and remains readable at close zoom.
-    context.fillStyle = "#292b22";
-    context.fillRect(x + 0.65, y + 0.43 - bob, 0.16, 0.17);
-    context.fillStyle = cargoColour;
-    context.fillRect(x + 0.67, y + 0.45 - bob, 0.12, 0.13);
+  if (selected) {
+    context.strokeStyle = "#f0d99f";
+    context.lineWidth = 0.045;
+    context.setLineDash([0.07, 0.07]);
+    context.beginPath();
+    context.ellipse(0, 0.15, 0.37, 0.23, 0, 0, Math.PI * 2);
+    context.stroke();
+    context.setLineDash([]);
   }
 
-  context.strokeStyle = "#252f28";
+  context.scale(bodyScale, bodyScale);
+
+  // A small pack is drawn first so it sits behind the shoulders.
+  if (cargoColour) {
+    context.fillStyle = "#3e3529";
+    context.beginPath();
+    context.ellipse(0, 0.04 - bob, 0.17, 0.2, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = cargoColour;
+    context.fillRect(-0.11, -0.045 - bob, 0.22, 0.17);
+    context.strokeStyle = "#53432e";
+    context.lineWidth = 0.035;
+    context.strokeRect(-0.11, -0.045 - bob, 0.22, 0.17);
+    context.strokeStyle = "#d6bc8a";
+    context.beginPath();
+    context.moveTo(-0.08, -0.015 - bob);
+    context.lineTo(0.08, -0.015 - bob);
+    context.stroke();
+  }
+
+  // Trousers and boots anchor the sprite to the ground.
+  context.strokeStyle = appearance.trousers;
   context.lineWidth = 0.09;
   context.lineCap = "round";
   context.beginPath();
-  context.moveTo(x + 0.44, y + 0.63 - bob);
-  context.lineTo(x + 0.38 - legSwing, y + 0.82);
-  context.moveTo(x + 0.56, y + 0.63 - bob);
-  context.lineTo(x + 0.62 + legSwing, y + 0.82);
+  context.moveTo(-0.065, 0.12 - bob);
+  context.lineTo(-0.08 - legSwing, 0.28);
+  context.moveTo(0.065, 0.12 - bob);
+  context.lineTo(0.08 + legSwing, 0.28);
   context.stroke();
 
-  context.fillStyle = "#879783";
+  context.fillStyle = appearance.shoes;
   context.beginPath();
-  context.ellipse(x + 0.5, y + 0.53 - bob, 0.19, 0.24, 0, 0, Math.PI * 2);
+  context.ellipse(-0.09 - legSwing, 0.29, 0.075, 0.045, -0.15, 0, Math.PI * 2);
+  context.ellipse(0.09 + legSwing, 0.29, 0.075, 0.045, 0.15, 0, Math.PI * 2);
   context.fill();
 
-  context.fillStyle = "#c68f68";
+  // Tunic has shoulders, a waist, a hem, and a dark edge so it reads at map scale.
+  context.fillStyle = "#29372d";
   context.beginPath();
-  context.arc(x + 0.5, y + 0.25 - bob, 0.14, 0, Math.PI * 2);
+  context.moveTo(-0.18, -0.12 - bob);
+  context.lineTo(-0.11, -0.17 - bob);
+  context.lineTo(0.11, -0.17 - bob);
+  context.lineTo(0.18, -0.12 - bob);
+  context.lineTo(0.15, 0.12 - bob);
+  context.lineTo(0.1, 0.16 - bob);
+  context.lineTo(-0.1, 0.16 - bob);
+  context.lineTo(-0.15, 0.12 - bob);
+  context.closePath();
   context.fill();
 
-  context.fillStyle = "#3f4c3e";
+  context.fillStyle = appearance.tunic;
   context.beginPath();
-  context.arc(x + 0.5, y + 0.2 - bob, 0.15, Math.PI, Math.PI * 2);
+  context.moveTo(-0.15, -0.12 - bob);
+  context.lineTo(-0.105, -0.145 - bob);
+  context.lineTo(0.105, -0.145 - bob);
+  context.lineTo(0.15, -0.12 - bob);
+  context.lineTo(0.125, 0.105 - bob);
+  context.lineTo(0.09, 0.125 - bob);
+  context.lineTo(-0.09, 0.125 - bob);
+  context.lineTo(-0.125, 0.105 - bob);
+  context.closePath();
   context.fill();
 
-  // Individual tools become readable at settlement/close zoom; wide views stay quiet.
+  // Sleeves and hands are layered over the tunic.
+  context.strokeStyle = appearance.skin;
+  context.lineWidth = 0.075;
+  context.beginPath();
+  context.moveTo(-0.13, -0.09 - bob);
+  context.lineTo(-0.2, 0.045 - bob);
+  context.moveTo(0.13, -0.09 - bob);
+  context.lineTo(0.2, 0.045 - bob);
+  context.stroke();
+
+  context.strokeStyle = "#29372d";
+  context.lineWidth = 0.035;
+  context.beginPath();
+  context.moveTo(-0.115, 0.055 - bob);
+  context.lineTo(0.115, 0.055 - bob);
+  context.stroke();
+
+  // A small job-coloured seam replaces the old ring around every villager.
+  if (role !== "generalist") {
+    context.strokeStyle = ROLE_VISUALS[role].markerColor;
+    context.lineWidth = 0.045;
+    context.beginPath();
+    context.moveTo(-0.085, -0.095 - bob);
+    context.lineTo(0.085, -0.04 - bob);
+    context.stroke();
+  }
+
+  context.fillStyle = appearance.skin;
+  context.beginPath();
+  context.ellipse(0, -0.235 - bob, 0.115, 0.125, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = appearance.hair;
+  context.beginPath();
+  context.ellipse(0, -0.292 - bob, 0.12, 0.07, 0, Math.PI, Math.PI * 2);
+  context.ellipse(-0.095, -0.235 - bob, 0.035, 0.075, 0, Math.PI * 0.5, Math.PI * 1.5);
+  context.ellipse(0.095, -0.235 - bob, 0.035, 0.075, 0, -Math.PI * 0.5, Math.PI * 0.5);
+  context.fill();
+
+  if (zoom >= 8) {
+    context.fillStyle = "#2c3029";
+    context.beginPath();
+    context.arc(-0.04, -0.225 - bob, 0.012, 0, Math.PI * 2);
+    context.arc(0.04, -0.225 - bob, 0.012, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = appearance.trim;
+    context.lineWidth = 0.025;
+    context.beginPath();
+    context.moveTo(-0.045, -0.16 - bob);
+    context.lineTo(0.045, -0.16 - bob);
+    context.stroke();
+  }
+
   if (zoom >= 6) drawRoleTool(context, role, bob);
-  // Distinctive but neutral headwear appears only when an individual is inspectable.
-  if (zoom >= 8) drawRoleHeadwear(context, role, bob);
+  if (zoom >= 8) drawRoleHeadwear(context, role, bob, appearance);
 
   context.restore();
-
 }
 
 function getCargoColour(agent: Agent): string | null {
@@ -1079,6 +1482,8 @@ function drawAgents(
       motion?.getFacing(agent.id) ?? { x: 0, y: -1 },
       getCargoColour(agent),
       agent.role,
+      agent.id,
+      agent.ageYears,
       zoom
     );
   }
