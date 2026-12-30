@@ -1064,6 +1064,34 @@ describe("autonomous agents and consequential actions", () => {
       .toBe(false);
   });
 
+  it("does not staff more fishers or foragers than distinct available food patches", () => {
+    const world = makeWorld();
+    world.tick = 119;
+    world.agents = Array.from({ length: 8 }, (_, index) => makeAgent({
+      id: "worker-" + index,
+      name: "Worker " + index,
+      role: "generalist",
+      currentGoal: "wait",
+      roleChangedTick: 0,
+      needs: { hunger: 0, thirst: 0, energy: 100, health: 100 }
+    }));
+    world.resources.push({
+      id: "single-fish-school",
+      kind: "fish",
+      x: 3,
+      y: 1,
+      quantity: 8,
+      maxQuantity: 8,
+      regrowEveryTicks: 720
+    });
+
+    stepWorld(world);
+
+    expect(world.agents.filter((agent) => agent.role === "fisher")).toHaveLength(1);
+    expect(world.agents.filter((agent) => agent.role === "forager")).toHaveLength(0);
+    expect(world.agents.filter((agent) => agent.role === "generalist")).toHaveLength(7);
+  });
+
   it("assigns a reachable fisher when the shared meal reserve is short", () => {
     const world = makeWorld();
     world.tick = 119;

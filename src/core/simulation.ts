@@ -1380,34 +1380,41 @@ function assignRole(
   );
 }
 
-function hasActionableFarmWork(world: WorldState): boolean {
+/** Count distinct pieces of farm work so staffing cannot exceed actual jobs. */
+function countActionableFarmWorksites(world: WorldState): number {
   const plots = getFarmPlots(world);
-  if (plots.some((plot) => plot.stage === "withered")) return true;
-
   const foodNeeded = committedFoodUnits(world) < sharedFoodReserveTarget(world);
-  if (foodNeeded && plots.some((plot) => plot.stage === "ready")) return true;
-  if (plots.some((plot) =>
-    plot.stage === "growing" && world.tick - plot.lastTendedTick >= FARM_TEND_INTERVAL_TICKS
-  )) return true;
+  let count = plots.filter((plot) =>
+    plot.stage === "withered" ||
+    (foodNeeded && plot.stage === "ready") ||
+    (plot.stage === "growing" && world.tick - plot.lastTendedTick >= FARM_TEND_INTERVAL_TICKS) ||
+    (getFarmSeedBank(world) > 0 && plot.stage === "prepared" &&
+      (plot.soilMoisture ?? world.tiles[plot.y]?.[plot.x]?.moisture ?? 0.4) >= 0.25 &&
+      (plot.soilFertility ?? 1) >= FARM_SOIL_FERTILITY_PLANTING_THRESHOLD)
+  ).length;
 
-  const hasPlantablePreparedField = getFarmSeedBank(world) > 0 && plots.some((plot) =>
-    plot.stage === "prepared" &&
-    (plot.soilMoisture ?? world.tiles[plot.y]?.[plot.x]?.moisture ?? 0.4) >= 0.25 &&
-    (plot.soilFertility ?? 1) >= FARM_SOIL_FERTILITY_PLANTING_THRESHOLD
-  );
-  if (hasPlantablePreparedField) return true;
+  if (count >= 2 || getFarmSeedBank(world) <= 0 || plots.length >= MAX_FARM_PLOTS) {
+    return Math.min(2, count);
+  }
 
-  if (getFarmSeedBank(world) <= 0 || plots.length >= MAX_FARM_PLOTS) return false;
+  // Preparing one new field is one job, not an invitation for every farmer
+  // to claim the same empty tile.
   for (let y = Math.max(0, world.stockpile.y - MAX_FARMING_DISTANCE_FROM_STOCKPILE);
        y <= Math.min(world.height - 1, world.stockpile.y + MAX_FARMING_DISTANCE_FROM_STOCKPILE); y += 1) {
     for (let x = Math.max(0, world.stockpile.x - MAX_FARMING_DISTANCE_FROM_STOCKPILE);
          x <= Math.min(world.width - 1, world.stockpile.x + MAX_FARMING_DISTANCE_FROM_STOCKPILE); x += 1) {
       const point = { x, y };
       if (distance(point, world.stockpile) <= MAX_FARMING_DISTANCE_FROM_STOCKPILE &&
-          canPrepareFarmPlot(world, point)) return true;
+          canPrepareFarmPlot(world, point)) return Math.min(2, count + 1);
     }
   }
-  return false;
+  return Math.min(2, count);
+}
+
+function countResourceWorksites(world: WorldState, kinds: readonly ResourceKind[]): number {
+  return world.resources.filter((resource) =>
+    kinds.includes(resource.kind) && isResourceHarvestable(resource)
+  ).length;
 }
 
 /** Reallocate available workers from real shortages, while active projects stay assigned. */
@@ -1421,21 +1428,28 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
     agent.buildingId === null &&
     agent.explorationPhase !== "outbound" &&
     agent.explorationPhase !== "returning" &&
+    // A worker already travelling to a claimed worksite is not idle workforce.
+    // Reassigning them mid-route releases the claim and causes job thrashing.
+    !(world.workReservations ?? []).some((reservation) => reservation.agentId === agent.id) &&
     world.tick - (agent.roleChangedTick ?? 0) >= MINIMUM_JOB_TENURE_TICKS
   );
   const remaining = new Set(available);
   const locked = living.filter((agent) => !remaining.has(agent));
 
   const foodDeficit = Math.max(0, sharedFoodReserveTarget(world) - committedFoodUnits(world));
-  const foodWorkers = foodDeficit > 0
+  const desiredFoodWorkers = foodDeficit > 0
     ? Math.min(
         Math.ceil(living.length / 2),
         Math.max(1, Math.ceil(foodDeficit / 6), Math.ceil(living.length * 0.3))
       )
     : 0;
-  const farmerWorkers = hasActionableFarmWork(world)
-    ? Math.min(2, Math.max(1, Math.ceil(living.length / 18)))
-    : 0;
+  const wildFoodWorksites = countResourceWorksites(world, ["wild_food"]);
+  const fishWorksites = countResourceWorksites(world, ["fish"]);
+  const foodWorkers = Math.min(desiredFoodWorkers, wildFoodWorksites + fishWorksites);
+  const farmerWorkers = Math.min(
+    countActionableFarmWorksites(world),
+    Math.max(1, Math.ceil(living.length / 18))
+  );
   // Fish are only relevant when the shared meal reserve is short. Resolve
   // each inhabitant's reachable fish candidate once, then reuse that result
   // during role assignment instead of repeating the same path search.
@@ -1444,15 +1458,27 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
     : [];
   const reachableFisherIds = new Set(reachableFisherCandidates.map((agent) => agent.id));
   const fisherWorkers = reachableFisherCandidates.length > 0
-    ? Math.min(reachableFisherCandidates.length, Math.max(1, Math.ceil(foodWorkers / 4)))
+    ? Math.min(
+        reachableFisherCandidates.length,
+        fishWorksites,
+        Math.max(1, Math.ceil(foodWorkers / 4))
+      )
     : 0;
+  const foragerWorkers = Math.min(
+    wildFoodWorksites,
+    Math.max(0, foodWorkers - fisherWorkers)
+  );
 
   const unhoused = living.filter((agent) => agent.homeId === null).length;
   const activeProjects = world.buildings.filter((building) => building.status === "under_construction").length;
   const preferredMaterial = materialNeededBySettlement(world);
   const materialShortage = preferredMaterial !== null;
   const haulerWorkers = materialShortage
-    ? Math.min(4, Math.max(1, Math.ceil(living.length / 12)))
+    ? Math.min(
+        countResourceWorksites(world, ["wood", "stone"]),
+        4,
+        Math.max(1, Math.ceil(living.length / 12))
+      )
     : 0;
   const availableShelterBundles = Math.min(
     Math.floor(world.stockpile.inventory.wood / SHELTER_MATERIALS.wood),
@@ -1484,7 +1510,7 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
   fillRole("fisher", fisherWorkers, "the communal meal reserve is low and reachable fish are available",
     (agent) => reachableFisherIds.has(agent.id));
   fillRole("farmer", farmerWorkers, "the settlement has seeds and suitable land for growing food");
-  fillRole("forager", Math.max(0, foodWorkers - fisherWorkers), "the communal meal reserve is below its target");
+  fillRole("forager", foragerWorkers, "the communal meal reserve is below its target");
   // Finish or adopt an already funded shelter before staffing background hauling.
   fillRole("builder", builderWorkers, "stored materials and unhoused residents make shelter building possible");
   fillRole(
