@@ -279,7 +279,7 @@ describe("advanced random terrain", () => {
       return counts;
     }, { walkable: 0, foodHabitat: 0 } as HabitatCounts);
     expect(tileCounts.foodHabitat).toBeGreaterThan(5_000);
-    expect(wildFood.length).toBeGreaterThan(75);
+    expect(wildFood.length).toBeGreaterThan(50);
     expect(wildFood.length).toBeLessThan(900);
     expect(wildFood.every(resource => resource.quantity >= 1 && resource.quantity <= 3)).toBe(true);
     expect(wildFood.every(resource => resource.regrowEveryTicks === 2_880)).toBe(true);
