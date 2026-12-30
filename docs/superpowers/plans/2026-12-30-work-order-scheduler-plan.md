@@ -100,6 +100,9 @@
 
 **Progress update (2026-12-30):** The pure deterministic matcher is implemented and tested. The first integration now creates reachable food, fish and material candidate pairs from the settlement demand plan, caps assignment counts, reserves each chosen resource target and passes the exact route into the existing action code. Competing workers are offered alternate patches when their nearest target is contested. Farm work and construction remain on the existing role/plot/project path for the next integration slice; full end-to-end work-order visibility is also still pending.
 
+
+**Progress update (2026-12-30):** The matching model and first resource-order integration are implemented. The scheduler now creates reachable food/fish/wood/stone candidate pairs, scores them deterministically, applies demand-based staffing limits, claims exclusive targets and offers alternate patches to competing workers. The existing execution functions consume the assigned reservations, and reserved material work is prioritised over opportunistic fallback gathering. The new competing-patch regression and the full suite pass. Farm-plot order execution and construction scheduling remain open.
+
 ### Task 3: Apply assignments and execute claimed work
 
 **Files:**

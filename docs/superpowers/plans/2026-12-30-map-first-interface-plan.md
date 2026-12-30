@@ -94,6 +94,9 @@
 - [ ] **Step 6: Run** `npm test` and `npm run typecheck`.
 - [ ] **Step 7: Commit** `feat: organise world and people information`.
 
+
+**Progress update (2026-12-30):** The single-drawer shell, five navigation views, old preference migration, people list, world overview, layer controls, settings/save entry points and responsive CSS are implemented. People rows now show destination and carried goods separately, so carrying no longer hides where a villager is going. Automated tests, type-check and build have passed on the prior UI commit. A manual visual pass at the listed viewport sizes is still outstanding.
+
 ### Task 4: Implement responsive visual system
 
 **Files:**

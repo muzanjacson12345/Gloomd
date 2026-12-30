@@ -17,6 +17,9 @@ The settlement demand snapshot is in place. The next simulation milestone is tar
 - [x] **Map-first drawer foundation (0.1.23):** People, Selection, World, Layers and Settings now share one contextual drawer; old layout preferences migrate from v1; the map remains the full-window surface. Manual responsive visual verification remains outstanding.
 - [x] **First target-based resource work orders (0.1.24):** deterministic matching now assigns reachable food, fish, wood and stone targets, limits work by real demand, reserves exclusive targets and offers alternate patches when several workers compete for one nearest site. Farming work orders and construction scheduling remain to be integrated.
 
+
+- [x] **Map-first interface v0.1.25:** unified contextual drawer with People, Selection, World, Layers and Settings; settings entry points; people rows separately display current task, destination and carried goods. Responsive CSS is implemented; manual viewport verification remains outstanding.
+
 ### Interface redesign — active direction
 
 The UI is part of the rebuild, not a final polish task. Keep the map full-screen and replace the separate floating activity and inspector panels with one contextual right-side drawer and a compact navigation rail. The drawer will host People, selected villager/object, and World views; map layers, settings and save controls open on demand. Keep the top status strip slim, playback accessible at the bottom, and events as a compact ticker. Use native TypeScript/DOM/CSS and Canvas 2D only; do not add a UI framework. Design for wide desktop first while preserving laptop, tablet and narrow-screen usability. The full design is recorded in `docs/superpowers/specs/2026-12-30-gloomd-rebuild-design.md`.
