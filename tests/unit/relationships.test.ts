@@ -80,9 +80,9 @@ describe("relationship and household foundations", () => {
 
     world.tick = 60;
     updateRelationships(world);
-    expect(world.relationships).toHaveLength(1);
-    expect(world.relationships[0]?.strength).toBeGreaterThan(0);
-    expect(world.relationships[0]?.kind).toBe("bond");
+    expect((world.relationships ?? [])).toHaveLength(1);
+    expect((world.relationships ?? [])[0]?.strength).toBeGreaterThan(0);
+    expect((world.relationships ?? [])[0]?.kind).toBe("bond");
 
     world.tick = 120;
     updateRelationships(world);

@@ -408,10 +408,14 @@ function migrateWorldSave(parsed: unknown): unknown {
       const validAgentIds = new Set((migrated.world.agents as unknown[]).filter(isRecord)
         .map(candidate => typeof candidate.id === "string" ? candidate.id : "")
         .filter(Boolean));
-      if (!Array.isArray(agent.parentIds)) agent.parentIds = [];
-      if (!Array.isArray(agent.childIds)) agent.childIds = [];
-      agent.parentIds = agent.parentIds.filter((id): id is string => typeof id === "string" && validAgentIds.has(id));
-      agent.childIds = agent.childIds.filter((id): id is string => typeof id === "string" && validAgentIds.has(id));
+      const parentIds: unknown[] = Array.isArray(agent.parentIds) ? agent.parentIds : [];
+      const childIds: unknown[] = Array.isArray(agent.childIds) ? agent.childIds : [];
+      agent.parentIds = parentIds.filter((id: unknown): id is string =>
+        typeof id === "string" && validAgentIds.has(id)
+      );
+      agent.childIds = childIds.filter((id: unknown): id is string =>
+        typeof id === "string" && validAgentIds.has(id)
+      );
       if (agent.partnerId !== null && (typeof agent.partnerId !== "string" || !validAgentIds.has(agent.partnerId))) {
         agent.partnerId = null;
       }

@@ -150,10 +150,15 @@ export function updateRelationships(world: WorldState): SocialRelationship[] {
           !visibleKeys(second).has(`${first.x}:${first.y}`)) continue;
 
       const key = pairKey(first.id, second.id);
-      let relationship = existingByPair.get(key);
-      if (!relationship) {
-        const [firstAgentId, secondAgentId] = [first.id, second.id].sort((left, right) => left.localeCompare(right));
-        relationship = {
+      const existing = existingByPair.get(key);
+      let relationship: SocialRelationship;
+      if (existing) {
+        relationship = existing;
+      } else {
+        const orderedIds = [first.id, second.id].sort((left, right) => left.localeCompare(right));
+        const firstAgentId = orderedIds[0] ?? first.id;
+        const secondAgentId = orderedIds[1] ?? second.id;
+        const created: SocialRelationship = {
           id: `relationship-${firstAgentId}-${secondAgentId}`,
           firstAgentId,
           secondAgentId,
@@ -162,8 +167,9 @@ export function updateRelationships(world: WorldState): SocialRelationship[] {
           formedAtTick: world.tick,
           lastContactTick: world.tick
         };
-        relationships.push(relationship);
-        existingByPair.set(key, relationship);
+        relationship = created;
+        relationships.push(created);
+        existingByPair.set(key, created);
       }
 
       if (relationship.kind === "partner") continue;
