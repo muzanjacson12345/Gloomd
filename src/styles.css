@@ -49,6 +49,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .world-hover-row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
 .world-hover-row > span { color: #98a493; font-size: 8px; letter-spacing: .08em; }
 .world-hover-row > strong { color: #dbe0cf; font-size: 9px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.world-hover-progress { padding: 0 0 2px; }
+.world-hover-progress-track { height: 5px; overflow: hidden; border-radius: 5px; background: rgba(255,255,255,.1); }
+.world-hover-progress-fill { height: 100%; border-radius: inherit; background: #9eaf82; transition: width .18s ease; }
 
 .top-hud {
   position: absolute; z-index: 5; top: 18px; left: 20px; right: 20px;
