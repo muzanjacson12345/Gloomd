@@ -14,6 +14,7 @@ const GOAL_LABELS: Record<AgentGoal, string> = {
   seek_water: "Finding water",
   drink: "Drinking",
   rest: "Resting",
+  sleep: "Sleeping at home",
   explore: "Exploring",
   gather_wood: "Gathering wood",
   gather_stone: "Gathering stone",

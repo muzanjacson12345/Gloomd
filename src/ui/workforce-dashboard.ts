@@ -56,7 +56,7 @@ const ROLES: readonly AgentRole[] = [
 
 const NEEDS: readonly NeedKind[] = ["health", "hunger", "thirst", "energy"];
 const LIFE_STAGES: readonly LifeStage[] = ["infant", "child", "adolescent", "adult", "elder"];
-const IDLE_GOALS = new Set<AgentGoal>(["wait", "wait_for_crops", "rest"]);
+const IDLE_GOALS = new Set<AgentGoal>(["wait", "wait_for_crops", "rest", "sleep"]);
 
 function emptyConditions(): ConditionCounts {
   return { healthy: 0, strained: 0, critical: 0 };

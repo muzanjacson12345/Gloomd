@@ -421,9 +421,11 @@ function nearestFreshwaterBank(world: WorldState, agent: Agent): Target | null {
 }
 
 function isSheltered(world: WorldState, agent: Agent): boolean {
-  return world.buildings.some((building) =>
-    building.status === "complete" && distance(agent, building) <= 1
+  if (!agent.homeId) return false;
+  const home = world.buildings.find(building =>
+    building.id === agent.homeId && building.status === "complete"
   );
+  return Boolean(home && distance(agent, home) <= 1);
 }
 
 function getReusableAdjacentPath(
@@ -443,15 +445,19 @@ function getReusableAdjacentPath(
 }
 
 export function nearestShelterRestTarget(world: WorldState, agent: Agent): Target | null {
-  if (agent.currentGoal === "rest") {
-    const stored = getReusableAdjacentPath(world, agent, (point) =>
-      world.buildings.some((building) =>
-        building.status === "complete" &&
-        Math.abs(point.x - building.x) + Math.abs(point.y - building.y) === 1
-      )
+  if (!agent.homeId) return null;
+  const home = world.buildings.find(building =>
+    building.id === agent.homeId && building.status === "complete"
+  );
+  if (!home) return null;
+
+  if (agent.currentGoal === "sleep" || agent.currentGoal === "rest") {
+    const stored = getReusableAdjacentPath(world, agent, point =>
+      Math.abs(point.x - home.x) + Math.abs(point.y - home.y) === 1
     );
     if (stored) return stored;
   }
+
   const approaches = [
     { x: 0, y: -1 },
     { x: 1, y: 0 },
@@ -459,16 +465,13 @@ export function nearestShelterRestTarget(world: WorldState, agent: Agent): Targe
     { x: -1, y: 0 }
   ];
   let best: Target | null = null;
-  for (const shelter of world.buildings) {
-    if (shelter.status !== "complete") continue;
-    for (const offset of approaches) {
-      const point = { x: shelter.x + offset.x, y: shelter.y + offset.y };
-      if (!isWalkableTile(world, point)) continue;
-      const path = findPath(world, agent, point, undefined,
+  for (const offset of approaches) {
+    const point = { x: home.x + offset.x, y: home.y + offset.y };
+    if (!isWalkableTile(world, point)) continue;
+    const path = findPath(world, agent, point, undefined,
       (from, to) => getMovementStepCost(world, agent, from, to));
-      if (path === null || path.length === 0) continue;
-      if (!best || path.length < best.path.length) best = { point, path };
-    }
+    if (path === null || path.length === 0) continue;
+    if (!best || path.length < best.path.length) best = { point, path };
   }
   return best;
 }
@@ -2046,16 +2049,26 @@ function stepAgent(
   }
 
   if (agent.needs.energy <= 20 ||
-      (agent.currentGoal === "rest" && agent.needs.energy < REST_RECOVERY_TARGET)) {
+      ((agent.currentGoal === "rest" || agent.currentGoal === "sleep") &&
+        agent.needs.energy < REST_RECOVERY_TARGET)) {
     releaseAgentWorksites(world, agent.id);
-    agent.currentGoal = "rest";
-    if (!sheltered) {
-      const shelterTarget = nearestShelterRestTarget(world, agent);
-      if (shelterTarget) {
-        moveToward(world, agent, shelterTarget);
+    const hasAssignedHome = Boolean(agent.homeId && world.buildings.some(building =>
+      building.id === agent.homeId && building.status === "complete"
+    ));
+    if (hasAssignedHome && !sheltered) {
+      agent.currentGoal = "sleep";
+      const homeTarget = nearestShelterRestTarget(world, agent);
+      if (homeTarget) {
+        moveToward(world, agent, homeTarget);
         return;
       }
+      // A blocked or unreachable assigned home does not send the inhabitant to
+      // a different household's shelter. Recover outdoors until it is reachable.
+      agent.currentGoal = "rest";
+    } else {
+      agent.currentGoal = sheltered ? "sleep" : "rest";
     }
+
     agent.destination = null;
     agent.plannedPath = [];
     const before = agent.needs.energy;
@@ -2066,9 +2079,9 @@ function stepAgent(
         world,
         emitted,
         agent,
-        "rest",
+        sheltered ? "sleep" : "rest",
         sheltered
-          ? `${agent.name} rested under shelter and recovered energy.`
+          ? `${agent.name} slept at their assigned home and recovered energy.`
           : `${agent.name} rested outdoors and slowly recovered energy.`
       );
     }

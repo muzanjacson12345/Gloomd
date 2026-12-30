@@ -112,6 +112,7 @@ export type AgentGoal =
   | "seek_water"
   | "drink"
   | "rest"
+  | "sleep"
   | "explore"
   | "gather_wood"
   | "gather_stone"

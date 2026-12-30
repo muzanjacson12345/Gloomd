@@ -12,7 +12,7 @@ const GOAL_COLOUR_GROUP: Record<AgentGoal, RouteColourGroup> = {
   prepare_field: "farming", plant_crop: "farming", tend_crop: "farming", harvest_crop: "farming", clear_failed_field: "farming", wait_for_crops: "farming",
   find_build_site: "building", build_shelter: "building",
   explore: "exploration", search_resources: "exploration", deliver_resources: "hauling",
-  wait_for_materials: "rest", rest: "rest", wait: "rest"
+  wait_for_materials: "rest", rest: "rest", sleep: "rest", wait: "rest"
 };
 export function getGoalLineColour(goal: AgentGoal): string {
   return ROUTE_COLOURS[GOAL_COLOUR_GROUP[goal]];
