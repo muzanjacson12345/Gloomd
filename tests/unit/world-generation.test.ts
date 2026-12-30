@@ -247,16 +247,16 @@ describe("advanced random terrain", () => {
     expect(world.resources.some(node => node.quantity > 0 && node.x === relocated.x && node.y === relocated.y)).toBe(false);
   });
   it("generates sparse, finite wild-food patches and distinct root plants", () => {
-    const world = createWorld(20261230);
+    const world = createWorld(20261230, { width: 256, height: 192 });
     const wildFood = world.resources.filter(resource => resource.kind === "wild_food");
     const roots = world.resources.filter(resource => resource.kind === "roots");
 
-    expect(wildFood.length).toBeGreaterThan(25);
-    expect(wildFood.length).toBeLessThan(250);
+    expect(wildFood.length).toBeGreaterThan(75);
+    expect(wildFood.length).toBeLessThan(900);
     expect(wildFood.every(resource => resource.quantity >= 1 && resource.quantity <= 3)).toBe(true);
     expect(wildFood.every(resource => resource.regrowEveryTicks === 2_880)).toBe(true);
 
-    expect(roots.length).toBeGreaterThan(5);
+    expect(roots.length).toBeGreaterThan(20);
     expect(roots.every(resource => resource.quantity >= 2 && resource.quantity <= 4)).toBe(true);
     expect(roots.every(resource => resource.rootGrowthStage === "mature")).toBe(true);
     expect(roots.every(resource => {

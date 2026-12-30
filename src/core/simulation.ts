@@ -1718,12 +1718,12 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
       }
       continue;
     }
-    const firstTarget = world.resources.find(resource => resource.id === targetId);
-    const resourceKind: ResourceKind = kind === "food"
-      ? firstTarget?.kind === "roots" ? "roots" : "wild_food"
-      : kind === "fish" ? "fish" : kind;
     for (const [targetId, competing] of groups) {
       if (competing.length < 2) continue;
+      const firstTarget = world.resources.find(resource => resource.id === targetId);
+      const resourceKind: ResourceKind = kind === "food"
+        ? firstTarget?.kind === "roots" ? "roots" : "wild_food"
+        : kind === "fish" ? "fish" : kind;
       const firstTargets = new Set([...groups.keys()]);
       firstTargets.add(targetId);
       for (const original of competing) {
