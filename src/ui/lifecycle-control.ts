@@ -1,4 +1,5 @@
-import { isLifeCycleRate, type LifeCycleRate } from "../core/types";
+import { isLifeCycleRate } from "../core/lifecycle";
+import type { LifeCycleRate } from "../core/types";
 
 /** Returns null for invalid values; never coerce an unrelated playback speed into this setting. */
 export function parseLifeCycleRateSelection(value: string): LifeCycleRate | null {
