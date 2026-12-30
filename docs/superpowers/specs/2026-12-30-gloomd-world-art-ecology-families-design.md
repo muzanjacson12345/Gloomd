@@ -375,7 +375,7 @@ These are intended responsibilities. Exact file names may be adjusted to fit cur
 
 ### 11.3 Save migration
 
-The current world save format is version 9. The family/lifecycle work will require a newer version (proposed version 10 when that slice ships).
+The current world save format is version 9. The persisted root-resource kind and recovery stage require the food/root stage to migrate save version 9 to version 10. Family, household and pregnancy state then require a separate version 10 to version 11 migration. Every version must preserve the prior world and use the same migration path for IndexedDB autosaves and portable JSON imports.
 
 Migration requirements:
 - Existing v9 saves remain loadable.
