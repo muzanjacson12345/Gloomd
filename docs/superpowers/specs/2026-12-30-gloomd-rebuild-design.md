@@ -86,13 +86,71 @@ Personal memory records observed and experienced events. Shared knowledge must b
 
 The renderer remains a read-only view of the world. It must not decide simulation behaviour. Keep the map dominant; use zoom-dependent detail and restrained character/building art. The interface should expose useful current activity, destination, carried goods, needs, skills, settlement demand and important events through compact, optional panels and layers. A user should be able to understand a settlement without individually opening every villager.
 
+
+## Interface redesign
+
+The interface is a first-class rebuild track, not a cosmetic afterthought. The full-window map remains the dominant surface. The current shell has a full-screen canvas but arranges the status bar, map tools, layer stack, activity list, event feed, and inspector as separately positioned floating panels. This fragments attention and creates overlap pressure as more simulation information is added.
+
+### Chosen layout direction
+
+Keep the full-screen map and replace the collection of floating panels with a consistent map-first control system:
+
+```text
+┌────────────────────────────────────────────────────────────────────────────┐
+│ GLOOMD     DAY / SEASON      POPULATION      HOMES      STOCK     SAVE     │
+│                                                                            │
+│ [MAP]                                                        ┌───────────┐ │
+│ [PEOPLE]        FULL-WINDOW WORLD MAP                         │ PEOPLE    │ │
+│ [LAYERS]                                                        │ list,    │ │
+│ [WORLD]         compact map markers, paths and people          │ filters  │ │
+│ [SETTINGS]                                                      │          │ │
+│                                                              │ selected  │ │
+│                                                              │ person /  │ │
+│                                                              │ world info│ │
+│                                                              └───────────┘ │
+│  small event ticker                                                       │
+│                         [ PLAY ] [ 1× 2× 4× ]                              │
+└────────────────────────────────────────────────────────────────────────────┘
+```
+
+- A slim top status strip shows only the most useful world state; secondary statistics live in the World drawer.
+- A compact icon rail opens map, people, layers, world and settings views on demand.
+- One contextual right-side drawer hosts People, selected villager/object and World information. It replaces competing activity and inspector panels.
+- The People view prioritises current action, destination, carried goods, condition and occupation. It should make idle people and blocked tasks easy to notice.
+- The Layers view groups geography, resources, people, buildings, farms, knowledge and observation overlays. Map visibility controls remain separate from interface visibility controls.
+- The World view exposes settlement demand, population, resources, homes, farms and recent trends as they become available from authoritative simulation state.
+- The Settings view holds display preferences, save/load/export/import and map presentation options.
+- A compact event ticker surfaces meaningful events without permanently occupying a large corner.
+- Playback controls remain reachable at the bottom, with clear pause and speed state.
+- Cinematic mode hides the interface but leaves a clear restore affordance.
+
+### Visual and interaction rules
+
+- The map remains visible behind and around the controls; no fixed dashboard grid that shrinks it into a small central panel.
+- Use compact icon buttons with tooltips and accessible labels. Do not replace every word with an ambiguous icon; important actions keep text labels in the open drawer.
+- Use a restrained, readable type scale, stronger hierarchy, consistent spacing, high contrast and fewer decorative borders.
+- Panels must not overlap each other or obscure selected agents and important map activity. On wide displays, the drawer may be wider but must not become a second dashboard.
+- At medium widths, drawers overlay the map and can be dismissed. At narrow widths, controls become a bottom sheet or compact full-height drawer with touch-sized targets.
+- Respect keyboard navigation, focus-visible states, reduced motion and existing persisted user preferences.
+- Keep rendering on Canvas 2D and UI in native TypeScript/DOM/CSS. No new UI framework, heavy animation library or runtime network dependency.
+- UI reads authoritative simulation state; it must not own or invent simulation rules.
+
+### UI delivery order
+
+1. Establish the new shell and single-drawer navigation without changing world simulation.
+2. Move people, selected entity and world details into clear drawer views with consistent information hierarchy.
+3. Reorganise map layers, settings, save controls and playback around the new navigation.
+4. Validate widescreen, laptop, tablet and narrow-screen layouts, keyboard use and persisted preferences.
+5. Once the new work-order system exists, connect the UI to actual task reasons, worksite claims and settlement shortages.
+
+
 ## Delivery stages
 
 1. **Settlement brain:** consolidate demand calculation; make work allocation target-based and coordinated; separate learned occupation/skill from the task being performed; improve persistence, interruption, and release of work commitments.
 2. **Survival and economy:** validate population-level food and water balance, carrying and storage, spoilage, finite materials, farm production, housing and construction over long runs.
 3. **Individual life and social systems:** strengthen memory, communication, teaching, cooperation, households, ageing and population changes, with actions grounded in observed world state.
 4. **World activity and exploration:** improve useful exploration, knowledge sharing, settlement growth and later migration or multiple settlements without duplicate scouts or impossible journeys.
-5. **Observation and presentation:** redesign the people/activity information, selected-agent inspection, map layers, visual professions and controls after the underlying actions are reliable.
+5. **Observation and presentation:** implement the map-first single-drawer interface redesign in parallel with simulation work; connect people, work-order reasons, selected-agent inspection, map layers, world statistics and controls to authoritative state.
 6. **Performance and release hardening:** profile larger maps and populations, reduce expensive repeated searches and redraws, validate persistence and offline behaviour, and run long-duration regression tests.
 
 ## First implementation slice

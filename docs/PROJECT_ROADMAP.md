@@ -1,11 +1,16 @@
 # GLOOMD — project roadmap and durable decisions
 
-**Last reviewed:** 2026-12-07  
+**Last reviewed:** 2026-12-30  
 **Status:** Living project plan; update as milestones are delivered.  
 **Main repository:** https://github.com/muzanjacson12345/Gloomd  
 **Live site:** https://muzanjacson12345.github.io/Gloomd/
 
 This file exists so future sessions do not forget the user's approved direction. Read it before proposing changes. The current code and tests determine what is actually implemented; this roadmap describes the intended future.
+
+
+### Interface redesign — active direction
+
+The UI is part of the rebuild, not a final polish task. Keep the map full-screen and replace the separate floating activity and inspector panels with one contextual right-side drawer and a compact navigation rail. The drawer will host People, selected villager/object, and World views; map layers, settings and save controls open on demand. Keep the top status strip slim, playback accessible at the bottom, and events as a compact ticker. Use native TypeScript/DOM/CSS and Canvas 2D only; do not add a UI framework. Design for wide desktop first while preserving laptop, tablet and narrow-screen usability. The full design is recorded in `docs/superpowers/specs/2026-12-30-gloomd-rebuild-design.md`.
 
 ## Product vision
 
