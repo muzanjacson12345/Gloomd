@@ -118,7 +118,10 @@ export function renderWorkforceDashboard(target: HTMLElement, model: WorkforceDa
   for (const [label, value] of [
     ["WORKING", model.farmers.working],
     ["TRAVELLING", model.farmers.travelling],
-    ["IDLE", model.farmers.idle]
+    ["SLEEPING", model.farmers.sleeping],
+    ["RESTING", model.farmers.resting],
+    ["WAITING FOR CROPS", model.farmers.waitingForCrops],
+    ["NO TASK", model.farmers.idle]
   ] as const) {
     const chip = document.createElement("span");
     addText(chip, "strong", "workforce-activity-value", String(value));
