@@ -359,15 +359,26 @@ describe("adaptive work allocation", () => {
     expect(nextScout.currentGoal).toBe("explore");
   });
 
-  it("keeps a small wood-and-stone reserve stocked even after everyone is housed", () => {
+  it("does not gather a permanent wood-and-stone reserve after everyone is housed", () => {
     const world = makeWorld();
     world.stockpile.x = 3;
     world.stockpile.y = 2;
     world.stockpile.inventory.food = 2;
-    const first = makeWorker("worker-a", "generalist", "home-a");
-    const second = makeWorker("worker-b", "generalist", "home-b");
+    const first = makeWorker("worker-a", "generalist", "shared-home");
+    const second = makeWorker("worker-b", "generalist", "shared-home");
     second.x = 2;
     second.y = 3;
+    world.buildings.push({
+      id: "shared-home",
+      kind: "shelter",
+      x: 8,
+      y: 8,
+      status: "complete",
+      workDone: 12,
+      workRequired: 12,
+      builderId: "builder",
+      capacity: 5
+    });
     world.resources.push(
       {
         id: "reserve-wood",
@@ -392,25 +403,22 @@ describe("adaptive work allocation", () => {
 
     stepWorld(world, 80);
 
-    expect(world.stockpile.inventory.wood).toBe(5);
-    expect(world.stockpile.inventory.stone).toBe(2);
-    expect(world.resources.every((resource) => resource.quantity === 0)).toBe(true);
-    expect(world.events.some((event) => event.kind === "gather_wood")).toBe(true);
-    expect(world.events.some((event) => event.kind === "gather_stone")).toBe(true);
+    expect(world.stockpile.inventory.wood).toBe(0);
+    expect(world.stockpile.inventory.stone).toBe(0);
+    expect(world.resources.map(resource => resource.quantity)).toEqual([5, 2]);
+    expect(world.events.some((event) => event.kind === "gather_wood")).toBe(false);
+    expect(world.events.some((event) => event.kind === "gather_stone")).toBe(false);
   });
 
-  it("switches workers into and out of hauling as the communal material reserve changes", () => {
+  it("switches a worker from hauling to building once the shelter recipe is funded", () => {
     const world = makeWorld();
     world.stockpile.x = 2;
     world.stockpile.y = 2;
     world.stockpile.inventory.food = 8;
-    const first = makeWorker("worker-a", "generalist", "home-a");
-    const second = makeWorker("worker-b", "generalist", "home-b");
-    first.x = 2;
-    first.y = 3;
-    second.x = 2;
-    second.y = 4;
-    world.agents.push(first, second);
+    const worker = makeWorker("worker-a", "generalist", null);
+    worker.x = 2;
+    worker.y = 3;
+    world.agents.push(worker);
     world.resources.push({
       id: "reachable-wood-for-review",
       kind: "wood",
@@ -423,8 +431,8 @@ describe("adaptive work allocation", () => {
     world.tick = 119;
 
     stepWorld(world);
-    const hauler = world.agents.find((agent) => agent.role === "hauler");
-    expect(hauler).toBeDefined();
+    expect(worker.role).toBe("hauler");
+    expect(world.events.some((event) => event.kind === "job_changed" && event.message.includes("reserve"))).toBe(true);
 
     world.stockpile.inventory.wood = 5;
     world.stockpile.inventory.stone = 2;
@@ -432,8 +440,9 @@ describe("adaptive work allocation", () => {
     world.tick = 239;
     stepWorld(world);
 
-    expect(hauler?.role).toBe("generalist");
-    expect(world.events.some((event) => event.kind === "job_changed" && event.message.includes("reserve"))).toBe(true);
+    expect(worker.role).toBe("builder");
+    expect(worker.buildingId).not.toBeNull();
+    expect(world.events.some((event) => event.kind === "job_changed" && event.message.includes("building"))).toBe(true);
   });
 
   it("continues scouting beyond fourteen tiles from the stockpile when the local frontier is explored", () => {
@@ -457,11 +466,35 @@ describe("adaptive work allocation", () => {
   });
 
 
-  it("gathers a larger practical reserve for a ten-person settlement", () => {
+  it("does not maintain population-proportional material reserves after a ten-person settlement is housed", () => {
     const world = makeWorld();
     world.stockpile.x = 3;
     world.stockpile.y = 2;
     world.stockpile.inventory.food = 100;
+    world.buildings.push(
+      {
+        id: "ten-person-home-a",
+        kind: "shelter",
+        x: 8,
+        y: 8,
+        status: "complete",
+        workDone: 12,
+        workRequired: 12,
+        builderId: "builder-a",
+        capacity: 5
+      },
+      {
+        id: "ten-person-home-b",
+        kind: "shelter",
+        x: 10,
+        y: 8,
+        status: "complete",
+        workDone: 12,
+        workRequired: 12,
+        builderId: "builder-b",
+        capacity: 5
+      }
+    );
     world.resources.push(
       {
         id: "ten-person-wood",
@@ -483,16 +516,21 @@ describe("adaptive work allocation", () => {
       }
     );
     world.agents.push(...Array.from({ length: 10 }, (_, index) =>
-      makeWorker("reserve-worker-" + index, "generalist", "home-" + index)
+      makeWorker(
+        "reserve-worker-" + index,
+        "generalist",
+        index < 5 ? "ten-person-home-a" : "ten-person-home-b"
+      )
     ));
     world.tick = 29;
 
     stepWorld(world, 400);
 
-    expect(world.stockpile.inventory.wood).toBe(10);
-    expect(world.stockpile.inventory.stone).toBe(4);
-    expect(world.events.some((event) => event.kind === "gather_wood")).toBe(true);
-    expect(world.events.some((event) => event.kind === "gather_stone")).toBe(true);
+    expect(world.stockpile.inventory.wood).toBe(0);
+    expect(world.stockpile.inventory.stone).toBe(0);
+    expect(world.resources.map(resource => resource.quantity)).toEqual([10, 4]);
+    expect(world.events.some((event) => event.kind === "gather_wood")).toBe(false);
+    expect(world.events.some((event) => event.kind === "gather_stone")).toBe(false);
   });
 
 
