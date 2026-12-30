@@ -9,7 +9,7 @@ export type TerrainType =
 
 export type WaterKind = "none" | "ocean" | "freshwater";
 
-export type ResourceKind = "wild_food" | "fish" | "wood" | "stone";
+export type ResourceKind = "wild_food" | "fish" | "wood" | "stone" | "roots";
 
 export type AgentRole = "forager" | "fisher" | "farmer" | "hauler" | "builder" | "generalist";
 
@@ -154,6 +154,8 @@ export interface ResourceNode {
   forestRegrowth?: boolean;
   /** A cut stand stays protected as a sapling until enough biomass has returned. */
   forestGrowthStage?: "clearcut" | "sapling" | "mature";
+  /** Edible roots can be uprooted once; the whole patch remains dormant while it regrows. */
+  rootGrowthStage?: "mature" | "recovering";
 }
 
 export interface AgentMemory {

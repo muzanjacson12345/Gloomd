@@ -2,6 +2,8 @@ import { createRandom } from "./random";
 import { getSeasonForTick, TICKS_PER_SEASON } from "./calendar";
 import { advanceFarmPlots, canPrepareFarmPlot, clearWitheredFarmPlot, FARM_LEGUME_SELECTION_THRESHOLD, FARM_SOIL_FERTILITY_PLANTING_THRESHOLD, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
 import { isResourceHarvestable, takeResource } from "./resources";
+import { advanceRootPatchRecovery, uprootRootPatch } from "./root-foraging";
+import { FOOD_HUNGER_GAIN_PER_MINUTE, FOOD_HUNGER_RESTORE } from "./food-economy";
 import { buildSettlementWorkPlan, FOOD_BUFFER_PER_INHABITANT, SHELTER_MATERIALS } from "./work-planning";
 import { getAgentWorkLearning } from "./agent-brain";
 import { assignWorkOrders } from "./work-orders";
@@ -41,7 +43,7 @@ import type {
 } from "./types";
 
 const NEED_THRESHOLD = 65;
-const HUNGER_PER_MINUTE = 0.08;
+const HUNGER_PER_MINUTE = FOOD_HUNGER_GAIN_PER_MINUTE;
 const THIRST_PER_MINUTE = 0.12;
 const CRITICAL_HUNGER_THRESHOLD = 90;
 const CRITICAL_THIRST_THRESHOLD = 90;
@@ -49,7 +51,7 @@ const STARVATION_GRACE_TICKS = 30;
 const DEHYDRATION_GRACE_TICKS = 20;
 const STARVATION_DAMAGE_PER_TICK = 1;
 const DEHYDRATION_DAMAGE_PER_TICK = 1.5;
-const FOOD_RESTORE = 35;
+const FOOD_RESTORE = FOOD_HUNGER_RESTORE;
 const WATER_RESTORE = 45;
 const OUTDOOR_REST_RECOVERY = 2;
 const SHELTER_REST_RECOVERY = 4;
@@ -242,7 +244,7 @@ function getResourcesOfKind(world: WorldState, kind: ResourceKind): readonly Res
     return existing.byKind[kind];
   }
   const byKind: Record<ResourceKind, ResourceNode[]> = {
-    wild_food: [], fish: [], wood: [], stone: []
+    wild_food: [], fish: [], wood: [], stone: [], roots: []
   };
   for (const resource of world.resources) byKind[resource.kind].push(resource);
   resourceKindIndexes.set(world, { source: world.resources, length: world.resources.length, byKind });
@@ -304,7 +306,9 @@ function nearestFood(
   includeKnownRemote = false,
   excludedResourceIds?: ReadonlySet<string>
 ): Target | null {
-  return nearestResource(world, agent, "wild_food", includeKnownRemote, excludedResourceIds);
+  const ordinaryFood = nearestResource(world, agent, "wild_food", includeKnownRemote, excludedResourceIds);
+  // Uprooting roots is a destructive fallback: prefer an available wild-food patch first.
+  return ordinaryFood ?? nearestResource(world, agent, "roots", includeKnownRemote, excludedResourceIds);
 }
 
 function nearestFish(
@@ -953,7 +957,7 @@ function getReservedMealTarget(world: WorldState, agent: Agent): Target | null {
   if (!reservation) return null;
 
   const resource = world.resources.find((candidate) => candidate.id === reservation.targetId);
-  const isMealResource = resource?.kind === "wild_food" || resource?.kind === "fish";
+  const isMealResource = resource?.kind === "wild_food" || resource?.kind === "fish" || resource?.kind === "roots";
   const atTarget = Boolean(resource && agent.x === resource.x && agent.y === resource.y);
   const path = agent.plannedPath ?? [];
   const destinationMatches = resource !== undefined &&
@@ -1007,6 +1011,7 @@ function gatherMealUnit(
   }
 
   const caughtFish = target.resource.kind === "fish";
+  const uprootsRoots = target.resource.kind === "roots";
   agent.currentGoal = caughtFish ? "seek_fish" : "seek_food";
   if (!reserveWorksite(world, agent.id, "resource", target.resource.id, target.point.x, target.point.y)) {
     agent.currentGoal = "wait";
@@ -1016,7 +1021,9 @@ function gatherMealUnit(
 
   const skillLevel = caughtFish ? (agent.skills?.fishing ?? 0) : (agent.skills?.foraging ?? 0);
   const harvestAmount = Math.min(3, 1 + Math.floor(skillLevel / 30));
-  const gathered = takeResource(world, target.resource.id, harvestAmount);
+  const gathered = uprootsRoots
+    ? uprootRootPatch(world, target.resource.id)
+    : takeResource(world, target.resource.id, harvestAmount);
   releaseWorksite(world, agent.id, "resource", target.resource.id);
   if (gathered <= 0) {
     agent.currentGoal = "wait";
@@ -1030,6 +1037,10 @@ function gatherMealUnit(
     addFood(agent, "fish", gathered, world.tick, target.resource.expiresAtTick ?? undefined);
     agent.currentGoal = "fish";
     emit(world, emitted, agent, "fish", agent.name + " caught " + gathered + " fish for the settlement.");
+  } else if (uprootsRoots) {
+    addFood(agent, "food", gathered, world.tick);
+    agent.currentGoal = "gather";
+    emit(world, emitted, agent, "gather_roots", agent.name + " uprooted " + gathered + " edible roots. The plant is dormant while it regrows.");
   } else {
     addFood(agent, "food", gathered, world.tick, target.resource.expiresAtTick ?? undefined);
     agent.currentGoal = "gather";
@@ -1039,7 +1050,7 @@ function gatherMealUnit(
   agent.plannedPath = [];
 
   if (target.resource.quantity === 0) {
-    const label = caughtFish ? "local fish" : "wild-food";
+    const label = caughtFish ? "local fish" : uprootsRoots ? "root" : "wild-food";
     emit(world, emitted, null, "resource_depleted", "A " + label + " patch has been exhausted and must recover before it can be harvested again.");
   }
   return true;
@@ -1707,7 +1718,9 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
       }
       continue;
     }
-    const resourceKind: ResourceKind = kind === "food" ? "wild_food"
+    const firstTarget = world.resources.find(resource => resource.id === targetId);
+    const resourceKind: ResourceKind = kind === "food"
+      ? firstTarget?.kind === "roots" ? "roots" : "wild_food"
       : kind === "fish" ? "fish" : kind;
     for (const [targetId, competing] of groups) {
       if (competing.length < 2) continue;
@@ -2135,6 +2148,12 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
     reviewWorkforce(world, emitted);
     pruneWorksiteReservations(world);
 
+    const recoveredRootPatches = advanceRootPatchRecovery(world);
+    for (const patch of recoveredRootPatches) {
+      emit(world, emitted, null, "roots_regrown",
+        "A root plant has fully regrown and can be uprooted again.");
+    }
+
     for (const resource of world.resources) {
       if (resource.quantity > 0 && resource.expiresAtTick !== undefined &&
           resource.expiresAtTick !== null && world.tick >= resource.expiresAtTick) {
@@ -2143,6 +2162,9 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
           "Food dropped on the ground spoiled before anyone recovered it.");
         continue;
       }
+
+      // Root plants recover as a single mature patch, never as individually harvestable units.
+      if (resource.kind === "roots") continue;
 
       if (
         resource.regrowEveryTicks === null ||

@@ -25,6 +25,7 @@ export interface SettlementWorkPlan {
   population: number;
   food: QuantityDemand & {
     wildFoodWorksites: number;
+    rootWorksites: number;
     fishWorksites: number;
     desiredWorkers: number;
   };
@@ -91,6 +92,7 @@ export function buildSettlementWorkPlan(
   const population = living.length;
   const capacity = wholeNonNegative(world.stockpile.capacityPerResource);
   const wildFoodWorksites = countWorksites(world, ["wild_food"]);
+  const rootWorksites = countWorksites(world, ["roots"]);
   const fishWorksites = countWorksites(world, ["fish"]);
   const woodWorksites = countWorksites(world, ["wood"]);
   const stoneWorksites = countWorksites(world, ["stone"]);
@@ -162,7 +164,7 @@ export function buildSettlementWorkPlan(
   // One forager may take a bounded scouting trip when no known wild-food patch
   // remains; additional foragers need distinct live food worksites.
   const foragerWorkers = Math.min(
-    Math.max(1, wildFoodWorksites),
+    Math.max(1, wildFoodWorksites + rootWorksites),
     Math.max(0, desiredFoodWorkers - fisherWorkers)
   );
 
@@ -172,8 +174,9 @@ export function buildSettlementWorkPlan(
       targetUnits: foodTarget,
       committedUnits: foodCommitted,
       deficitUnits: foodDeficit,
-      worksiteCount: wildFoodWorksites + fishWorksites,
+      worksiteCount: wildFoodWorksites + rootWorksites + fishWorksites,
       wildFoodWorksites,
+      rootWorksites,
       fishWorksites,
       desiredWorkers: desiredFoodWorkers
     },

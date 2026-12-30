@@ -2,6 +2,7 @@ import type { ResourceNode, WorldState } from "./types";
 
 export function isResourceHarvestable(resource: ResourceNode): boolean {
   if (resource.quantity <= 0) return false;
+  if (resource.kind === "roots" && resource.rootGrowthStage === "recovering") return false;
   return !(
     resource.kind === "wood" &&
     resource.forestRegrowth === true &&
@@ -13,7 +14,8 @@ export function takeResource(world: WorldState, resourceId: string, amount: numb
   if (!Number.isFinite(amount) || amount <= 0) return 0;
 
   const resource = world.resources.find((node) => node.id === resourceId);
-  if (!resource || !isResourceHarvestable(resource)) return 0;
+  // Root plants must be uprooted as one destructive harvest, never partially picked.
+  if (!resource || resource.kind === "roots" || !isResourceHarvestable(resource)) return 0;
 
   const requested = Math.floor(amount);
   if (requested <= 0) return 0;

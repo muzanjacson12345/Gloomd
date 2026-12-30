@@ -1,3 +1,4 @@
+import { ROOT_PATCH_RECOVERY_TICKS } from "./root-foraging";
 import { createRandom } from "./random";
 import type {
   GridPoint,
@@ -20,9 +21,12 @@ const MIN_WATER_COVERAGE = 0.25;
 const MAX_WATER_COVERAGE = 0.55;
 // One wild-food unit returns every four simulated hours. Timber recovers
 // much more slowly as a rough forest-regeneration model; stone remains finite.
-export const RESOURCE_FOOD_REGROW_TICKS = 240;
+export const RESOURCE_FOOD_REGROW_TICKS = 2_880;
 export const RESOURCE_WOOD_REGROW_TICKS = 7_200;
 export const RESOURCE_FISH_REGROW_TICKS = 720;
+export const WILD_FOOD_SPAWN_CHANCE = 0.012;
+export const ROOT_PATCH_SPAWN_CHANCE = 0.006;
+export const FISH_PATCH_SPAWN_CHANCE = 0.035;
 
 /** Small freshwater patches recover more slowly than well-watered banks. */
 export function fishRegrowthTicksForHabitat(freshwaterNeighbourCount: number): number {
@@ -46,6 +50,8 @@ function resourceEligible(kind: ResourceKind, tile: Tile): boolean {
       return tile.walkable && (tile.terrain === "grassland" || tile.terrain === "forest" || tile.terrain === "beach");
     case "wood":
       return tile.walkable && (tile.terrain === "forest" || tile.terrain === "grassland");
+    case "roots":
+      return tile.walkable && (tile.terrain === "grassland" || tile.terrain === "forest");
     case "stone":
       return tile.walkable && (tile.terrain === "hill" || tile.terrain === "mountain" || tile.terrain === "grassland");
     case "fish":
@@ -460,7 +466,8 @@ function createResources(
       ...(kind === "wood" ? {
         forestRegrowth,
         ...(forestRegrowth ? { forestGrowthStage: "mature" as const } : {})
-      } : {})
+      } : {}),
+      ...(kind === "roots" ? { rootGrowthStage: "mature" as const } : {})
     });
     nextId += 1;
   };
@@ -479,9 +486,16 @@ function createResources(
 
       if (
         (tile.terrain === "grassland" || tile.terrain === "forest" || tile.terrain === "beach") &&
-        random.next() < 0.035
+        random.next() < WILD_FOOD_SPAWN_CHANCE
       ) {
-        addResource("wild_food", x, y, random.int(2, 5), RESOURCE_FOOD_REGROW_TICKS);
+        addResource("wild_food", x, y, random.int(1, 3), RESOURCE_FOOD_REGROW_TICKS);
+      }
+
+      if (
+        (tile.terrain === "grassland" || tile.terrain === "forest") &&
+        random.next() < ROOT_PATCH_SPAWN_CHANCE
+      ) {
+        addResource("roots", x, y, random.int(2, 4), ROOT_PATCH_RECOVERY_TICKS);
       }
 
       if (
@@ -497,7 +511,7 @@ function createResources(
         tiles[y]?.[x - 1],
         tiles[y]?.[x + 1]
       ].filter((neighbor) => neighbor?.waterKind === "freshwater").length;
-      if (freshwaterNeighbours > 0 && random.next() < 0.075) {
+      if (freshwaterNeighbours > 0 && random.next() < FISH_PATCH_SPAWN_CHANCE) {
         addResource("fish", x, y, random.int(3, 6), fishRegrowthTicksForHabitat(freshwaterNeighbours));
       }
     }
@@ -526,11 +540,13 @@ function createResources(
           continue;
         }
 
-        const quantity = kind === "wild_food" ? 3 : kind === "fish" ? 4 : 4;
+        const quantity = kind === "wild_food" ? 3 : kind === "roots" ? 3 : kind === "fish" ? 4 : 4;
         const regrow = kind === "wild_food"
           ? RESOURCE_FOOD_REGROW_TICKS
           : kind === "wood"
             ? RESOURCE_WOOD_REGROW_TICKS
+            : kind === "roots"
+            ? ROOT_PATCH_RECOVERY_TICKS
             : kind === "fish"
               ? fishRegrowthTicksForHabitat([
                   tiles[y - 1]?.[x], tiles[y + 1]?.[x],

@@ -16,6 +16,7 @@ const EXPERIENCE_PER_RECENT_SUCCESS = 24;
 
 const WORK_KIND_BY_EVENT: Readonly<Record<string, WorkOrderKind>> = {
   gather_food: "food",
+  gather_roots: "food",
   eat: "food",
   deliver_food: "food",
   collect_ration: "food",
