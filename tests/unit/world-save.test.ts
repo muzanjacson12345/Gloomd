@@ -35,10 +35,25 @@ describe("versioned world saves", () => {
     legacy.world.resources = legacy.world.resources.filter(resource => resource.kind !== "roots");
 
     const restored = parseWorldSave(JSON.stringify(legacy));
-    expect(restored.schemaVersion).toBe(10);
+    expect(restored.schemaVersion).toBe(11);
     expect(restored.world.seed).toBe(world.seed);
     expect(restored.world.stockpile.inventory).toEqual(world.stockpile.inventory);
     expect(restored.world.resources.some(resource => resource.kind === "roots")).toBe(false);
+  });
+
+  it("migrates version-ten root worlds to version eleven with a default life-cycle speed", () => {
+    const { world, start } = makeSavedWorld();
+    const legacy = JSON.parse(serializeWorldSave(createWorldSave(world, start, 1000))) as {
+      schemaVersion: number;
+      world: WorldState;
+    };
+    legacy.schemaVersion = 10;
+    delete (legacy.world as unknown as { lifeCycleRate?: number }).lifeCycleRate;
+
+    const restored = parseWorldSave(JSON.stringify(legacy));
+    const restoredWorld = restored.world as unknown as { lifeCycleRate: number };
+    expect(restored.schemaVersion).toBe(11);
+    expect(restoredWorld.lifeCycleRate).toBe(1);
   });
 
   it("round-trips a dormant root patch with its remaining recovery time", () => {
