@@ -1589,6 +1589,7 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
     firstTargetGroups.set(candidate.kind, groups);
   }
   for (const [kind, groups] of firstTargetGroups) {
+    if (kind === "farm") continue;
     const resourceKind: ResourceKind = kind === "food" ? "wild_food"
       : kind === "fish" ? "fish" : kind;
     for (const [targetId, competing] of groups) {
