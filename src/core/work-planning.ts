@@ -1,4 +1,5 @@
 import { isResourceHarvestable } from "./resources";
+import { getUnhousedHousingGroups, getShelterCapacity } from "./households";
 import type { ResourceKind, WorldState } from "./types";
 
 /** Food reserve target used by the settlement planner, in whole meal units per living inhabitant. */
@@ -43,6 +44,7 @@ export interface SettlementWorkPlan {
     unhoused: number;
     activeProjects: number;
     fundedShelterBundles: number;
+    requiredShelterBundles: number;
     desiredBuilders: number;
   };
   staffing: {
@@ -110,9 +112,50 @@ export function buildSettlementWorkPlan(
     Math.floor(capacity / SHELTER_MATERIALS.wood),
     Math.floor(capacity / SHELTER_MATERIALS.stone)
   ));
-  const desiredShelterBundles = population > 0
-    ? Math.min(maximumShelterBundles, Math.max(1, Math.ceil(population / 3)))
-    : 0;
+
+  // Housing demand is based on whole family groups, not raw population.
+  // Existing beds and already-started projects are packed first; families
+  // remain atomic and are never divided between buildings.
+  const housingGroups = getUnhousedHousingGroups(world);
+  const pendingMemberIds = new Set(housingGroups.flatMap(group => group.memberIds));
+  const housingSpaces = world.buildings
+    .filter(building => building.status === "complete" || building.status === "under_construction")
+    .map(building => {
+      const isComplete = building.status === "complete";
+      const occupied = isComplete
+        ? living.filter(agent => agent.homeId === building.id && !pendingMemberIds.has(agent.id)).length
+        : 0;
+      return {
+        id: building.id,
+        kind: isComplete ? 0 : 1,
+        remaining: Math.max(0, getShelterCapacity(building) - occupied)
+      };
+    })
+    .filter(space => space.remaining > 0);
+
+  housingSpaces.sort((left, right) =>
+    left.kind - right.kind || right.remaining - left.remaining || left.id.localeCompare(right.id)
+  );
+  const orderedGroups = [...housingGroups].sort((left, right) =>
+    right.requiredCapacity - left.requiredCapacity || left.id.localeCompare(right.id)
+  );
+  let requiredShelterBundles = 0;
+  for (const group of orderedGroups) {
+    const space = housingSpaces
+      .filter(candidate => candidate.remaining >= group.requiredCapacity)
+      .sort((left, right) =>
+        left.kind - right.kind ||
+        (left.remaining - group.requiredCapacity) - (right.remaining - group.requiredCapacity) ||
+        left.id.localeCompare(right.id)
+      )[0];
+    if (space) {
+      space.remaining -= group.requiredCapacity;
+    } else {
+      requiredShelterBundles += 1;
+    }
+  }
+
+  const desiredShelterBundles = Math.min(maximumShelterBundles, requiredShelterBundles);
   const woodTarget = desiredShelterBundles * SHELTER_MATERIALS.wood;
   const stoneTarget = desiredShelterBundles * SHELTER_MATERIALS.stone;
   const woodCommitted = committedMaterialUnits(world, "wood");
@@ -140,7 +183,7 @@ export function buildSettlementWorkPlan(
     ? Math.min(actionableFarmWorksites, Math.max(1, Math.ceil(population / 18)))
     : 0;
 
-  const unhoused = living.filter((agent) => agent.homeId === null).length;
+  const unhoused = housingGroups.reduce((total, group) => total + group.memberIds.length, 0);
   const activeProjects = world.buildings.filter((building) =>
     building.status === "under_construction"
   ).length;
@@ -148,7 +191,7 @@ export function buildSettlementWorkPlan(
     Math.floor(world.stockpile.inventory.wood / SHELTER_MATERIALS.wood),
     Math.floor(world.stockpile.inventory.stone / SHELTER_MATERIALS.stone)
   );
-  const desiredBuilders = Math.min(unhoused, activeProjects + fundedShelterBundles);
+  const desiredBuilders = Math.min(housingGroups.length, activeProjects + fundedShelterBundles);
 
   const reachableFisherCount = Math.min(
     population,
@@ -204,6 +247,7 @@ export function buildSettlementWorkPlan(
       unhoused,
       activeProjects,
       fundedShelterBundles,
+      requiredShelterBundles,
       desiredBuilders
     },
     staffing: {

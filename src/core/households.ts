@@ -15,7 +15,7 @@ function livingMembers(world: WorldState, household: Household): Agent[] {
     .sort((left, right) => left.id.localeCompare(right.id));
 }
 
-function shelterCapacity(building: Building): number {
+export function getShelterCapacity(building: Building): number {
   const value = building.capacity;
   return Number.isInteger(value) && (value ?? 0) > 0
     ? Math.floor(value as number)
@@ -41,9 +41,9 @@ function groupIsAssigned(world: WorldState, members: readonly Agent[], homeBuild
   const building = isCompletedShelter(world, commonHome);
   if (!building || !members.every(member => member.homeId === building.id)) return false;
   const memberIds = new Set(members.map(member => member.id));
-  return getOccupancy(world, building.id) <= shelterCapacity(building) &&
-    members.length <= shelterCapacity(building) &&
-    getOccupancy(world, building.id, memberIds) + members.length <= shelterCapacity(building);
+  return getOccupancy(world, building.id) <= getShelterCapacity(building) &&
+    members.length <= getShelterCapacity(building) &&
+    getOccupancy(world, building.id, memberIds) + members.length <= getShelterCapacity(building);
 }
 
 function getHousehold(world: WorldState, householdId: string): Household | undefined {
@@ -111,7 +111,7 @@ export function findShelterForHousehold(world: WorldState, householdId: string):
   return world.buildings
     .filter(building => {
       if (building.status !== "complete") return false;
-      const capacity = shelterCapacity(building);
+      const capacity = getShelterCapacity(building);
       return getOccupancy(world, building.id, memberIds) + members.length <= capacity;
     })
     .sort((left, right) =>
@@ -133,7 +133,7 @@ export function assignHouseholdHome(
   const members = livingMembers(world, household);
   if (members.length === 0) return false;
   const memberIds = new Set(members.map(member => member.id));
-  if (getOccupancy(world, building.id, memberIds) + members.length > shelterCapacity(building)) {
+  if (getOccupancy(world, building.id, memberIds) + members.length > getShelterCapacity(building)) {
     return false;
   }
 
@@ -187,7 +187,7 @@ export function reconcileHouseholdHomes(world: WorldState): void {
   for (const agent of singles) {
     const candidates = world.buildings
       .filter(building => building.status === "complete" &&
-        getOccupancy(world, building.id) < shelterCapacity(building))
+        getOccupancy(world, building.id) < getShelterCapacity(building))
       .sort((left, right) =>
         (Math.abs(agent.x - left.x) + Math.abs(agent.y - left.y)) -
           (Math.abs(agent.x - right.x) + Math.abs(agent.y - right.y)) ||
