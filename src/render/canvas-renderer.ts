@@ -718,6 +718,589 @@ const RESOURCE_DENSITY_COLOURS: Record<ResourceKind, string> = {
   roots: "#9a9a68"
 };
 
+/** Shows the remaining stock at real resource nodes; it does not invent influence zones. */
+function drawResourceDensity(
+  context: CanvasRenderingContext2D,
+  resources: readonly ResourceNode[],
+  bounds: WorldBounds,
+  zoom: number
+): void {
+  if (zoom < 2) return;
+
+  const cells = new Map<string, {
+    x: number;
+    y: number;
+    quantity: number;
+    capacity: number;
+    byKind: Map<ResourceKind, number>;
+  }>();
+
+  for (const resource of resources) {
+    if (resource.quantity <= 0 || !isInsideBounds(resource.x, resource.y, bounds)) continue;
+    const key = `${resource.x}:${resource.y}`;
+    const cell = cells.get(key) ?? {
+      x: resource.x,
+      y: resource.y,
+      quantity: 0,
+      capacity: 0,
+      byKind: new Map<ResourceKind, number>()
+    };
+    cell.quantity += resource.quantity;
+    cell.capacity += Math.max(resource.quantity, resource.maxQuantity);
+    cell.byKind.set(resource.kind, (cell.byKind.get(resource.kind) ?? 0) + resource.quantity);
+    cells.set(key, cell);
+  }
+
+  for (const cell of cells.values()) {
+    if (cell.capacity <= 0) continue;
+    let dominantKind: ResourceKind = "wild_food";
+    let dominantQuantity = -1;
+    for (const [kind, quantity] of cell.byKind) {
+      if (quantity > dominantQuantity) {
+        dominantKind = kind;
+        dominantQuantity = quantity;
+      }
+    }
+    const remainingRatio = Math.max(0, Math.min(1, cell.quantity / cell.capacity));
+    context.save();
+    context.globalAlpha = 0.06 + remainingRatio * 0.27;
+    context.fillStyle = RESOURCE_DENSITY_COLOURS[dominantKind];
+    context.fillRect(cell.x + 0.04, cell.y + 0.04, 0.92, 0.92);
+    context.restore();
+  }
+}
+
+
+function drawFarmPlots(
+  context: CanvasRenderingContext2D,
+  farmPlots: readonly FarmPlot[],
+  bounds: WorldBounds,
+  zoom: number
+): void {
+  if (zoom < 2) return;
+  for (const plot of farmPlots) {
+    if (!isInsideBounds(plot.x, plot.y, bounds)) continue;
+    const x = plot.x, y = plot.y;
+    if (zoom < 4) {
+      context.fillStyle = plot.stage === "ready" ? "#d0ae65"
+        : plot.stage === "growing" ? "#789a67"
+          : plot.stage === "withered" ? "#66513d" : "#8a7657";
+      context.globalAlpha = 0.88;
+      context.fillRect(x + 0.18, y + 0.2, 0.64, 0.6);
+      context.globalAlpha = 1;
+      continue;
+    }
+
+    context.save();
+    context.fillStyle = "#263227";
+    context.beginPath();
+    context.ellipse(x + 0.5, y + 0.83, 0.43, 0.1, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#725d40";
+    context.fillRect(x + 0.08, y + 0.14, 0.84, 0.68);
+    context.fillStyle = "#8b7652";
+    context.fillRect(x + 0.1, y + 0.16, 0.8, 0.05);
+    context.strokeStyle = "#4e412f";
+    context.lineWidth = 0.045;
+    for (let row = 0; row < 3; row += 1) {
+      const lineY = y + 0.32 + row * 0.18;
+      context.beginPath();
+      context.moveTo(x + 0.15, lineY);
+      context.lineTo(x + 0.85, lineY);
+      context.stroke();
+    }
+    context.strokeStyle = "#a48b60";
+    context.lineWidth = 0.025;
+    for (let row = 0; row < 3; row += 1) {
+      const lineY = y + 0.35 + row * 0.18;
+      context.beginPath();
+      context.moveTo(x + 0.17, lineY);
+      context.lineTo(x + 0.83, lineY);
+      context.stroke();
+    }
+
+    if (plot.stage !== "prepared") {
+      const ready = plot.stage === "ready";
+      const withered = plot.stage === "withered";
+      context.strokeStyle = withered ? "#927252" : ready ? "#d6b45e" : "#83a76d";
+      context.fillStyle = withered ? "#a08459" : ready ? "#e0c36e" : "#7d9d62";
+      context.lineWidth = 0.045;
+      for (let row = 0; row < 3; row += 1) {
+        for (let column = 0; column < 3; column += 1) {
+          const stemX = x + 0.25 + column * 0.25 + (terrainVariation(x + column, y + row, 3) - 0.5) * 0.025;
+          const stemY = y + 0.27 + row * 0.18;
+          const height = ready ? 0.15 : withered ? 0.025 : 0.08;
+          context.beginPath();
+          context.moveTo(stemX, stemY + 0.1);
+          context.lineTo(stemX - 0.025, stemY - height);
+          context.moveTo(stemX, stemY + 0.06);
+          context.lineTo(stemX + (withered ? -0.035 : 0.055), stemY - (withered ? 0.015 : 0.02));
+          context.stroke();
+          if (!withered) {
+            context.beginPath();
+            context.ellipse(stemX - 0.035, stemY + 0.015, 0.045, 0.022, -0.55, 0, Math.PI * 2);
+            context.ellipse(stemX + 0.04, stemY + 0.035, 0.04, 0.02, 0.55, 0, Math.PI * 2);
+            context.fill();
+          }
+          if (ready) {
+            context.beginPath();
+            context.arc(stemX - 0.025, stemY - height, 0.04, 0, Math.PI * 2);
+            context.fill();
+          }
+        }
+      }
+    }
+    context.restore();
+  }
+}
+
+function drawBuildings(
+  context: CanvasRenderingContext2D,
+  buildings: readonly Building[],
+  bounds: WorldBounds,
+  zoom: number
+): void {
+  for (const building of buildings) {
+    if (!isInsideBounds(building.x, building.y, bounds)) continue;
+
+    const x = building.x;
+    const y = building.y;
+    const complete = building.status === "complete";
+    const progress = Math.max(0, Math.min(1, building.workDone / Math.max(1, building.workRequired)));
+    const appearance = getBuildingAppearance(building.id);
+    const roundhouse = appearance.style === "roundhouse";
+    const longhouse = appearance.style === "longhouse";
+
+    if (zoom < 4) {
+      context.save();
+      context.fillStyle = "#1d2a23";
+      context.beginPath();
+      context.ellipse(x + 0.5, y + 0.8, 0.38, 0.1, 0, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = complete ? appearance.roof : appearance.timber;
+      context.beginPath();
+      if (roundhouse) {
+        context.ellipse(x + 0.5, y + 0.54, 0.34, 0.27, 0, Math.PI, Math.PI * 2);
+        context.lineTo(x + 0.84, y + 0.66);
+        context.lineTo(x + 0.16, y + 0.66);
+      } else {
+        context.moveTo(x + (longhouse ? 0.07 : 0.16), y + 0.62);
+        context.lineTo(x + 0.5, y + 0.23);
+        context.lineTo(x + (longhouse ? 0.93 : 0.84), y + 0.62);
+        context.lineTo(x + 0.74, y + 0.78);
+        context.lineTo(x + 0.26, y + 0.78);
+      }
+      context.closePath();
+      context.fill();
+      context.restore();
+      continue;
+    }
+
+    context.save();
+    context.fillStyle = "#1d2a23";
+    context.beginPath();
+    context.ellipse(x + 0.51, y + 0.86, 0.43, 0.12, -0.03, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = "#88765a";
+    context.beginPath();
+    context.moveTo(x + (longhouse ? 0.13 : 0.19), y + 0.61);
+    context.lineTo(x + (longhouse ? 0.82 : 0.78), y + 0.57);
+    context.lineTo(x + 0.9, y + 0.76);
+    context.lineTo(x + (longhouse ? 0.2 : 0.29), y + 0.88);
+    context.closePath();
+    context.fill();
+
+    if (!complete) {
+      const leftPost = longhouse ? 0.16 : roundhouse ? 0.22 : 0.23;
+      const rightPost = longhouse ? 0.84 : roundhouse ? 0.78 : 0.75;
+      context.strokeStyle = "#4a3626";
+      context.lineWidth = 0.095;
+      context.lineCap = "round";
+      context.beginPath();
+      if (roundhouse) {
+        context.ellipse(x + 0.5, y + 0.62, 0.29, 0.22, 0, Math.PI, Math.PI * 2);
+        context.moveTo(x + 0.21, y + 0.62);
+        context.lineTo(x + 0.21, y + 0.82);
+        context.moveTo(x + 0.79, y + 0.62);
+        context.lineTo(x + 0.79, y + 0.82);
+      } else {
+        context.moveTo(x + leftPost, y + 0.83);
+        context.lineTo(x + leftPost, y + 0.36 - progress * 0.12);
+        context.moveTo(x + rightPost, y + 0.82);
+        context.lineTo(x + rightPost, y + 0.36 - progress * 0.12);
+        context.moveTo(x + 0.5, y + 0.78);
+        context.lineTo(x + 0.5, y + 0.25);
+      }
+      context.moveTo(x + leftPost, y + 0.54);
+      context.lineTo(x + rightPost, y + 0.54);
+      context.moveTo(x + leftPost, y + 0.82);
+      context.lineTo(x + 0.5, y + 0.54);
+      context.moveTo(x + rightPost, y + 0.82);
+      context.lineTo(x + 0.5, y + 0.54);
+      context.stroke();
+
+      if (progress > 0.3) {
+        context.fillStyle = appearance.wallShadow;
+        if (roundhouse) {
+          context.beginPath();
+          context.ellipse(x + 0.5, y + 0.66, 0.24 * progress, 0.18, 0, 0, Math.PI * 2);
+          context.fill();
+        } else {
+          context.fillRect(x + leftPost + 0.06, y + 0.56, (rightPost - leftPost - 0.12) * progress, 0.23);
+        }
+      }
+      if (progress > 0.6) {
+        context.fillStyle = appearance.roof;
+        context.beginPath();
+        if (roundhouse) {
+          context.ellipse(x + 0.5, y + 0.53, 0.39, 0.34, 0, Math.PI, Math.PI * 2);
+          context.lineTo(x + 0.89, y + 0.54);
+          context.lineTo(x + 0.11, y + 0.54);
+        } else {
+          context.moveTo(x + (longhouse ? 0.06 : 0.12), y + 0.44);
+          context.lineTo(x + 0.5, y + 0.15);
+          context.lineTo(x + 0.5, y + 0.46);
+        }
+        context.closePath();
+        context.fill();
+      }
+      context.strokeStyle = appearance.timberLight;
+      context.lineWidth = 0.035;
+      context.beginPath();
+      context.moveTo(x + (longhouse ? 0.11 : 0.17), y + 0.44);
+      context.lineTo(x + (longhouse ? 0.89 : 0.82), y + 0.44);
+      context.moveTo(x + 0.29, y + 0.56);
+      context.lineTo(x + 0.29, y + 0.79);
+      context.stroke();
+
+      context.fillStyle = "#9b7952";
+      context.fillRect(x + 0.78, y + 0.73, 0.13, 0.08);
+      context.fillStyle = "#c1a071";
+      context.fillRect(x + 0.8, y + 0.7, 0.1, 0.035);
+      context.restore();
+      continue;
+    }
+
+    // Walls and their side faces give each shelter a different footprint.
+    context.fillStyle = appearance.wallShadow;
+    if (roundhouse) {
+      context.beginPath();
+      context.ellipse(x + 0.5, y + 0.67, 0.29, 0.22, 0, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = appearance.wall;
+      context.beginPath();
+      context.ellipse(x + 0.49, y + 0.64, 0.27, 0.2, 0, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = appearance.wallShadow;
+      context.beginPath();
+      context.ellipse(x + 0.73, y + 0.66, 0.07, 0.18, 0, -Math.PI / 2, Math.PI / 2);
+      context.fill();
+    } else {
+      const wallLeft = longhouse ? 0.17 : 0.25;
+      const wallWidth = longhouse ? 0.6 : 0.46;
+      context.fillRect(x + wallLeft, y + 0.47, wallWidth + 0.07, 0.37);
+      context.fillStyle = appearance.wall;
+      context.fillRect(x + wallLeft, y + 0.46, wallWidth, 0.34);
+      context.fillStyle = "#9b8968";
+      context.beginPath();
+      context.moveTo(x + wallLeft + wallWidth, y + 0.48);
+      context.lineTo(x + wallLeft + wallWidth + 0.12, y + 0.56);
+      context.lineTo(x + wallLeft + wallWidth + 0.12, y + 0.78);
+      context.lineTo(x + wallLeft + wallWidth, y + 0.8);
+      context.closePath();
+      context.fill();
+    }
+
+    context.fillStyle = appearance.timber;
+    context.fillRect(x + (longhouse ? 0.13 : 0.22), y + 0.76, longhouse ? 0.74 : 0.57, 0.075);
+    context.fillStyle = appearance.timberLight;
+    context.fillRect(x + (longhouse ? 0.15 : 0.24), y + 0.76, longhouse ? 0.7 : 0.53, 0.025);
+
+    // The roof profile is selected per house, not copied for every household.
+    context.fillStyle = appearance.roofShadow;
+    context.beginPath();
+    if (roundhouse) {
+      context.ellipse(x + 0.5, y + 0.52, 0.44, 0.39, 0, Math.PI, Math.PI * 2);
+      context.lineTo(x + 0.94, y + 0.54);
+      context.lineTo(x + 0.06, y + 0.54);
+    } else {
+      context.moveTo(x + (longhouse ? 0.04 : 0.08), y + 0.47);
+      context.lineTo(x + 0.49, y + 0.1);
+      context.lineTo(x + (longhouse ? 0.96 : 0.93), y + 0.44);
+      context.lineTo(x + (longhouse ? 0.88 : 0.79), y + 0.66);
+      context.lineTo(x + 0.5, y + 0.48);
+      context.lineTo(x + (longhouse ? 0.13 : 0.22), y + 0.67);
+    }
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = appearance.roof;
+    context.beginPath();
+    if (roundhouse) {
+      context.ellipse(x + 0.49, y + 0.52, 0.4, 0.34, 0, Math.PI, Math.PI * 2);
+      context.lineTo(x + 0.89, y + 0.53);
+      context.lineTo(x + 0.09, y + 0.53);
+    } else {
+      context.moveTo(x + (longhouse ? 0.08 : 0.1), y + 0.45);
+      context.lineTo(x + 0.49, y + 0.13);
+      context.lineTo(x + 0.5, y + 0.52);
+      context.lineTo(x + (longhouse ? 0.18 : 0.24), y + 0.67);
+    }
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = appearance.roofLight;
+    context.beginPath();
+    if (roundhouse) {
+      context.ellipse(x + 0.51, y + 0.52, 0.4, 0.34, 0, Math.PI, Math.PI * 2);
+      context.lineTo(x + 0.91, y + 0.53);
+      context.lineTo(x + 0.11, y + 0.53);
+    } else {
+      context.moveTo(x + 0.49, y + 0.13);
+      context.lineTo(x + (longhouse ? 0.96 : 0.91), y + 0.45);
+      context.lineTo(x + (longhouse ? 0.82 : 0.78), y + 0.67);
+      context.lineTo(x + 0.5, y + 0.52);
+    }
+    context.closePath();
+    context.fill();
+
+    context.strokeStyle = appearance.roofShadow;
+    context.lineWidth = 0.035;
+    for (let row = 0; row < 4; row += 1) {
+      const roofY = y + 0.27 + row * 0.075;
+      context.beginPath();
+      if (roundhouse) {
+        context.ellipse(x + 0.5, y + 0.52, 0.16 + row * 0.065, 0.12 + row * 0.055, 0, Math.PI, Math.PI * 2);
+      } else {
+        context.moveTo(x + 0.19 + row * 0.025, roofY);
+        context.lineTo(x + 0.44, roofY + 0.14);
+        context.moveTo(x + 0.55, roofY + 0.14);
+        context.lineTo(x + 0.83 - row * 0.025, roofY);
+      }
+      context.stroke();
+    }
+    context.strokeStyle = appearance.roofLight;
+    context.lineWidth = 0.045;
+    context.beginPath();
+    context.moveTo(x + 0.49, y + 0.14);
+    context.lineTo(x + 0.5, y + 0.51);
+    context.stroke();
+
+    // The door and window sit on the front plane; longhouses have a second window.
+    const doorX = roundhouse ? 0.42 : longhouse ? 0.44 : 0.47;
+    context.fillStyle = appearance.timber;
+    context.fillRect(x + doorX - 0.02, y + 0.62, 0.17, 0.19);
+    context.fillStyle = appearance.door;
+    context.fillRect(x + doorX, y + 0.64, 0.13, 0.17);
+    context.fillStyle = "#d8c291";
+    context.beginPath();
+    context.arc(x + doorX + 0.1, y + 0.73, 0.012, 0, Math.PI * 2);
+    context.fill();
+
+    const windowPositions = longhouse ? [0.25, 0.66] : [roundhouse ? 0.28 : 0.29];
+    for (const windowX of windowPositions) {
+      context.fillStyle = "#48534a";
+      context.fillRect(x + windowX, y + 0.56, 0.11, 0.11);
+      context.fillStyle = "#b9c5ab";
+      context.fillRect(x + windowX + 0.02, y + 0.58, 0.07, 0.07);
+      context.strokeStyle = appearance.timber;
+      context.lineWidth = 0.035;
+      context.beginPath();
+      context.moveTo(x + windowX + 0.055, y + 0.57);
+      context.lineTo(x + windowX + 0.055, y + 0.66);
+      context.moveTo(x + windowX + 0.01, y + 0.615);
+      context.lineTo(x + windowX + 0.1, y + 0.615);
+      context.stroke();
+    }
+
+    if (!roundhouse) {
+      context.fillStyle = appearance.chimney;
+      context.fillRect(x + 0.68, y + 0.22, 0.11, 0.21);
+      context.fillStyle = "#c4b9a1";
+      context.fillRect(x + 0.66, y + 0.2, 0.15, 0.045);
+      context.fillStyle = "#5a5042";
+      context.fillRect(x + 0.7, y + 0.22, 0.07, 0.045);
+    } else {
+      context.fillStyle = appearance.chimney;
+      context.fillRect(x + 0.69, y + 0.27, 0.09, 0.17);
+    }
+
+    context.strokeStyle = appearance.timber;
+    context.lineWidth = 0.045;
+    context.beginPath();
+    if (roundhouse) {
+      context.ellipse(x + 0.5, y + 0.66, 0.27, 0.19, 0, Math.PI * 0.12, Math.PI * 0.88);
+    } else {
+      context.moveTo(x + (longhouse ? 0.18 : 0.24), y + 0.49);
+      context.lineTo(x + (longhouse ? 0.18 : 0.24), y + 0.83);
+      context.moveTo(x + (longhouse ? 0.8 : 0.71), y + 0.5);
+      context.lineTo(x + (longhouse ? 0.8 : 0.71), y + 0.81);
+    }
+    context.stroke();
+    context.restore();
+  }
+}
+
+function drawStockpile(
+  context: CanvasRenderingContext2D,
+  stockpile: Stockpile,
+  bounds: WorldBounds,
+  zoom: number
+): void {
+  if (!isInsideBounds(stockpile.x, stockpile.y, bounds)) return;
+
+  const x = stockpile.x;
+  const y = stockpile.y;
+
+  if (zoom < 4) {
+    context.fillStyle = "#a98a5d";
+    context.fillRect(x + 0.24, y + 0.24, 0.52, 0.52);
+    context.fillStyle = "#382f22";
+    context.fillRect(x + 0.32, y + 0.32, 0.36, 0.36);
+    if (stockpile.inventory.food > 0) {
+      context.fillStyle = "#c9856c";
+      context.fillRect(x + 0.25, y + 0.26, 0.12, 0.12);
+    }
+    if (stockpile.inventory.fish > 0) {
+      context.fillStyle = "#73aeb0";
+      context.fillRect(x + 0.63, y + 0.26, 0.12, 0.12);
+    }
+    return;
+  }
+
+  context.save();
+  // A low timber platform lifts stores off the ground and anchors the pile.
+  context.fillStyle = "#17231c";
+  context.beginPath();
+  context.ellipse(x + 0.5, y + 0.84, 0.43, 0.09, -0.04, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#63492f";
+  context.beginPath();
+  context.moveTo(x + 0.12, y + 0.7);
+  context.lineTo(x + 0.78, y + 0.7);
+  context.lineTo(x + 0.9, y + 0.82);
+  context.lineTo(x + 0.22, y + 0.86);
+  context.closePath();
+  context.fill();
+  context.fillStyle = "#a17b4e";
+  context.beginPath();
+  context.moveTo(x + 0.12, y + 0.66);
+  context.lineTo(x + 0.77, y + 0.66);
+  context.lineTo(x + 0.89, y + 0.77);
+  context.lineTo(x + 0.22, y + 0.81);
+  context.closePath();
+  context.fill();
+  context.strokeStyle = "#4b3928";
+  context.lineWidth = 0.035;
+  context.beginPath();
+  context.moveTo(x + 0.2, y + 0.72);
+  context.lineTo(x + 0.85, y + 0.72);
+  context.moveTo(x + 0.25, y + 0.78);
+  context.lineTo(x + 0.82, y + 0.76);
+  context.stroke();
+
+  // Two separate crates have dark side faces, lighter lids, and timber grain.
+  context.fillStyle = "#5d452f";
+  context.beginPath();
+  context.moveTo(x + 0.17, y + 0.43);
+  context.lineTo(x + 0.42, y + 0.4);
+  context.lineTo(x + 0.42, y + 0.72);
+  context.lineTo(x + 0.17, y + 0.74);
+  context.closePath();
+  context.fill();
+  context.fillStyle = "#8a6742";
+  context.fillRect(x + 0.17, y + 0.43, 0.25, 0.3);
+  context.fillStyle = "#b99764";
+  context.beginPath();
+  context.moveTo(x + 0.17, y + 0.43);
+  context.lineTo(x + 0.26, y + 0.36);
+  context.lineTo(x + 0.51, y + 0.35);
+  context.lineTo(x + 0.42, y + 0.43);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#5a422c";
+  context.beginPath();
+  context.moveTo(x + 0.51, y + 0.37);
+  context.lineTo(x + 0.79, y + 0.4);
+  context.lineTo(x + 0.79, y + 0.73);
+  context.lineTo(x + 0.51, y + 0.7);
+  context.closePath();
+  context.fill();
+  context.fillStyle = "#9a7448";
+  context.fillRect(x + 0.51, y + 0.4, 0.28, 0.31);
+  context.fillStyle = "#c2a16d";
+  context.beginPath();
+  context.moveTo(x + 0.51, y + 0.4);
+  context.lineTo(x + 0.59, y + 0.33);
+  context.lineTo(x + 0.87, y + 0.35);
+  context.lineTo(x + 0.79, y + 0.42);
+  context.closePath();
+  context.fill();
+
+  context.strokeStyle = "#4b3828";
+  context.lineWidth = 0.03;
+  context.strokeRect(x + 0.17, y + 0.43, 0.25, 0.3);
+  context.strokeRect(x + 0.51, y + 0.4, 0.28, 0.31);
+  context.beginPath();
+  context.moveTo(x + 0.29, y + 0.43);
+  context.lineTo(x + 0.29, y + 0.73);
+  context.moveTo(x + 0.64, y + 0.4);
+  context.lineTo(x + 0.64, y + 0.72);
+  context.moveTo(x + 0.51, y + 0.55);
+  context.lineTo(x + 0.79, y + 0.55);
+  context.stroke();
+
+  // Inventory appears as small sacks, a log bundle, and stones rather than UI badges.
+  if (stockpile.inventory.food > 0) {
+    context.fillStyle = "#49352b";
+    context.beginPath();
+    context.ellipse(x + 0.3, y + 0.31, 0.105, 0.11, -0.12, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#c9856c";
+    context.beginPath();
+    context.ellipse(x + 0.3, y + 0.3, 0.09, 0.095, -0.12, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#f2c08a";
+    context.fillRect(x + 0.27, y + 0.23, 0.06, 0.035);
+  }
+  if (stockpile.inventory.fish > 0) {
+    context.fillStyle = "#426d72";
+    context.beginPath();
+    context.ellipse(x + 0.68, y + 0.28, 0.1, 0.065, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#75aeb0";
+    context.beginPath();
+    context.ellipse(x + 0.67, y + 0.25, 0.07, 0.045, -0.1, 0, Math.PI * 2);
+    context.fill();
+  }
+  if (stockpile.inventory.wood > 0) {
+    context.strokeStyle = "#6b5136";
+    context.lineWidth = 0.075;
+    context.lineCap = "round";
+    context.beginPath();
+    context.moveTo(x + 0.24, y + 0.53);
+    context.lineTo(x + 0.41, y + 0.48);
+    context.moveTo(x + 0.24, y + 0.59);
+    context.lineTo(x + 0.41, y + 0.54);
+    context.stroke();
+    context.strokeStyle = "#c5a275";
+    context.lineWidth = 0.025;
+    context.beginPath();
+    context.arc(x + 0.24, y + 0.53, 0.035, 0, Math.PI * 2);
+    context.stroke();
+  }
+  if (stockpile.inventory.stone > 0) {
+    context.fillStyle = "#aeb8b0";
+    context.beginPath();
+    context.ellipse(x + 0.69, y + 0.57, 0.075, 0.06, -0.2, 0, Math.PI * 2);
+    context.ellipse(x + 0.77, y + 0.62, 0.065, 0.055, 0.1, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.restore();
+}
+
 /**
  * Stable, rounded organism silhouettes replace human-shaped map characters.
  * Identity, occupation and condition are communicated by the observer UI.

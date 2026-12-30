@@ -86,7 +86,7 @@ export function drawPersonSprite(
 
   // A carried item is a tiny trailing fleck, not a backpack attached to a body.
   if (state.cargoColour) {
-    context.fillStyle = "#354236";
+    context.fillStyle = state.cargoColour;
     context.beginPath();
     context.moveTo(-0.27, -0.015);
     context.lineTo(-0.34, 0.055);
@@ -94,18 +94,7 @@ export function drawPersonSprite(
     context.lineTo(-0.21, 0.055);
     context.closePath();
     context.fill();
-
-    context.fillStyle = state.cargoColour;
-    context.beginPath();
-    context.moveTo(-0.275, 0.005);
-    context.lineTo(-0.31, 0.055);
-    context.lineTo(-0.275, 0.09);
-    context.lineTo(-0.24, 0.055);
-    context.closePath();
-    context.fill();
-  }
-
-  context.fillStyle = state.bodyColour;
+  }  context.fillStyle = state.bodyColour;
   context.strokeStyle = state.accentColour;
   context.lineWidth = 0.04;
   context.lineJoin = "round";
