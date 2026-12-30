@@ -37,7 +37,20 @@ export function drawPersonSprite(
     context.strokeStyle = "#f0d99f";
     context.lineWidth = 0.045;
     context.setLineDash([0.1, 0.07]);
-    context.strokeRect(-0.34, -0.47, 0.68, 0.9);
+    context.beginPath();
+    context.moveTo(-0.34, -0.2);
+    context.lineTo(-0.34, -0.47);
+    context.lineTo(-0.08, -0.47);
+    context.moveTo(0.08, -0.47);
+    context.lineTo(0.34, -0.47);
+    context.lineTo(0.34, -0.2);
+    context.moveTo(0.34, 0.16);
+    context.lineTo(0.34, 0.43);
+    context.lineTo(0.08, 0.43);
+    context.moveTo(-0.08, 0.43);
+    context.lineTo(-0.34, 0.43);
+    context.lineTo(-0.34, 0.16);
+    context.stroke();
     context.setLineDash([]);
   }
 
