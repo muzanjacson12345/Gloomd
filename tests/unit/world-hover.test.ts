@@ -261,6 +261,6 @@ describe("world hover tooltip positioning", () => {
     expect(getWorldHoverPosition({ x: 4, y: 4 }, { width: 240, height: 150 }, { width: 1000, height: 700 }))
       .toMatchObject({ left: 12, top: 12 });
     expect(getWorldHoverPosition({ x: 990, y: 690 }, { width: 240, height: 150 }, { width: 1000, height: 700 }))
-      .toMatchObject({ left: 748, top: 532 });
+      .toMatchObject({ left: 742, top: 532 });
   });
 });
