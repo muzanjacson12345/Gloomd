@@ -19,10 +19,11 @@
 - Pointer hover runs only outside drag/capture; map-input callbacks must cancel pending hover before pan/selection, and tooltip DOM must not capture pointer events.
 
 ## Rulings
-None recorded yet.
+None recorded. The RED fixture was corrected to initialize each relative's prior householdId; production logic was not changed to satisfy an uninitialized test field.
 
 ## Task status
-- Household/home/sleep: pending
+- Household/home/sleep — Task 1 couple-household boundaries: complete; regression test was RED on the original implementation (new couple household absorbed parent-a, parent-b, sibling-a and sibling-b), then GREEN after the membership-boundary fix. Commit range: 35917c7..7e7ce9f. CI run 52796309055: full tests/typecheck/build success.
+- Household/home/sleep — Tasks 2–3: pending
 - Balanced workforce: pending
 - Building facade: pending
 - Map-first hover: pending
