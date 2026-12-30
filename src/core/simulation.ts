@@ -31,7 +31,7 @@ import { computeVisibleTiles } from "./vision";
 import { exchangeNearbyMapKnowledge } from "./social";
 import { addAgentMemory, rememberAgentEvent } from "./memory";
 import { advanceAgentOneStep, getMovementStepCost, repairBlockedMovementPath } from "./movement";
-import { isWorksiteReserved, pruneWorksiteReservations, releaseAgentWorksites, releaseWorksite, reserveWorksite } from "./reservations";
+import { advanceWorkReservation, isWorksiteReserved, pruneWorksiteReservations, releaseAgentWorksites, releaseWorksite, reserveWorksite } from "./reservations";
 import type {
   Agent,
   AgentRole,
@@ -834,8 +834,15 @@ function gatherHaulerMaterial(
 
   const { kind, target } = assignment;
   agent.currentGoal = kind === "wood" ? "gather_wood" : "gather_stone";
-  if (!reserveWorksite(world, agent.id, "resource", target.resource.id, target.point.x, target.point.y)) return true;
+  const skillLevel = agent.skills?.hauling ?? 0;
+  const requiredTicks = getWorkDuration(kind === "wood" ? 7 : 8, skillLevel);
+  if (!reserveWorksite(world, agent.id, "resource", target.resource.id, target.point.x, target.point.y, {
+    workRequiredTicks: requiredTicks,
+    reason: "Gathering " + kind + " for the settlement"
+  })) return true;
   if (!moveToward(world, agent, target)) return true;
+  const progress = advanceWorkReservation(world, agent.id, "resource", target.resource.id, 0.45);
+  if (!progress?.completed) return true;
 
   const committed = committedMaterialCount(world, kind);
   const targetReserve = shelterMaterialReserveTarget(world)[kind];
@@ -1037,13 +1044,19 @@ function gatherMealUnit(
   const caughtFish = target.resource.kind === "fish";
   const uprootsRoots = target.resource.kind === "roots";
   agent.currentGoal = caughtFish ? "seek_fish" : "seek_food";
-  if (!reserveWorksite(world, agent.id, "resource", target.resource.id, target.point.x, target.point.y)) {
+  const skillLevel = caughtFish ? (agent.skills?.fishing ?? 0) : (agent.skills?.foraging ?? 0);
+  const requiredTicks = getWorkDuration(caughtFish ? 6 : uprootsRoots ? 7 : 5, skillLevel);
+  if (!reserveWorksite(world, agent.id, "resource", target.resource.id, target.point.x, target.point.y, {
+    workRequiredTicks: requiredTicks,
+    reason: caughtFish ? "Fishing" : uprootsRoots ? "Uprooting roots" : "Gathering wild food"
+  })) {
     agent.currentGoal = "wait";
     return false;
   }
   if (!moveToward(world, agent, target)) return true;
+  const progress = advanceWorkReservation(world, agent.id, "resource", target.resource.id, caughtFish ? 0.5 : 0.4);
+  if (!progress?.completed) return true;
 
-  const skillLevel = caughtFish ? (agent.skills?.fishing ?? 0) : (agent.skills?.foraging ?? 0);
   const harvestAmount = Math.min(3, 1 + Math.floor(skillLevel / 30));
   const gathered = uprootsRoots
     ? uprootRootPatch(world, target.resource.id)
@@ -1246,8 +1259,14 @@ function performFarmPlotWork(
   const plot = target.farmPlot;
   if (plot.stage === "withered") {
     agent.currentGoal = "clear_failed_field";
-    if (!reserveWorksite(world, agent.id, "farm_plot", plot.id, target.point.x, target.point.y)) return false;
+    const requiredTicks = getWorkDuration(4, agent.skills?.farming ?? 0);
+    if (!reserveWorksite(world, agent.id, "farm_plot", plot.id, target.point.x, target.point.y, {
+      workRequiredTicks: requiredTicks,
+      reason: "Clearing a failed field"
+    })) return false;
     if (!moveToward(world, agent, target)) return true;
+    const progress = advanceWorkReservation(world, agent.id, "farm_plot", plot.id, 0.35);
+    if (!progress?.completed) return true;
     if (clearWitheredFarmPlot(world, plot.id)) {
       emit(world, emitted, agent, "field_cleared",
         `${agent.name} cleared a withered field. The drought destroyed the planted seed.`);
@@ -1259,8 +1278,14 @@ function performFarmPlotWork(
   if (plot.stage === "ready") {
     if (committedFoodUnits(world) >= sharedFoodReserveTarget(world)) return false;
     agent.currentGoal = "harvest_crop";
-    if (!reserveWorksite(world, agent.id, "farm_plot", plot.id, target.point.x, target.point.y)) return false;
+    const requiredTicks = getWorkDuration(5, agent.skills?.farming ?? 0);
+    if (!reserveWorksite(world, agent.id, "farm_plot", plot.id, target.point.x, target.point.y, {
+      workRequiredTicks: requiredTicks,
+      reason: "Harvesting the field"
+    })) return false;
     if (!moveToward(world, agent, target)) return true;
+    const progress = advanceWorkReservation(world, agent.id, "farm_plot", plot.id, 0.45);
+    if (!progress?.completed) return true;
     const harvested = harvestFarmPlot(world, plot.id);
     releaseWorksite(world, agent.id, "farm_plot", plot.id);
     if (harvested > 0) {
@@ -1275,8 +1300,14 @@ function performFarmPlotWork(
   if (plot.stage === "prepared") {
     if (getFarmSeedBank(world) <= 0) return false;
     agent.currentGoal = "plant_crop";
-    if (!reserveWorksite(world, agent.id, "farm_plot", plot.id, target.point.x, target.point.y)) return false;
+    const requiredTicks = getWorkDuration(4, agent.skills?.farming ?? 0);
+    if (!reserveWorksite(world, agent.id, "farm_plot", plot.id, target.point.x, target.point.y, {
+      workRequiredTicks: requiredTicks,
+      reason: "Planting crops in the prepared field"
+    })) return false;
     if (!moveToward(world, agent, target)) return true;
+    const progress = advanceWorkReservation(world, agent.id, "farm_plot", plot.id, 0.4);
+    if (!progress?.completed) return true;
     const selectedCrop = (plot.soilFertility ?? 1) < FARM_LEGUME_SELECTION_THRESHOLD
       ? "legume"
       : "grain";
@@ -1291,8 +1322,14 @@ function performFarmPlotWork(
   if (plot.stage === "growing") {
     if (world.tick - plot.lastTendedTick < FARM_TEND_INTERVAL_TICKS) return false;
     agent.currentGoal = "tend_crop";
-    if (!reserveWorksite(world, agent.id, "farm_plot", plot.id, target.point.x, target.point.y)) return false;
+    const requiredTicks = getWorkDuration(3, agent.skills?.farming ?? 0);
+    if (!reserveWorksite(world, agent.id, "farm_plot", plot.id, target.point.x, target.point.y, {
+      workRequiredTicks: requiredTicks,
+      reason: "Tending a growing field"
+    })) return false;
     if (!moveToward(world, agent, target)) return true;
+    const progress = advanceWorkReservation(world, agent.id, "farm_plot", plot.id, 0.35);
+    if (!progress?.completed) return true;
     if (tendFarmPlot(world, plot.id)) {
       increaseSkill(agent, "farming", 0.15);
       const updatedPlot = getFarmPlots(world).find((candidate) => candidate.id === plot.id);
@@ -1347,8 +1384,14 @@ function workOnFarm(
     if (site) {
       agent.currentGoal = "prepare_field";
       const siteId = `${site.point.x}:${site.point.y}`;
-      if (!reserveWorksite(world, agent.id, "farm_site", siteId, site.point.x, site.point.y)) return false;
+      const requiredTicks = getWorkDuration(5, agent.skills?.farming ?? 0);
+      if (!reserveWorksite(world, agent.id, "farm_site", siteId, site.point.x, site.point.y, {
+        workRequiredTicks: requiredTicks,
+        reason: "Preparing new farmland"
+      })) return false;
       if (!moveToward(world, agent, site)) return true;
+      const progress = advanceWorkReservation(world, agent.id, "farm_site", siteId, 0.45);
+      if (!progress?.completed) return true;
       const plot = prepareFarmPlot(world, site.point, agent.id);
       releaseWorksite(world, agent.id, "farm_site", siteId);
       if (plot) {
@@ -1427,6 +1470,12 @@ function hasShelterMaterials(world: WorldState): boolean {
 }
 
 type WorkSkill = keyof AgentSkills;
+
+function getWorkDuration(baseTicks: number, skillLevel: number): number {
+  // Experience makes people more efficient, but every physical job still takes
+  // at least three world minutes; arriving at a worksite never completes it.
+  return Math.max(3, Math.floor(baseTicks - Math.floor(Math.max(0, Math.min(100, skillLevel)) / 40)));
+}
 
 function increaseSkill(agent: Agent, skill: WorkSkill, amount: number): void {
   const skills = agent.skills ?? { foraging: 0, fishing: 0, hauling: 0, building: 0, farming: 0 };
