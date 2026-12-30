@@ -26,8 +26,11 @@ describe("deterministic world-art palettes", () => {
       .map(getBuildingAppearance);
     expect(getBuildingAppearance("home-a")).toEqual(getBuildingAppearance("home-a"));
     expect(new Set(homes.map((appearance) => appearance.roof)).size).toBeGreaterThan(1);
+    expect(new Set(homes.map((appearance) => appearance.style)).size).toBeGreaterThan(1);
     for (const appearance of homes) {
-      for (const colour of Object.values(appearance)) expect(colour).toMatch(HEX_COLOUR);
+      for (const colour of [appearance.roof, appearance.roofLight, appearance.roofShadow, appearance.wall, appearance.wallShadow, appearance.timber, appearance.timberLight, appearance.door, appearance.chimney]) {
+        expect(colour).toMatch(HEX_COLOUR);
+      }
     }
   });
 });
