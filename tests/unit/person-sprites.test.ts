@@ -81,6 +81,16 @@ describe("minimal organic inhabitant tokens", () => {
     expect(facingRight.calls.rotations[0]).toBeCloseTo(Math.PI / 2);
   });
 
+  it("keeps forward-facing eye marks readable when an isolated token is drawn at far zoom", () => {
+    const { context, calls } = makeContext();
+    drawPersonSprite(context, { x: 4, y: 7 }, { ...neutralState, zoom: 3 });
+
+    const eyeRadii = calls.ellipses.slice(0, 2).map((ellipse) => ellipse[2]);
+    expect(eyeRadii).toHaveLength(2);
+    expect(eyeRadii[0] * 3).toBeGreaterThanOrEqual(0.24);
+    expect(eyeRadii[1]).toBe(eyeRadii[0]);
+  });
+
   it("uses three visibly different stable organism outlines", () => {
     const silhouettes = (["round", "oval", "drop"] as const).map((shape) => {
       const { context, calls } = makeContext();

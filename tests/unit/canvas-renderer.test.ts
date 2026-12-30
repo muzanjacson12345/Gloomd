@@ -12,7 +12,7 @@ describe("Canvas world renderer", () => {
     const context = {
       canvas: { width: 96, height: 96 },
       save() {}, restore() {}, setTransform() {}, translate() {}, scale() {}, clearRect() {},
-      fillRect() { calls.fillRect += 1; },
+      fillRect(x: number, y: number, width: number, height: number) { calls.fillRect += 1; calls.fillRects.push([x, y, width, height]); },
       beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, bezierCurveTo() {}, arc() {}, ellipse() {},
       fill() {}, stroke() {}, strokeRect() {}, fillText() {}, setLineDash() {}
     } as unknown as CanvasRenderingContext2D;
@@ -35,6 +35,50 @@ describe("Canvas world renderer", () => {
     expect(getAgentActivityMapLabel("build_shelter")).toBe("BUILDING SHELTER");
     expect(getAgentActivityMapLabel("deliver_resources")).toBe("HAULING MATERIALS");
     expect(getAgentActivityMapLabel("wait")).toBe("IDLE");
+  });
+
+  it("keeps a singleton inhabitant's facing eyes visible in the distant map view", () => {
+    const world = createWorld(42, { width: 16, height: 16 });
+    world.agents = [{
+      id: "distant-inhabitant",
+      name: "Kemi",
+      ageYears: 24,
+      x: 8,
+      y: 8,
+      traits: { curiosity: 0.5, diligence: 0.5, sociability: 0.5 },
+      needs: { hunger: 20, thirst: 20, energy: 100, health: 100 },
+      inventory: { food: 0, fish: 0, wood: 0, stone: 0 },
+      role: "generalist",
+      currentGoal: "wait",
+      perceptionRadius: 12,
+      alive: true,
+      homeId: null,
+      buildingId: null
+    }];
+
+    const calls = { rotations: [] as number[], ellipses: 0 };
+    const context = {
+      canvas: { width: 96, height: 96 },
+      save() {}, restore() {}, setTransform() {}, translate() {}, rotate(angle: number) { calls.rotations.push(angle); },
+      scale() {}, clearRect() {}, fillRect() {}, beginPath() {}, closePath() {},
+      moveTo() {}, lineTo() {}, bezierCurveTo() {}, arc() {},
+      ellipse() { calls.ellipses += 1; }, fill() {}, stroke() {}, strokeRect() {},
+      fillText() {}, setLineDash() {}
+    } as unknown as CanvasRenderingContext2D;
+    const motion = new AgentMotionAnimator(100);
+    motion.enqueue("distant-inhabitant", { x: 7, y: 8 }, { x: 8, y: 8 }, 100);
+    motion.advance(100);
+
+    new CanvasWorldRenderer().render(
+      world,
+      createCamera(world.width, world.height, 3),
+      context,
+      { width: 96, height: 96 },
+      { terrain: false, resources: false, buildings: false, stockpile: false, agents: true, motion }
+    );
+
+    expect(calls.rotations.some((angle) => Math.abs(angle - Math.PI / 2) < 0.001)).toBe(true);
+    expect(calls.ellipses).toBe(4);
   });
 
   it("draws only visible tiles and does not mutate simulation state", () => {
@@ -106,7 +150,7 @@ describe("Canvas world renderer", () => {
       }
     );
     const before = structuredClone(world);
-    const calls = { fillRect: 0, fill: 0, clips: 0, saves: 0, restores: 0, clipRects: [] as Array<[number, number, number, number]> };
+    const calls = { fillRect: 0, fill: 0, clips: 0, saves: 0, restores: 0, clipRects: [] as Array<[number, number, number, number]>, fillRects: [] as Array<[number, number, number, number]> };
     const context = {
       canvas: { width: 96, height: 96 },
       save() { calls.saves += 1; },
@@ -145,6 +189,10 @@ describe("Canvas world renderer", () => {
     expect(calls.clips).toBe(2);
     expect(calls.clipRects).toEqual([[7, 8, 1, 1], [8, 8, 1, 1]]);
     expect(calls.saves).toBe(calls.restores);
+    // The longhouse front window and door must sit below the roof eaves.
+    expect(calls.fillRects).toContainEqual([8.25, 8.6, 0.11, 0.11]);
+    expect(calls.fillRects).toContainEqual([8.27, 8.62, 0.07, 0.07]);
+    expect(calls.fillRects).toContainEqual([8.42, 8.64, 0.17, 0.19]);
 
     const distantCamera = createCamera(world.width, world.height, 3);
     calls.clips = 0;
