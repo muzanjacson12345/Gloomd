@@ -1380,6 +1380,36 @@ function assignRole(
   );
 }
 
+function hasUsefulWorkReservation(world: WorldState, agent: Agent): boolean {
+  const reservation = (world.workReservations ?? []).find((candidate) => candidate.agentId === agent.id);
+  if (!reservation) return false;
+
+  if (reservation.kind === "resource") {
+    const resource = world.resources.find((candidate) => candidate.id === reservation.targetId);
+    if (!resource || !isResourceHarvestable(resource)) return false;
+    if (resource.kind === "wild_food" || resource.kind === "fish") {
+      return committedFoodUnits(world) < sharedFoodReserveTarget(world);
+    }
+    return committedMaterialCount(world, resource.kind) <
+      shelterMaterialReserveTarget(world)[resource.kind];
+  }
+
+  if (reservation.kind === "farm_plot") {
+    const plot = getFarmPlots(world).find((candidate) => candidate.id === reservation.targetId);
+    return Boolean(plot && (
+      (agent.currentGoal === "clear_failed_field" && plot.stage === "withered") ||
+      (agent.currentGoal === "harvest_crop" && plot.stage === "ready" &&
+        committedFoodUnits(world) < sharedFoodReserveTarget(world)) ||
+      (agent.currentGoal === "plant_crop" && plot.stage === "prepared" && getFarmSeedBank(world) > 0) ||
+      (agent.currentGoal === "tend_crop" && plot.stage === "growing" &&
+        world.tick - plot.lastTendedTick >= FARM_TEND_INTERVAL_TICKS)
+    ));
+  }
+
+  return agent.currentGoal === "prepare_field" &&
+    canPrepareFarmPlot(world, { x: reservation.x, y: reservation.y }, agent.id);
+}
+
 /** Count distinct pieces of farm work so staffing cannot exceed actual jobs. */
 function countActionableFarmWorksites(world: WorldState): number {
   const plots = getFarmPlots(world);
@@ -1428,9 +1458,9 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
     agent.buildingId === null &&
     agent.explorationPhase !== "outbound" &&
     agent.explorationPhase !== "returning" &&
-    // A worker already travelling to a claimed worksite is not idle workforce.
-    // Reassigning them mid-route releases the claim and causes job thrashing.
-    !(world.workReservations ?? []).some((reservation) => reservation.agentId === agent.id) &&
+    // Keep useful claims stable, but do not let a stale claim block a worker
+    // after the settlement has already met the resource demand.
+    !hasUsefulWorkReservation(world, agent) &&
     world.tick - (agent.roleChangedTick ?? 0) >= MINIMUM_JOB_TENURE_TICKS
   );
   const remaining = new Set(available);
@@ -1445,7 +1475,9 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
     : 0;
   const wildFoodWorksites = countResourceWorksites(world, ["wild_food"]);
   const fishWorksites = countResourceWorksites(world, ["fish"]);
-  const foodWorkers = Math.min(desiredFoodWorkers, wildFoodWorksites + fishWorksites);
+  // A single fallback forager can scout when all known food patches are empty;
+  // additional foragers require distinct live food patches.
+  const foodWorkers = desiredFoodWorkers;
   const farmerWorkers = Math.min(
     countActionableFarmWorksites(world),
     Math.max(1, Math.ceil(living.length / 18))
@@ -1465,7 +1497,7 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
       )
     : 0;
   const foragerWorkers = Math.min(
-    wildFoodWorksites,
+    Math.max(1, wildFoodWorksites),
     Math.max(0, foodWorkers - fisherWorkers)
   );
 
