@@ -11,7 +11,7 @@ This file exists so future sessions do not forget the user's approved direction.
 
 ### Work-order coordination — next simulation milestone
 
-The settlement demand snapshot is in place. The next simulation milestone is target-based work-order matching: each villager should receive at most one concrete, reachable task; each exclusive worksite should have at most one worker; priority should consider urgency, skill, diligence, travel cost and continuity. Existing survival, delivery, pathfinding and resource-execution code remains authoritative. Work orders are transient and rebuilt after loading a save. The plan is in `docs/superpowers/plans/2026-12-30-work-order-scheduler-plan.md`.
+The settlement demand snapshot is in place. The next simulation milestone is target-based work-order matching: each villager should receive at most one concrete, reachable task; each exclusive worksite should have at most one worker; priority should consider urgency, skill, diligence, travel cost, continuity, successful experience, curiosity, work variety and target yield. Existing survival, delivery, pathfinding and resource-execution code remains authoritative. Work orders are transient and rebuilt after loading a save. The plan is in `docs/superpowers/plans/2026-12-30-work-order-scheduler-plan.md`.
 
 
 - [x] **Map-first drawer foundation (0.1.23):** People, Selection, World, Layers and Settings now share one contextual drawer; old layout preferences migrate from v1; the map remains the full-window surface. Manual responsive visual verification remains outstanding.
@@ -28,6 +28,7 @@ The settlement demand snapshot is in place. The next simulation milestone is tar
 
 
 - [x] **Long-run work-order safety (0.1.28):** added multi-tick regression coverage for unique worksite/worker claims, live targets and non-negative resource/inventory quantities, plus a reserve-satisfied scenario that must not create food/material gathering claims.
+- [x] **Experience-led work selection (0.1.29):** successful personal work memories now influence matching; recent repetition gently encourages task variety, curiosity helps villagers try unfamiliar work, and resource/field yield helps avoid low-value trips. Urgent settlement demand still dominates these preferences. This is a local deterministic learning layer, not a remote or generative AI service.
 
 ### Interface redesign — active direction
 

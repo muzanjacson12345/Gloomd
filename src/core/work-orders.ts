@@ -25,6 +25,14 @@ export interface WorkOrderCandidate {
   roleAffinity: number;
   /** 1 when continuing a valid existing task, 0 when starting a new one. */
   continuity: number;
+  /** Recency-weighted evidence from the agent's own successful work memories. */
+  recentExperience?: number;
+  /** Share of the agent's latest work memories spent on this same work category. */
+  recentRepetition?: number;
+  /** Curiosity encourages learning unfamiliar work when urgency is comparable. */
+  curiosity?: number;
+  /** Actual quantity/yield available at the target, used to avoid poor-value trips. */
+  targetYield?: number;
 }
 
 export interface AssignedWorkOrder extends WorkOrderCandidate {
@@ -51,7 +59,11 @@ function normalise(candidate: WorkOrderCandidate): WorkOrderCandidate | null {
     skill: bounded(candidate.skill, 0, 100),
     diligence: bounded(candidate.diligence, 0, 1),
     roleAffinity: bounded(candidate.roleAffinity, 0, 1),
-    continuity: bounded(candidate.continuity, 0, 1)
+    continuity: bounded(candidate.continuity, 0, 1),
+    recentExperience: bounded(candidate.recentExperience ?? 0, 0, 100),
+    recentRepetition: bounded(candidate.recentRepetition ?? 0, 0, 1),
+    curiosity: bounded(candidate.curiosity ?? 0, 0, 1),
+    targetYield: bounded(candidate.targetYield ?? 0, 0, 1_000_000)
   };
 }
 
@@ -66,8 +78,14 @@ export function scoreWorkOrderCandidate(candidate: WorkOrderCandidate): number {
   const diligenceFit = bounded(candidate.diligence, 0, 1) * 80;
   const roleFit = bounded(candidate.roleAffinity, 0, 1) * 100;
   const continuityBonus = bounded(candidate.continuity, 0, 1) * 120;
+  const experienceBonus = bounded(candidate.recentExperience ?? 0, 0, 100) * 2.5;
+  const curiosityBonus = bounded(candidate.curiosity ?? 0, 0, 1) *
+    (1 - bounded(candidate.recentExperience ?? 0, 0, 100) / 100) * 60;
+  const repetitionPenalty = bounded(candidate.recentRepetition ?? 0, 0, 1) * 80;
+  const targetValueBonus = Math.log2(1 + bounded(candidate.targetYield ?? 0, 0, 1_000_000)) * 18;
   const travelPenalty = bounded(candidate.distance, 0, 100_000) * 8;
-  return orderUrgency + skillFit + diligenceFit + roleFit + continuityBonus - travelPenalty;
+  return orderUrgency + skillFit + diligenceFit + roleFit + continuityBonus +
+    experienceBonus + curiosityBonus + targetValueBonus - repetitionPenalty - travelPenalty;
 }
 
 /**

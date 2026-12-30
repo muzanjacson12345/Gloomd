@@ -3,6 +3,7 @@ import { getSeasonForTick, TICKS_PER_SEASON } from "./calendar";
 import { advanceFarmPlots, canPrepareFarmPlot, clearWitheredFarmPlot, FARM_LEGUME_SELECTION_THRESHOLD, FARM_SOIL_FERTILITY_PLANTING_THRESHOLD, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
 import { isResourceHarvestable, takeResource } from "./resources";
 import { buildSettlementWorkPlan, FOOD_BUFFER_PER_INHABITANT, SHELTER_MATERIALS } from "./work-planning";
+import { getAgentWorkLearning } from "./agent-brain";
 import { assignWorkOrders } from "./work-orders";
 import type { WorkOrderCandidate, WorkOrderKind } from "./work-orders";
 import { depositToStockpile, withdrawMaterialBundle } from "./stockpile";
@@ -1568,6 +1569,7 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
     skill: number
   ): void => {
     if (!target.resource) return;
+    const learning = getAgentWorkLearning(agent, kind, world.tick);
     candidates.push({
       agentId: agent.id,
       targetId: target.resource.id,
@@ -1583,7 +1585,11 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
       skill,
       diligence: agent.traits.diligence,
       roleAffinity: roleAffinity(agent, role),
-      continuity: agent.currentGoal === goal ? 1 : 0
+      continuity: agent.currentGoal === goal ? 1 : 0,
+      recentExperience: learning.experience,
+      recentRepetition: learning.repetition,
+      curiosity: learning.curiosity,
+      targetYield: target.resource.quantity
     });
   };
 
@@ -1615,6 +1621,7 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
       for (const stage of farmStages) {
         const target = nearestFarmPlot(world, agent, stage.stage, stage.stage === "growing");
         if (!target) continue;
+        const learning = getAgentWorkLearning(agent, "farm", world.tick);
         candidates.push({
           agentId: agent.id,
           targetId: target.farmPlot.id,
@@ -1631,7 +1638,11 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
           skill: agent.skills?.farming ?? 0,
           diligence: agent.traits.diligence,
           roleAffinity: roleAffinity(agent, "farmer"),
-          continuity: agent.currentGoal === stage.goal ? 1 : 0
+          continuity: agent.currentGoal === stage.goal ? 1 : 0,
+          recentExperience: learning.experience,
+          recentRepetition: learning.repetition,
+          curiosity: learning.curiosity,
+          targetYield: stage.stage === "ready" ? 4 : 1
         });
       }
     }

@@ -75,6 +75,60 @@ describe("target-based work-order matching", () => {
     expect(assignments[0]?.agentId).toBe("near");
   });
 
+  it("uses successful work memories to prefer a worker with relevant experience", () => {
+    const experienced = candidate({
+      agentId: "experienced", targetId: "same",
+      recentExperience: 80, recentRepetition: 0.25
+    });
+    const newcomer = candidate({
+      agentId: "newcomer", targetId: "same",
+      recentExperience: 0, recentRepetition: 0, curiosity: 0.5
+    });
+    expect(assignWorkOrders([newcomer, experienced])[0]?.agentId).toBe("experienced");
+  });
+
+  it("lets curiosity help a villager try unfamiliar work when urgency is equal", () => {
+    const curious = candidate({
+      agentId: "curious", targetId: "same",
+      recentExperience: 0, recentRepetition: 0, curiosity: 1
+    });
+    const indifferent = candidate({
+      agentId: "indifferent", targetId: "same",
+      recentExperience: 0, recentRepetition: 0, curiosity: 0
+    });
+    expect(assignWorkOrders([indifferent, curious])[0]?.agentId).toBe("curious");
+  });
+
+  it("discourages repeating the same work when another worker is equally suitable", () => {
+    const varied = candidate({
+      agentId: "varied", targetId: "same",
+      recentExperience: 20, recentRepetition: 0.1
+    });
+    const repetitive = candidate({
+      agentId: "repetitive", targetId: "same",
+      recentExperience: 20, recentRepetition: 1
+    });
+    expect(assignWorkOrders([repetitive, varied])[0]?.agentId).toBe("varied");
+  });
+
+  it("prefers a richer reachable patch when urgency and travel are equal", () => {
+    const small = candidate({ targetId: "small", targetYield: 1 });
+    const rich = candidate({ targetId: "rich", targetYield: 8 });
+    expect(assignWorkOrders([small, rich])[0]?.targetId).toBe("rich");
+  });
+
+  it("keeps real settlement urgency above the learning and curiosity bonuses", () => {
+    const experienced = candidate({
+      agentId: "experienced", targetId: "routine",
+      priority: 50, recentExperience: 100, curiosity: 0
+    });
+    const urgent = candidate({
+      agentId: "urgent", targetId: "emergency",
+      priority: 51, recentExperience: 0, curiosity: 0
+    });
+    expect(assignWorkOrders([experienced, urgent])[0]?.targetId).toBe("emergency");
+  });
+
   it("uses continuity to prevent unnecessary reassignment", () => {
     const continuing = candidate({ agentId: "continuing", targetId: "same", continuity: 1 });
     const newWorker = candidate({ agentId: "new", targetId: "same", continuity: 0 });
