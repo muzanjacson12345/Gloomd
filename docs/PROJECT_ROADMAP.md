@@ -26,6 +26,9 @@ The settlement demand snapshot is in place. The next simulation milestone is tar
 
 - [x] **Work-order explanations (0.1.27):** resource and farm reservations now carry a short reason, priority and requested quantity. The People list and selected-villager inspector can display why a villager has a particular reserved task; destination and carrying remain separately visible.
 
+
+- [x] **Long-run work-order safety (0.1.28):** added multi-tick regression coverage for unique worksite/worker claims, live targets and non-negative resource/inventory quantities, plus a reserve-satisfied scenario that must not create food/material gathering claims.
+
 ### Interface redesign — active direction
 
 The UI is part of the rebuild, not a final polish task. Keep the map full-screen and replace the separate floating activity and inspector panels with one contextual right-side drawer and a compact navigation rail. The drawer will host People, selected villager/object, and World views; map layers, settings and save controls open on demand. Keep the top status strip slim, playback accessible at the bottom, and events as a compact ticker. Use native TypeScript/DOM/CSS and Canvas 2D only; do not add a UI framework. Design for wide desktop first while preserving laptop, tablet and narrow-screen usability. The full design is recorded in `docs/superpowers/specs/2026-12-30-gloomd-rebuild-design.md`.

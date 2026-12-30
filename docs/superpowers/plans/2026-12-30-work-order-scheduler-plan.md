@@ -141,6 +141,9 @@
 
 **Progress update (2026-12-30):** Active resource/farm reservations now retain a concise reason, priority and requested quantity. The People drawer and selected-villager inspector display the reason alongside current action, destination and inventory. Construction project reasons remain to be connected.
 
+
+**Progress update (2026-12-30):** Long-run regression coverage now checks claim uniqueness, live resource/farm targets and non-negative inventories over 240 ticks. A separate regression confirms that satisfied food/material reserves do not create new gathering claims. The remaining major scheduler work is construction project assignment, broader long-run economy balancing and more complete UI observation of work reasons.
+
 ### Task 5: Long-run coordination regression
 
 **Files:**
