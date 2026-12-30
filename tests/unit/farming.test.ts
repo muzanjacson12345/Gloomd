@@ -234,7 +234,7 @@ describe("real crop farming", () => {
     if (!plot) return;
     plot.stage = "ready";
     plot.growthProgress = CROP_GROWTH_TICKS;
-    stepWorld(world);
+    stepWorld(world, 5);
     expect(farmer.inventory.food).toBe(4);
     expect(plot.stage).toBe("prepared");
     expect(world.farmSeedBank).toBe(3);
