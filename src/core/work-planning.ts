@@ -62,7 +62,7 @@ function countWorksites(world: WorldState, kinds: readonly ResourceKind[]): numb
   return world.resources.filter((resource) =>
     kinds.includes(resource.kind) &&
     isResourceHarvestable(resource) &&
-    (resource.expiresAtTick === undefined || resource.expiresAtTick > world.tick)
+    (resource.expiresAtTick == null || resource.expiresAtTick > world.tick)
   ).length;
 }
 
