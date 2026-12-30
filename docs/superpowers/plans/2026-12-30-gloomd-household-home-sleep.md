@@ -42,26 +42,26 @@
 - Couple membership consists of both partners plus living dependent children linked to either partner and already recorded in that partner's former household.
 - Existing non-dependent members remain in their former household. Biological parent/child links are not rewritten.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `forms a couple household without absorbing either partner's parents or siblings`: give both adults distinct household records with parents/siblings; form a partnership; assert only the partners are in the new couple household and the prior households retain unrelated members.
   - `moves shared dependent children with their new guardian household while preserving co-parent links`: add children linked by parentIds/childIds and guardianIds; assert dependent children become new members, family links stay intact, and a non-member co-parent can remain in guardianIds.
   - `keeps an existing couple household stable when the same pair is reviewed again`: assert the household ID and memberships do not duplicate on later relationship reviews.
 
-- [ ] **Step 2: Run focused RED**
+- [x] **Step 2: Run focused RED**
   - Run: `npm test -- tests/unit/relationships.test.ts`
   - Expected: the first two tests fail because the current function merges every member of the second household and deletes its record.
 
-- [ ] **Step 3: Implement deterministic household splitting**
+- [x] **Step 3: Implement deterministic household splitting**
   - Build the new member set from the couple and their linked dependent children only.
   - Remove moved members from old households without deleting those records while unrelated members remain.
   - Preserve existing parentIds, childIds and guardianIds. Do not move unrelated adults.
   - Retain stable, deterministic household IDs and sorted/deduplicated member/guardian IDs.
 
-- [ ] **Step 4: Run focused GREEN**
+- [x] **Step 4: Run focused GREEN**
   - Run: `npm test -- tests/unit/relationships.test.ts`
   - Expected: all relationship tests pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
   - `fix: keep couple household membership separate from extended family`
 
 ### Task 2: Capacity-safe home assignment and legacy reconciliation
