@@ -52,6 +52,7 @@ export interface WorkReservationDetails {
   reason?: string;
   priority?: number;
   requestedUnits?: number;
+  workRequiredTicks?: number;
 }
 
 export function reserveWorksite(
@@ -71,6 +72,10 @@ export function reserveWorksite(
     if (details?.reason !== undefined) existing.reason = details.reason;
     if (details?.priority !== undefined) existing.priority = details.priority;
     if (details?.requestedUnits !== undefined) existing.requestedUnits = details.requestedUnits;
+    if (details?.workRequiredTicks !== undefined) {
+      existing.workRequiredTicks = Math.max(3, Math.floor(details.workRequiredTicks));
+      existing.workProgressTicks = Math.min(existing.workProgressTicks ?? 0, existing.workRequiredTicks);
+    }
     return true;
   }
   // releaseAgentWorksites replaces the array, so obtain the active reference only after release.
@@ -80,18 +85,53 @@ export function reserveWorksite(
     id: kind + ":" + targetId, agentId, kind, targetId, x, y,
     ...(details?.reason === undefined ? {} : { reason: details.reason }),
     ...(details?.priority === undefined ? {} : { priority: details.priority }),
-    ...(details?.requestedUnits === undefined ? {} : { requestedUnits: details.requestedUnits })
+    ...(details?.requestedUnits === undefined ? {} : { requestedUnits: details.requestedUnits }),
+    workProgressTicks: 0,
+    workRequiredTicks: Math.max(3, Math.floor(details?.workRequiredTicks ?? 3))
   });
   return true;
+}
+
+export interface WorkReservationProgress {
+  progressTicks: number;
+  requiredTicks: number;
+  completed: boolean;
+}
+
+/** Advance a claimed action by one work minute and charge the worker's stamina. */
+export function advanceWorkReservation(
+  world: WorldState,
+  agentId: string,
+  kind: WorkReservationKind,
+  targetId: string,
+  energyCost: number
+): WorkReservationProgress | null {
+  const reservation = (world.workReservations ?? []).find(candidate =>
+    candidate.agentId === agentId && candidate.kind === kind && candidate.targetId === targetId
+  );
+  const agent = world.agents.find(candidate => candidate.id === agentId && candidate.alive);
+  if (!reservation || !agent) return null;
+  const requiredTicks = Math.max(3, Math.floor(reservation.workRequiredTicks ?? 3));
+  const progressTicks = Math.min(requiredTicks, Math.max(0, reservation.workProgressTicks ?? 0) + 1);
+  reservation.workRequiredTicks = requiredTicks;
+  reservation.workProgressTicks = progressTicks;
+  agent.needs.energy = Math.max(0, agent.needs.energy - Math.max(0, energyCost));
+  return { progressTicks, requiredTicks, completed: progressTicks >= requiredTicks };
 }
 
 export function getWorkReservation(
   world: WorldState,
   kind: WorkReservationKind,
   targetId: string
-): { agentId: string; x: number; y: number } | undefined {
+): { agentId: string; x: number; y: number; workProgressTicks?: number; workRequiredTicks?: number } | undefined {
   const match = getReservationLookup(world).byTarget.get(reservationKey(kind, targetId))?.[0];
-  return match ? { agentId: match.agentId, x: match.x, y: match.y } : undefined;
+  return match ? {
+    agentId: match.agentId,
+    x: match.x,
+    y: match.y,
+    workProgressTicks: match.workProgressTicks,
+    workRequiredTicks: match.workRequiredTicks
+  } : undefined;
 }
 
 export function getAgentWorkReservation(

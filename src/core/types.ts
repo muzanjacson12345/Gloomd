@@ -69,6 +69,9 @@ export interface WorkReservation {
   reason?: string;
   priority?: number;
   requestedUnits?: number;
+  /** Transient progress; work reservations are never persisted in world saves. */
+  workProgressTicks?: number;
+  workRequiredTicks?: number;
 }
 
 export type FarmCropType = "grain" | "legume";
