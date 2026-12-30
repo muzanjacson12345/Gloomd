@@ -92,6 +92,8 @@ export interface FarmPlot {
 
 export interface Building {
   id: string;
+  /** Maximum living household occupancy; legacy shelters default to five. */
+  capacity?: number;
   kind: "shelter";
   x: number;
   y: number;

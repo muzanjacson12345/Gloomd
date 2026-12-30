@@ -1,4 +1,4 @@
-import { advanceAge } from "./lifecycle";
+import { advanceAge, advancePregnancies, careForDependants, getLifeStage, getLifeStageFoodMultiplier, resolveNaturalDeaths, reviewConceptions } from "./lifecycle";
 import { updateRelationships } from "./relationships";
 import { createRandom } from "./random";
 import { getSeasonForTick, TICKS_PER_SEASON } from "./calendar";
@@ -1948,8 +1948,9 @@ function stepAgent(
 
   // One simulation tick is one displayed world minute. Needs rise gradually
   // across several world-hours, rather than a full percentage point each minute.
-  agent.needs.hunger = Math.min(100, agent.needs.hunger + HUNGER_PER_MINUTE);
-  agent.needs.thirst = Math.min(100, agent.needs.thirst + THIRST_PER_MINUTE);
+  const foodNeedRate = getLifeStageFoodMultiplier(getLifeStage(agent.ageYears));
+  agent.needs.hunger = Math.min(100, agent.needs.hunger + HUNGER_PER_MINUTE * foodNeedRate);
+  agent.needs.thirst = Math.min(100, agent.needs.thirst + THIRST_PER_MINUTE * foodNeedRate);
   updateCriticalNeedTimers(agent);
   recoverHealth(agent, sheltered);
 
@@ -1998,6 +1999,17 @@ function stepAgent(
     }
     agent.needs.hunger = Math.max(0, agent.needs.hunger - FOOD_RESTORE);
     agent.starvationTicks = 0;
+    return;
+  }
+
+  const lifeStage = getLifeStage(agent.ageYears);
+  const isDependent = lifeStage === "infant" || lifeStage === "child";
+  if (isDependent && agent.needs.hunger >= NEED_THRESHOLD &&
+      agent.inventory.food + agent.inventory.fish <= 0) {
+    applySurvivalDamage(world, agent, emitted);
+    agent.currentGoal = "wait";
+    agent.destination = null;
+    agent.plannedPath = [];
     return;
   }
 
@@ -2105,6 +2117,13 @@ function stepAgent(
     return;
   }
 
+  if (lifeStage !== "adult" && lifeStage !== "elder") {
+    agent.currentGoal = "wait";
+    agent.destination = null;
+    agent.plannedPath = [];
+    return;
+  }
+
   if (agent.role === "farmer" && workOnFarm(world, agent, emitted)) return;
 
   runFlexibleWork(world, agent, emitted);
@@ -2157,6 +2176,10 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
           first.name + " and " + second.name + " have become partners after spending time together.");
       }
     }
+    reviewConceptions(world, emitted);
+    advancePregnancies(world, emitted, 1);
+    resolveNaturalDeaths(world, emitted);
+    careForDependants(world, emitted);
     pruneWorksiteReservations(world);
 
     const recoveredRootPatches = advanceRootPatchRecovery(world);
