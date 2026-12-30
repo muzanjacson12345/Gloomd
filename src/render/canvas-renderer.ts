@@ -1,4 +1,4 @@
-import type { Agent, AgentGoal, AgentRole, Building, FarmPlot, GridPoint, ResourceKind, ResourceNode, Stockpile, Tile, WorldState } from "../core/types";
+import type { Agent, AgentGoal, Building, FarmPlot, GridPoint, ResourceKind, ResourceNode, Stockpile, Tile, WorldState } from "../core/types";
 import { getCappedPixelRatio, getVisibleWorldBounds } from "./geometry";
 import type { WorldBounds } from "./geometry";
 import type { Camera, ViewportSize } from "./camera";
@@ -6,10 +6,9 @@ import { computeVisibleTiles } from "../core/vision";
 import type { WorldSelectionRect } from "../ui/selection";
 import type { AgentMotionAnimator } from "./motion";
 import { getTerrainBaseColour, terrainVariation } from "./terrain-style";
-import { ROLE_VISUALS } from "../core/role-visuals";
 import { getAgentAppearance, getBuildingAppearance } from "./appearance";
-import type { AgentAppearance } from "./appearance";
 import { getAgentVisualPosition } from "../core/movement";
+import { drawPersonSprite } from "./person-sprites";
 import { getGoalLineColour } from "./goal-colours";
 import { getChangedTerrainDetailChunkKeys } from "./terrain-cache";
 import { getKnowledgeOverlayPaint } from "./knowledge-overlay";
@@ -1250,147 +1249,6 @@ function drawStockpile(
  * It deliberately uses the same restrained material palette across jobs:
  * no floating labels, bright role uniforms or extra wide-view detail.
  */
-function drawRoleHeadwear(context: CanvasRenderingContext2D, role: AgentRole, bob: number, appearance: AgentAppearance): void {
-  if (role === "generalist") return;
-
-  context.save();
-  context.lineCap = "round";
-  context.lineJoin = "round";
-  context.lineWidth = 0.045;
-  context.fillStyle = role === "farmer" ? "#c5a15e" : role === "builder" ? "#c1a56d" : appearance.hair;
-  context.strokeStyle = "#514333";
-
-  switch (role) {
-    case "forager":
-      // A soft tied head-wrap, with a short knot tail at the back.
-      context.beginPath();
-      context.moveTo(-0.14, -0.40 - bob);
-      context.lineTo(0, -0.49 - bob);
-      context.lineTo(0.14, -0.40 - bob);
-      context.moveTo(0.11, -0.43 - bob);
-      context.lineTo(0.19, -0.48 - bob);
-      context.stroke();
-      break;
-    case "fisher":
-      // A compact rounded cap and short brim.
-      context.beginPath();
-      context.ellipse(0, -0.445 - bob, 0.13, 0.07, 0, 0, Math.PI * 2);
-      context.fill();
-      context.stroke();
-      context.beginPath();
-      context.moveTo(-0.15, -0.405 - bob);
-      context.lineTo(0.15, -0.405 - bob);
-      context.stroke();
-      break;
-    case "farmer":
-      // A wide sun-hat brim is the farmer's most recognisable cue.
-      context.beginPath();
-      context.ellipse(0, -0.405 - bob, 0.235, 0.035, 0, 0, Math.PI * 2);
-      context.fill();
-      context.stroke();
-      context.beginPath();
-      context.ellipse(0, -0.46 - bob, 0.13, 0.075, 0, Math.PI, Math.PI * 2);
-      context.fill();
-      context.stroke();
-      break;
-    case "hauler":
-      // A low work cap with a forward visor.
-      context.fillRect(-0.13, -0.47 - bob, 0.25, 0.075);
-      context.strokeRect(-0.13, -0.47 - bob, 0.25, 0.075);
-      context.fillRect(0.03, -0.405 - bob, 0.16, 0.035);
-      context.strokeRect(0.03, -0.405 - bob, 0.16, 0.035);
-      break;
-    case "builder":
-      // A shallow hardhat dome, reinforced by a visible front brim and ridge.
-      context.beginPath();
-      context.ellipse(0, -0.455 - bob, 0.145, 0.08, 0, Math.PI, Math.PI * 2);
-      context.fill();
-      context.stroke();
-      context.strokeRect(-0.17, -0.415 - bob, 0.34, 0.045);
-      context.beginPath();
-      context.moveTo(0, -0.53 - bob);
-      context.lineTo(0, -0.48 - bob);
-      context.stroke();
-      break;
-  }
-
-  context.restore();
-}
-
-function drawRoleTool(context: CanvasRenderingContext2D, role: AgentRole, bob: number): void {
-  if (role === "generalist") return;
-
-  context.save();
-  context.lineCap = "round";
-  context.lineJoin = "round";
-  context.lineWidth = 0.055;
-  context.strokeStyle = "#5b4a34";
-  context.fillStyle = "#a58a5d";
-
-  switch (role) {
-    case "forager":
-      context.fillRect(0.22, 0.08 - bob, 0.2, 0.16);
-      context.strokeRect(0.22, 0.08 - bob, 0.2, 0.16);
-      context.beginPath();
-      context.moveTo(0.22, 0.13 - bob);
-      context.lineTo(0.42, 0.13 - bob);
-      context.moveTo(0.27, 0.17 - bob);
-      context.lineTo(0.27, 0.23 - bob);
-      context.moveTo(0.36, 0.17 - bob);
-      context.lineTo(0.36, 0.23 - bob);
-      context.stroke();
-      break;
-    case "fisher":
-      context.beginPath();
-      context.moveTo(0.16, 0.18 - bob);
-      context.lineTo(0.32, -0.13 - bob);
-      context.lineTo(0.46, -0.43 - bob);
-      context.lineTo(0.43, -0.19 - bob);
-      context.stroke();
-      context.strokeStyle = "#a9b9b0";
-      context.lineWidth = 0.025;
-      context.beginPath();
-      context.moveTo(0.46, -0.43 - bob);
-      context.lineTo(0.48, -0.12 - bob);
-      context.stroke();
-      break;
-    case "farmer":
-      context.beginPath();
-      context.moveTo(0.16, 0.18 - bob);
-      context.lineTo(0.38, -0.25 - bob);
-      context.moveTo(0.27, -0.27 - bob);
-      context.lineTo(0.48, -0.23 - bob);
-      context.stroke();
-      break;
-    case "hauler":
-      context.strokeRect(0.22, 0.02 - bob, 0.23, 0.17);
-      context.beginPath();
-      context.moveTo(0.16, 0.19 - bob);
-      context.lineTo(0.48, 0.23 - bob);
-      context.moveTo(0.25, 0.19 - bob);
-      context.lineTo(0.23, 0.29 - bob);
-      context.moveTo(0.43, 0.19 - bob);
-      context.lineTo(0.45, 0.29 - bob);
-      context.arc(0.45, 0.32 - bob, 0.055, 0, Math.PI * 2);
-      context.stroke();
-      break;
-    case "builder":
-      context.beginPath();
-      context.moveTo(0.16, 0.18 - bob);
-      context.lineTo(0.38, -0.13 - bob);
-      context.stroke();
-      context.strokeStyle = "#b7b9af";
-      context.lineWidth = 0.09;
-      context.beginPath();
-      context.moveTo(0.32, -0.17 - bob);
-      context.lineTo(0.48, -0.10 - bob);
-      context.stroke();
-      break;
-  }
-
-  context.restore();
-}
-
 function drawAgentSprite(
   context: CanvasRenderingContext2D,
   position: GridPoint,
@@ -1399,175 +1257,22 @@ function drawAgentSprite(
   walkPhase: number,
   facing: GridPoint,
   cargoColour: string | null,
-  role: AgentRole,
   appearanceId: string,
   ageYears: number,
   zoom: number
 ): void {
   const appearance = getAgentAppearance(appearanceId);
-  const bob = moving ? Math.abs(walkPhase) * 0.035 : 0;
-  const legSwing = moving ? walkPhase * 0.12 : 0;
-  const bodyScale = ageYears < 14 ? 0.76 : ageYears < 18 ? 0.9 : 1;
-  const angle = Math.atan2(facing.x, -facing.y);
-
-  context.save();
-  context.translate(position.x + 0.5, position.y + 0.5);
-  context.rotate(angle);
-
-  context.fillStyle = "#17231ca8";
-  context.beginPath();
-  context.ellipse(0.025, 0.3, 0.27, 0.105, -0.08, 0, Math.PI * 2);
-  context.fill();
-
-  if (selected) {
-    context.strokeStyle = "#f0d99f";
-    context.lineWidth = 0.045;
-    context.setLineDash([0.07, 0.07]);
-    context.beginPath();
-    context.ellipse(0, 0.15, 0.37, 0.23, 0, 0, Math.PI * 2);
-    context.stroke();
-    context.setLineDash([]);
-  }
-
-  context.scale(bodyScale, bodyScale);
-
-  // A small pack is drawn first so it sits behind the shoulders.
-  if (cargoColour || role === "hauler") {
-    context.fillStyle = "#3e3529";
-    context.beginPath();
-    context.ellipse(0, 0.04 - bob, 0.17, 0.2, 0, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = appearance.pack;
-    context.fillRect(-0.11, -0.045 - bob, 0.22, 0.17);
-    if (cargoColour) {
-      context.fillStyle = cargoColour;
-      context.fillRect(-0.065, -0.025 - bob, 0.13, 0.065);
-    }
-    context.strokeStyle = "#53432e";
-    context.lineWidth = 0.035;
-    context.strokeRect(-0.11, -0.045 - bob, 0.22, 0.17);
-    context.strokeStyle = "#d6bc8a";
-    context.beginPath();
-    context.moveTo(-0.08, -0.015 - bob);
-    context.lineTo(0.08, -0.015 - bob);
-    context.stroke();
-  }
-
-  // Trousers and boots anchor the sprite to the ground.
-  context.strokeStyle = appearance.trousers;
-  context.lineWidth = 0.09;
-  context.lineCap = "round";
-  context.beginPath();
-  context.moveTo(-0.065, 0.12 - bob);
-  context.lineTo(-0.08 - legSwing, 0.28);
-  context.moveTo(0.065, 0.12 - bob);
-  context.lineTo(0.08 + legSwing, 0.28);
-  context.stroke();
-
-  context.fillStyle = appearance.shoes;
-  context.beginPath();
-  context.ellipse(-0.09 - legSwing, 0.29, 0.075, 0.045, -0.15, 0, Math.PI * 2);
-  context.ellipse(0.09 + legSwing, 0.29, 0.075, 0.045, 0.15, 0, Math.PI * 2);
-  context.fill();
-
-  // Tunic has shoulders, a waist, a hem, and a dark edge so it reads at map scale.
-  context.fillStyle = "#29372d";
-  context.beginPath();
-  context.moveTo(-0.18, -0.12 - bob);
-  context.lineTo(-0.11, -0.17 - bob);
-  context.lineTo(0.11, -0.17 - bob);
-  context.lineTo(0.18, -0.12 - bob);
-  context.lineTo(0.15, 0.12 - bob);
-  context.lineTo(0.1, 0.16 - bob);
-  context.lineTo(-0.1, 0.16 - bob);
-  context.lineTo(-0.15, 0.12 - bob);
-  context.closePath();
-  context.fill();
-
-  context.fillStyle = appearance.tunic;
-  context.beginPath();
-  context.moveTo(-0.15, -0.12 - bob);
-  context.lineTo(-0.105, -0.145 - bob);
-  context.lineTo(0.105, -0.145 - bob);
-  context.lineTo(0.15, -0.12 - bob);
-  context.lineTo(0.125, 0.105 - bob);
-  context.lineTo(0.09, 0.125 - bob);
-  context.lineTo(-0.09, 0.125 - bob);
-  context.lineTo(-0.125, 0.105 - bob);
-  context.closePath();
-  context.fill();
-
-  // Sleeves and hands are layered over the tunic.
-  context.strokeStyle = appearance.skin;
-  context.lineWidth = 0.075;
-  context.beginPath();
-  context.moveTo(-0.13, -0.09 - bob);
-  context.lineTo(-0.2, 0.045 - bob);
-  context.moveTo(0.13, -0.09 - bob);
-  context.lineTo(0.2, 0.045 - bob);
-  context.stroke();
-
-  context.strokeStyle = "#29372d";
-  context.lineWidth = 0.035;
-  context.beginPath();
-  context.moveTo(-0.115, 0.055 - bob);
-  context.lineTo(0.115, 0.055 - bob);
-  context.stroke();
-
-  // A small job-coloured seam replaces the old ring around every villager.
-  if (role !== "generalist") {
-    context.strokeStyle = ROLE_VISUALS[role].markerColor;
-    context.lineWidth = 0.045;
-    context.beginPath();
-    context.moveTo(-0.085, -0.095 - bob);
-    context.lineTo(0.085, -0.04 - bob);
-    context.stroke();
-  }
-
-  context.fillStyle = appearance.skin;
-  context.beginPath();
-  context.ellipse(0, -0.235 - bob, 0.115, 0.125, 0, 0, Math.PI * 2);
-  context.fill();
-
-  context.fillStyle = appearance.hair;
-  context.beginPath();
-  if (appearance.hairStyle === "long") {
-    context.ellipse(0, -0.292 - bob, 0.12, 0.07, 0, Math.PI, Math.PI * 2);
-    context.ellipse(-0.102, -0.205 - bob, 0.04, 0.14, -0.08, 0, Math.PI * 2);
-    context.ellipse(0.102, -0.205 - bob, 0.04, 0.14, 0.08, 0, Math.PI * 2);
-  } else if (appearance.hairStyle === "tied") {
-    context.ellipse(0, -0.292 - bob, 0.12, 0.07, 0, Math.PI, Math.PI * 2);
-    context.ellipse(-0.12, -0.3 - bob, 0.055, 0.06, 0, 0, Math.PI * 2);
-    context.ellipse(0.095, -0.225 - bob, 0.035, 0.085, 0, -Math.PI * 0.5, Math.PI * 0.5);
-  } else if (appearance.hairStyle === "cropped") {
-    context.ellipse(0, -0.3 - bob, 0.108, 0.048, 0, Math.PI, Math.PI * 2);
-    context.ellipse(-0.095, -0.255 - bob, 0.027, 0.045, 0, Math.PI * 0.5, Math.PI * 1.5);
-    context.ellipse(0.095, -0.255 - bob, 0.027, 0.045, 0, -Math.PI * 0.5, Math.PI * 0.5);
-  } else {
-    context.ellipse(0, -0.292 - bob, 0.12, 0.07, 0, Math.PI, Math.PI * 2);
-    context.ellipse(-0.095, -0.235 - bob, 0.035, 0.075, 0, Math.PI * 0.5, Math.PI * 1.5);
-    context.ellipse(0.095, -0.235 - bob, 0.035, 0.075, 0, -Math.PI * 0.5, Math.PI * 0.5);
-  }
-  context.fill();
-
-  if (zoom >= 9) {
-    context.fillStyle = "#2c3029";
-    context.beginPath();
-    context.arc(-0.04, -0.225 - bob, 0.012, 0, Math.PI * 2);
-    context.arc(0.04, -0.225 - bob, 0.012, 0, Math.PI * 2);
-    context.fill();
-    context.strokeStyle = appearance.trim;
-    context.lineWidth = 0.025;
-    context.beginPath();
-    context.moveTo(-0.045, -0.16 - bob);
-    context.lineTo(0.045, -0.16 - bob);
-    context.stroke();
-  }
-
-  if (zoom >= 6) drawRoleTool(context, role, bob);
-  if (zoom >= 8) drawRoleHeadwear(context, role, bob, appearance);
-
-  context.restore();
+  drawPersonSprite(context, position, {
+    selected,
+    moving,
+    walkPhase,
+    facing,
+    cargoColour,
+    bodyScale: ageYears < 14 ? 0.76 : ageYears < 18 ? 0.9 : 1,
+    bodyColour: appearance.tunic,
+    headColour: appearance.skin,
+    zoom
+  });
 }
 
 function getCargoColour(agent: Agent): string | null {
@@ -1702,7 +1407,6 @@ function drawAgents(
       motion?.getWalkCycle(agent.id) ?? Math.sin((agent.movementProgress ?? 0) * Math.PI),
       motion?.getFacing(agent.id) ?? { x: 0, y: -1 },
       getCargoColour(agent),
-      agent.role,
       agent.id,
       agent.ageYears,
       zoom
