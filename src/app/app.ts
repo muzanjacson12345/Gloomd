@@ -22,8 +22,9 @@ import type { DrawerView, InterfaceNavigationState } from "../ui/interface-navig
 import type { LayoutPreferenceKey, LayoutPreferences } from "../ui/layout-preferences";
 import { updateHud } from "../ui/hud";
 import { renderAgentInspector } from "../ui/agent-inspector";
-import { findWorldObjectAtPoint, renderWorldObjectInspector } from "../ui/world-inspector";
-import type { WorldObjectSelection } from "../ui/world-inspector";
+import { buildWorldObjectSummary, findWorldObjectAtPoint, renderWorldObjectInspector } from "../ui/world-inspector";
+import type { WorldObjectSelection, WorldObjectSummary } from "../ui/world-inspector";
+import { renderWorldHoverTooltip, positionWorldHoverTooltip, createDelayedWorldHover } from "../ui/world-hover";
 import { renderEventLog } from "../ui/event-log";
 import { renderAgentActivity } from "../ui/agent-activity";
 import { parseLifeCycleRateSelection } from "../ui/lifecycle-control";
@@ -126,6 +127,7 @@ function startWorld(
   onLoadSavedWorld: (save: WorldSave) => void
 ): () => void {
   const shell = createAppShell(root);
+  let clearWorldHover: () => void = () => {};
   shell.lifeCycleRateSelect.value = String(world.lifeCycleRate ?? 1);
   let drawerNavigation: InterfaceNavigationState = createInterfaceNavigationState();
   const drawerTitles: Record<DrawerView, string> = {
@@ -150,10 +152,12 @@ function startWorld(
     }
   };
   const setDrawerView = (view: DrawerView): void => {
+    clearWorldHover();
     drawerNavigation = openDrawerView(drawerNavigation, view);
     applyDrawerNavigation();
   };
   const closeWorldDrawer = (): void => {
+    clearWorldHover();
     drawerNavigation = closeDrawer(drawerNavigation);
     applyDrawerNavigation();
   };
@@ -217,6 +221,7 @@ function startWorld(
   let lastHudTick = -1;
   let lastInspectorTick = -1;
   let lastActivityTick = -1;
+  let lastHoverRefreshTick = -1;
   let lastEventId = "";
   let lastMinimapSignature = "";
   let frameHandle = 0;
@@ -310,6 +315,49 @@ function startWorld(
     updateMinimap();
   };
 
+  let hoveredWorldSelection: WorldObjectSelection | null = null;
+  const delayedWorldHover = createDelayedWorldHover<WorldObjectSummary>({
+    onShow(summary, point) {
+      renderWorldHoverTooltip(shell.worldTooltip, summary, point, getViewport());
+    },
+    onMove(point) {
+      positionWorldHoverTooltip(shell.worldTooltip, point, getViewport());
+    },
+    onHide() {
+      shell.worldTooltip.hidden = true;
+    }
+  });
+
+  clearWorldHover = (): void => {
+    hoveredWorldSelection = null;
+    delayedWorldHover.cancel();
+    shell.worldTooltip.hidden = true;
+  };
+
+  const handleWorldHover = (point: { x: number; y: number } | null): void => {
+    if (!point || uiHidden || selectionMode) {
+      clearWorldHover();
+      return;
+    }
+    const worldPoint = screenToWorld(camera, point, getViewport());
+    const selection = findWorldObjectAtPoint(world, worldPoint);
+    if (selection.kind === "tile") {
+      clearWorldHover();
+      return;
+    }
+    hoveredWorldSelection = selection;
+    const key = selection.kind === "stockpile"
+      ? "stockpile"
+      : selection.kind + ":" + selection.id;
+    delayedWorldHover.schedule(
+      key,
+      point,
+      () => hoveredWorldSelection
+        ? buildWorldObjectSummary(world, hoveredWorldSelection)
+        : null
+    );
+  };
+
   const updateSelectionReadout = (): void => {
     shell.selectionCount.textContent = selectedAgentIds.size + " SELECTED";
     shell.selectionModeButton.classList.toggle("is-active", selectionMode);
@@ -388,6 +436,7 @@ function startWorld(
 
   const setSelectionMode = (enabled: boolean): void => {
     selectionMode = enabled;
+    if (enabled) clearWorldHover();
     selectionRect = null;
     shell.canvas.classList.toggle("is-selection-mode", enabled);
     updateSelectionReadout();
@@ -396,6 +445,7 @@ function startWorld(
 
   const setUiHidden = (hidden: boolean): void => {
     uiHidden = hidden;
+    if (hidden) clearWorldHover();
     worldApp?.classList.toggle("ui-hidden", hidden);
     shell.restoreUiButton.hidden = !hidden;
     if (hidden) {
@@ -456,6 +506,7 @@ function startWorld(
     getViewport,
     {
       isSelectionMode: () => selectionMode,
+      onHover: handleWorldHover,
       onSelect(screenPoint) {
         const worldPoint = screenToWorld(camera, screenPoint, getViewport());
         const agent = findAgentAtWorldPoint(
@@ -496,6 +547,7 @@ function startWorld(
   const onResize = (): void => {
     resizeCanvas(shell.canvas, getViewport(), window.devicePixelRatio || 1);
     draw();
+    delayedWorldHover.refresh();
   };
 
   const onActivitySelect = (event: Event): void => {
@@ -862,6 +914,10 @@ function startWorld(
       lastActivityTick = world.tick;
       renderAgentActivity(shell, world.agents, world.workReservations ?? [], world.farmPlots ?? [], world.farmSeedBank ?? 0);
     }
+    if (world.tick - lastHoverRefreshTick >= 4) {
+      lastHoverRefreshTick = world.tick;
+      delayedWorldHover.refresh();
+    }
 
     const latestEvent = world.events.at(-1);
     if (latestEvent && latestEvent.id !== lastEventId) {
@@ -895,6 +951,7 @@ function startWorld(
   return () => {
     running = false;
     window.cancelAnimationFrame(frameHandle);
+    clearWorldHover();
     detachMapInput();
     shell.activityList.removeEventListener("click", onActivitySelect);
     shell.newWorldButton.removeEventListener("click", handleNewWorld);
