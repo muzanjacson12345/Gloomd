@@ -23,7 +23,7 @@ describe("long-run work-order coordination", () => {
           expect(world.resources.some((resource) => resource.id === claim.targetId && resource.quantity > 0)).toBe(true);
         }
         if (claim.kind === "farm_plot") {
-          expect(world.farmPlots.some((plot) => plot.id === claim.targetId)).toBe(true);
+          expect((world.farmPlots ?? []).some((plot) => plot.id === claim.targetId)).toBe(true);
         }
       }
 
