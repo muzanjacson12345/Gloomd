@@ -133,33 +133,33 @@
 - Keep `nearestShelterRestTarget(world, agent)` exported for existing callers, but it must prefer the agent's valid assigned home and never select an unrelated home when homeId exists.
 - Add one pure conception-readiness helper in `src/core/lifecycle.ts`; `tryConceive` and the family inspector must consume the same eligibility result.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `routes a housed sleeper only to an adjacent tile of their assigned home`: place a nearer unrelated shelter and assert the assigned home wins.
   - `allows an unhoused inhabitant to rest outdoors when no home is assigned`.
   - `continues energy recovery to 65 before resuming normal work`.
   - `reports the same first conception blocker to the inspector and tryConceive` for no partner, no household home, full shelter, insufficient food, low health, cooldown and population cap.
   - Add table-driven coverage for the new sleep goal in activity labels and route colours.
 
-- [ ] **Step 2: Run focused RED**
+- [x] **Step 2: Run focused RED**
   - Run: `npm test -- tests/unit/simulation.test.ts tests/unit/lifecycle.test.ts tests/unit/agent-activity.test.ts tests/unit/goal-colours.test.ts tests/unit/family-inspector.test.ts`
   - Expected: the sleep goal is missing from types/labels and the assigned-home/readiness assertions fail.
 
-- [ ] **Step 3: Implement assigned-home sleeping**
+- [x] **Step 3: Implement assigned-home sleeping**
   - Route homeId residents to a walkable adjacent tile of their exact completed shelter.
   - Use `sleep` only while recovering at the assigned home; retain outdoor `rest` for genuinely unhoused residents.
   - Keep start/recovery energy thresholds unchanged; do not let a sleeping adult take a work order before energy reaches the existing target.
   - Preserve path repair and pass-through movement rules.
 
-- [ ] **Step 4: Implement shared conception readiness**
+- [x] **Step 4: Implement shared conception readiness**
   - Return a typed eligibility result with one stable blocker reason and a ready state.
   - Keep `tryConceive` boolean behavior by consuming the shared result.
   - Render the same result in the family inspector without exposing reproductiveProfile.
 
-- [ ] **Step 5: Run focused GREEN**
+- [x] **Step 5: Run focused GREEN**
   - Run the focused command from Step 2.
   - Expected: all sleep, family inspector and goal-mapping tests pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
   - `fix: make household sleep and conception readiness consistent`
 
 ## Verification
