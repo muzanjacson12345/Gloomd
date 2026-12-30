@@ -421,7 +421,7 @@ describe("autonomous agents and consequential actions", () => {
     const second = makeAgent({ id: "agent-b", name: "Bo", x: 1, y: 2 });
     world.agents.push(first, second);
 
-    for (let count = 0; count < 10; count += 1) stepWorld(world);
+    for (let count = 0; count < 6; count += 1) stepWorld(world);
 
     const totalCarried = first.inventory.food + second.inventory.food;
     expect(totalCarried).toBe(1);
@@ -1259,9 +1259,9 @@ describe("autonomous agents and consequential actions", () => {
     const second = makeAgent({ id: "fisher-b", role: "fisher", x: 1, y: 2 });
     world.agents.push(first, second);
 
-    // Two ticks let the first fisher reach and catch the fish; a third tick
-    // would let the hungry fisher eat it before the inventory assertion.
-    stepWorld(world, 10);
+    // One movement tick plus six physical work ticks completes the catch.
+    // A further tick would let the hungry fisher eat it before assertion.
+    stepWorld(world, 7);
 
     expect(first.inventory.fish + second.inventory.fish).toBe(1);
     expect(fish.quantity).toBe(0);
