@@ -54,3 +54,14 @@ Base: verified main checkpoint 6add3bdbc91e977304057ed29e8cc2843fe67345 (app 0.1
 - User-facing map terminology now says Inhabitants rather than People/Villagers for the species; internal agent/data identifiers remain unchanged.
 - TDD RED checkpoint: PR #4 test commit failed because src/ui/family-inspector.ts did not exist; all prior 418 tests passed. A subsequent fixture assertion was corrected after the implementation returned the right life-stage value.
 - The implementation checkpoint passed 55 test files / 423 tests, type-check and Vite production build. Final copy/docs/release metadata still requires its own CI and deployment verification.
+
+
+## 2026-12-30 settlement demographic overview
+
+- Branch: feature/life-stage-dashboard; PR: https://github.com/muzanjacson12345/Gloomd/pull/5.
+- WorkforceDashboardModel now derives infant, child, adolescent, adult and elder counts from living inhabitants. Each stage shows a count and percentage of the living population; pregnancy totals exclude deceased inhabitants.
+- The new LIFE STAGES section uses a compact two-column grid, narrow progress bars and an active-pregnancy count. It renders inside the existing Inhabitants dashboard and uses its existing refresh.
+- The model adds one bounded pass over living agents and uses the shared getLifeStage classifier. No new clock, persistence, simulation pass or dependency.
+- TDD RED checkpoint: the test-only PR run failed exactly where lifeStages and pregnantCount were absent; 422 existing tests passed. Implementation CI passed 55 test files / 424 tests, type-check and production build.
+- Task 4 of the family/lifecycle plan is still partially open: dependent feeding and minor work exclusion exist, but explicit guardian succession and safe low-capacity adolescent contribution still need review/implementation.
+- Release metadata and main deployment are pending for this branch.

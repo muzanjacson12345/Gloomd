@@ -172,8 +172,29 @@
 - [x] **Step 4: Add the compact LIFE & FAMILY section** to the selected-inhabitant inspector: life stage/age, partner, parents, children, household occupancy/shelter state and pregnancy/co-parent/progress when present.
 - [x] **Step 5: Reuse the existing inspector refresh cadence** and current WorldState references; no new timer, simulation pass or background service.
 - [x] **Step 6: Rename user-facing People/Villager labels to Inhabitants** where they refer to the map species, while retaining internal IDs and model terminology.
-- [ ] **Step 7: Run full tests, type-check and production build**, then inspect the merged Pages deployment. Expected: all checks green.
-- [ ] **Step 8: Commit** — family panel, copy and documentation aligned on the release branch.
+- [x] **Step 7: Run full tests, type-check and production build**, then inspect the merged Pages deployment. PR validation passed 55 files / 423 tests; main CI and GitHub Pages deployment for v0.1.32 succeeded.
+- [x] **Step 8: Commit** — family panel, copy and documentation merged as main commit 10004a83c45dc8ced33e9f0a9a7bc5b383b6ed8b.
+
+
+### Task 7: Settlement life-stage and pregnancy overview
+
+**Files:**
+- Modify: src/ui/workforce-dashboard.ts
+- Modify: src/ui/workforce-dashboard-view.ts
+- Modify: src/styles.css
+- Test: tests/unit/workforce-dashboard.test.ts
+
+**Interfaces:**
+- Adds lifeStages: LifeStageMetric[] and pregnantCount to WorkforceDashboardModel.
+- Counts are derived from the current living-agent list; no new saved state or timer.
+
+- [x] **Step 1: Write failing tests** for all five life stages, percentages based on living population, exclusion of dead inhabitants and active pregnancy counts.
+- [x] **Step 2: Confirm RED** — two new assertions failed while the previous 422 tests passed.
+- [x] **Step 3: Calculate life-stage counts and pregnancies** in the existing workforce dashboard model, using getLifeStage and current Agent.pregnancy values.
+- [x] **Step 4: Render the compact LIFE STAGES section** with count/percentage progress bars and an ACTIVE PREGNANCIES count.
+- [x] **Step 5: Run tests, type-check and build** — 55 test files / 424 tests passed; TypeScript type-check and Vite production build passed on the feature branch.
+- [ ] **Step 6: Release and verify GitHub Pages** as the next app version.
+
 
 ## Verification
 

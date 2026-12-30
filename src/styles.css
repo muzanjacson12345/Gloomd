@@ -1999,3 +1999,41 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   height: 5px;
   margin: 0;
 }
+
+
+/* Compact age distribution and pregnancy overview in the inhabitant dashboard. */
+.workforce-life-stages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+.workforce-life-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 7px;
+  min-width: 0;
+}
+.workforce-life-stage-label {
+  color: #b9c2ac;
+  font-size: 9px;
+  letter-spacing: .05em;
+}
+.workforce-life-stage-value {
+  color: #e2e6d7;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.workforce-life-stage .workforce-progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 4px;
+  margin: 0;
+}
+.workforce-pregnancy-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 9px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(220,225,201,.08);
+}

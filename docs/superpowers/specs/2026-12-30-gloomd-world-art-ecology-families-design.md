@@ -165,9 +165,11 @@ The Inhabitants view should show:
 - headcount and percentage of living population for each occupation;
 - current activity distribution;
 - an easy way to filter to farmers, builders, foragers, fishers and other current roles;
-- a compact overall health/condition summary.
+- a compact overall health/condition summary;
+- a five-stage life distribution (infants, children, adolescents, adults and elders), with living headcount and percentage;
+- the number of active pregnancies.
 
-Percentages must be computed from living inhabitants, not the original starting population or dead inhabitants. The sum of occupation counts must equal the living population; displayed percentages should sum to approximately 100% after rounding.
+Percentages must be computed from living inhabitants, not the original starting population or dead inhabitants. The sum of occupation counts and life-stage counts must equal the living population; displayed percentages should sum to approximately 100% after rounding. Pregnancy counts include only living inhabitants with an active pregnancy.
 
 ### 8.2 Farmer dashboard
 
