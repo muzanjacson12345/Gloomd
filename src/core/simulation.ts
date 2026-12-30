@@ -694,18 +694,33 @@ function committedMaterialCount(world: WorldState, kind: "wood" | "stone"): numb
   );
 }
 
+const shelterMaterialTargetCache = new WeakMap<
+  WorldState,
+  { tick: number; target: { wood: number; stone: number } }
+>();
+
+function invalidateShelterMaterialTarget(world: WorldState): void {
+  shelterMaterialTargetCache.delete(world);
+}
+
 function shelterMaterialReserveTarget(world: WorldState): { wood: number; stone: number } {
+  const cached = shelterMaterialTargetCache.get(world);
+  if (cached?.tick === world.tick) return cached.target;
+
   // The work planner is the single source of truth for housing demand.
-  // Flexible workers and reserved haulers must not keep collecting a separate
-  // population-based reserve once completed homes/projects cover every group.
+  // Cache the full plan-derived target once per world tick because flexible
+  // work can be considered for many inhabitants during the same simulation step.
+  // Inventory is still checked live by materialNeededBySettlement().
   const plan = buildSettlementWorkPlan(world, {
     actionableFarmWorksites: 0,
     reachableFisherCount: 0
   });
-  return {
+  const target = {
     wood: plan.materials.wood.targetUnits,
     stone: plan.materials.stone.targetUnits
   };
+  shelterMaterialTargetCache.set(world, { tick: world.tick, target });
+  return target;
 }
 
 /** Returns a material need only while an actual housing/project deficit exists. */
@@ -1858,6 +1873,7 @@ function startShelter(
   agent.buildingId = building.id;
   agent.currentGoal = "build_shelter";
   world.buildings.push(building);
+  invalidateShelterMaterialTarget(world);
 
   emit(
     world,
@@ -1930,6 +1946,7 @@ function workOnShelter(
       agent.homeId = building.id;
     }
     agent.buildingId = null;
+    invalidateShelterMaterialTarget(world);
     emit(
       world,
       emitted,
@@ -2111,6 +2128,7 @@ function stepAgent(
       if (agent.householdId) assignHouseholdHome(world, agent.householdId, currentProject.id);
       else agent.homeId = currentProject.id;
       agent.buildingId = null;
+      invalidateShelterMaterialTarget(world);
     } else if (agent.buildingId !== null) {
       agent.buildingId = null;
     }
