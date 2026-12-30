@@ -1,205 +1,234 @@
 import type { Agent, Building, Household, WorldState } from "./types";
-import { DEFAULT_SHELTER_CAPACITY } from "./lifecycle";
+import {
+  canFitShelterMembers,
+  countHouseholdSlots,
+  getAdultShelterCapacity,
+  getShelterOccupancy
+} from "./shelter-capacity";
 
 export interface HousingGroup {
   id: string;
   householdId: string | null;
   memberIds: string[];
+  adultCount: number;
+  dependentCount: number;
   requiredCapacity: number;
 }
 
 function livingMembers(world: WorldState, household: Household): Agent[] {
-  const memberIds = new Set(household.memberIds);
-  return world.agents
-    .filter(agent => agent.alive && memberIds.has(agent.id))
-    .sort((left, right) => left.id.localeCompare(right.id));
+  const ids = new Set(household.memberIds);
+  return world.agents.filter(agent => agent.alive && ids.has(agent.id))
+    .sort((a, b) => a.id.localeCompare(b.id));
 }
 
 export function getShelterCapacity(building: Building): number {
-  const value = building.capacity;
-  return Number.isInteger(value) && (value ?? 0) > 0
-    ? Math.floor(value as number)
-    : DEFAULT_SHELTER_CAPACITY;
+  return getAdultShelterCapacity(building);
 }
 
-function getOccupancy(world: WorldState, buildingId: string, excludeIds: ReadonlySet<string> = new Set()): number {
-  return world.agents.filter(agent =>
-    agent.alive && agent.homeId === buildingId && !excludeIds.has(agent.id)
-  ).length;
-}
-
-function isCompletedShelter(world: WorldState, buildingId: string | null | undefined): Building | null {
-  if (!buildingId) return null;
-  const building = world.buildings.find(candidate => candidate.id === buildingId);
+function isCompletedShelter(world: WorldState, id: string | null | undefined): Building | null {
+  if (!id) return null;
+  const building = world.buildings.find(candidate => candidate.id === id);
   return building?.status === "complete" ? building : null;
 }
 
-function groupIsAssigned(world: WorldState, members: readonly Agent[], homeBuildingId: string | null): boolean {
-  if (members.length === 0) return true;
-  const commonHome = homeBuildingId ??
-    (members.every(member => member.homeId === members[0]?.homeId) ? members[0]?.homeId ?? null : null);
-  const building = isCompletedShelter(world, commonHome);
-  if (!building || !members.every(member => member.homeId === building.id)) return false;
-  const memberIds = new Set(members.map(member => member.id));
-  return getOccupancy(world, building.id) <= getShelterCapacity(building) &&
-    members.length <= getShelterCapacity(building) &&
-    getOccupancy(world, building.id, memberIds) + members.length <= getShelterCapacity(building);
-}
-
-function getHousehold(world: WorldState, householdId: string): Household | undefined {
-  return world.households?.find(household => household.id === householdId);
-}
-
-function getHouseholdGroup(world: WorldState, household: Household): HousingGroup | null {
-  const members = livingMembers(world, household);
-  if (members.length === 0) return null;
-  const memberIds = members.map(member => member.id);
+function makeGroup(id: string, householdId: string | null, members: readonly Agent[]): HousingGroup | null {
+  if (!members.length) return null;
+  const slots = countHouseholdSlots(members);
   return {
-    id: household.id,
-    householdId: household.id,
-    memberIds,
-    requiredCapacity: memberIds.length
+    id, householdId, memberIds: members.map(agent => agent.id),
+    adultCount: slots.adults, dependentCount: slots.dependants,
+    requiredCapacity: members.length
   };
 }
 
-function getSingleMemberGroups(world: WorldState, groupedIds: ReadonlySet<string>): HousingGroup[] {
-  return world.agents
-    .filter(agent => {
-      if (!agent.alive || groupedIds.has(agent.id) ||
-          (agent.householdId && world.households?.some(household => household.id === agent.householdId))) {
-        return false;
-      }
-      const home = isCompletedShelter(world, agent.homeId);
-      return !home || getOccupancy(world, home.id) > getShelterCapacity(home);
-    })
-    .sort((left, right) => left.id.localeCompare(right.id))
-    .map(agent => ({
-      id: agent.id,
-      householdId: null,
-      memberIds: [agent.id],
-      requiredCapacity: 1
-    }));
+function getHousehold(world: WorldState, id: string): Household | undefined {
+  return world.households?.find(household => household.id === id);
 }
 
 function approachDistance(members: readonly Agent[], building: Building): number {
-  if (members.length === 0) return Number.POSITIVE_INFINITY;
-  return Math.min(...members.map(member =>
-    Math.abs(member.x - building.x) + Math.abs(member.y - building.y)
-  ));
+  return members.length
+    ? Math.min(...members.map(member => Math.abs(member.x - building.x) + Math.abs(member.y - building.y)))
+    : Number.POSITIVE_INFINITY;
 }
 
-/** Returns stable atomic housing groups: a family is never split into individuals. */
+function groupIsAssigned(world: WorldState, household: Household, members: readonly Agent[]): boolean {
+  if (!members.length) return true;
+  const homeId = household.homeBuildingId ??
+    (members.every(member => member.homeId === members[0]?.homeId) ? members[0]?.homeId ?? null : null);
+  const building = isCompletedShelter(world, homeId);
+  return Boolean(building && members.every(member => member.homeId === building.id) &&
+    canFitShelterMembers(world, building, members));
+}
+
 export function getUnhousedHousingGroups(world: WorldState): HousingGroup[] {
   const groups: HousingGroup[] = [];
   const groupedIds = new Set<string>();
-
-  for (const household of [...(world.households ?? [])].sort((left, right) => left.id.localeCompare(right.id))) {
+  for (const household of [...(world.households ?? [])].sort((a, b) => a.id.localeCompare(b.id))) {
     const members = livingMembers(world, household);
     for (const member of members) groupedIds.add(member.id);
-    if (members.length === 0 || groupIsAssigned(world, members, household.homeBuildingId)) continue;
-    const group = getHouseholdGroup(world, household);
+    if (groupIsAssigned(world, household, members)) continue;
+    const group = makeGroup(household.id, household.id, members);
     if (group) groups.push(group);
   }
 
-  groups.push(...getSingleMemberGroups(world, groupedIds));
-  return groups.sort((left, right) => left.id.localeCompare(right.id));
+  const knownHouseholds = new Set((world.households ?? []).map(household => household.id));
+  for (const agent of world.agents.filter(agent => agent.alive && !groupedIds.has(agent.id) &&
+    (!agent.householdId || !knownHouseholds.has(agent.householdId))).sort((a, b) => a.id.localeCompare(b.id))) {
+    const home = isCompletedShelter(world, agent.homeId);
+    if (home && canFitShelterMembers(world, home, [agent])) continue;
+    const group = makeGroup(agent.id, null, [agent]);
+    if (group) groups.push(group);
+  }
+  return groups.sort((a, b) => a.id.localeCompare(b.id));
 }
 
-/** Finds a completed shelter with enough free beds for the entire household. */
 export function findShelterForHousehold(world: WorldState, householdId: string): Building | null {
   const household = getHousehold(world, householdId);
   if (!household) return null;
   const members = livingMembers(world, household);
-  if (members.length === 0) return null;
-
-  const memberIds = new Set(members.map(member => member.id));
-  return world.buildings
-    .filter(building => {
-      if (building.status !== "complete") return false;
-      const capacity = getShelterCapacity(building);
-      return getOccupancy(world, building.id, memberIds) + members.length <= capacity;
-    })
-    .sort((left, right) =>
-      approachDistance(members, left) - approachDistance(members, right) ||
-      left.id.localeCompare(right.id)
-    )[0] ?? null;
+  if (!members.length) return null;
+  return world.buildings.filter(building => building.status === "complete" &&
+    canFitShelterMembers(world, building, members))
+    .sort((a, b) => approachDistance(members, a) - approachDistance(members, b) ||
+      a.id.localeCompare(b.id))[0] ?? null;
 }
 
-/** Assigns every living member together; physical housemates do not merge family records. */
-export function assignHouseholdHome(
-  world: WorldState,
-  householdId: string,
-  buildingId: string
-): boolean {
+export function assignHouseholdHome(world: WorldState, householdId: string, buildingId: string): boolean {
   const household = getHousehold(world, householdId);
   const building = isCompletedShelter(world, buildingId);
   if (!household || !building) return false;
-
   const members = livingMembers(world, household);
-  if (members.length === 0) return false;
-  const memberIds = new Set(members.map(member => member.id));
-  if (getOccupancy(world, building.id, memberIds) + members.length > getShelterCapacity(building)) {
-    return false;
-  }
-
-  household.memberIds = [...new Set(household.memberIds)].sort((left, right) => left.localeCompare(right));
+  if (!members.length || !canFitShelterMembers(world, building, members)) return false;
+  household.memberIds = [...new Set(household.memberIds)].sort((a, b) => a.localeCompare(b));
   household.homeBuildingId = building.id;
   for (const member of members) member.homeId = building.id;
   return true;
 }
 
-/** Reconciles only unambiguous saved household assignments; conflicting homes are left untouched. */
+/** Repairs old couple households that accidentally included parents and siblings. */
+export function repairLegacyHouseholdMemberships(world: WorldState): void {
+  const households = world.households ?? (world.households = []);
+  for (const relationship of [...(world.relationships ?? [])]
+    .filter(item => item.kind === "partner").sort((a, b) => a.id.localeCompare(b.id))) {
+    const first = world.agents.find(agent => agent.id === relationship.firstAgentId && agent.alive);
+    const second = world.agents.find(agent => agent.id === relationship.secondAgentId && agent.alive);
+    if (!first || !second || first.partnerId !== second.id || second.partnerId !== first.id) continue;
+    const oldHousehold = households.find(item => item.id === first.householdId && item.id === second.householdId);
+    if (!oldHousehold) continue;
+
+    const coupleId = "household-" + [first.id, second.id].sort((a, b) => a.localeCompare(b)).join("|");
+    if (oldHousehold.id === coupleId) continue;
+    const dependants = oldHousehold.memberIds.filter(id => {
+      if (id === first.id || id === second.id) return false;
+      const child = world.agents.find(agent => agent.id === id && agent.alive && agent.ageYears < 18);
+      return Boolean(child && ((child.parentIds ?? []).includes(first.id) ||
+        (child.parentIds ?? []).includes(second.id) || (first.childIds ?? []).includes(id) ||
+        (second.childIds ?? []).includes(id)));
+    });
+    const moved = new Set([first.id, second.id, ...dependants]);
+    oldHousehold.memberIds = oldHousehold.memberIds.filter(id => !moved.has(id));
+    oldHousehold.guardianIds = oldHousehold.guardianIds.filter(id => !moved.has(id));
+    let couple = households.find(item => item.id === coupleId);
+    if (!couple) {
+      couple = { id: coupleId, memberIds: [], guardianIds: [], homeBuildingId: null };
+      households.push(couple);
+    }
+    couple.memberIds = [...moved].sort((a, b) => a.localeCompare(b));
+    const guardians = new Set<string>([first.id, second.id]);
+    for (const childId of dependants) {
+      const child = world.agents.find(agent => agent.id === childId);
+      for (const parentId of child?.parentIds ?? []) guardians.add(parentId);
+    }
+    couple.guardianIds = [...guardians].sort((a, b) => a.localeCompare(b));
+    couple.homeBuildingId = null;
+    for (const id of moved) {
+      const member = world.agents.find(agent => agent.id === id);
+      if (member) { member.householdId = coupleId; member.homeId = null; }
+    }
+  }
+  world.households = households.filter(household => household.memberIds.length > 0);
+}
+
+/** A child who becomes an adult leaves the parental home but keeps their parent/child links. */
+export function processAdultHouseholdTransitions(world: WorldState): void {
+  const households = world.households ?? (world.households = []);
+  for (const household of [...households].sort((a, b) => a.id.localeCompare(b.id))) {
+    for (const adult of livingMembers(world, household)) {
+      if (adult.ageYears < 18 || !(adult.parentIds ?? []).some(parentId =>
+        household.memberIds.includes(parentId) ||
+        world.agents.some(parent => parent.id === parentId && parent.householdId === household.id)
+      )) continue;
+      const newId = "household-adult-" + adult.id;
+      if (adult.householdId === newId) continue;
+      const dependants = household.memberIds.filter(id => {
+        const child = world.agents.find(agent => agent.id === id && agent.alive && agent.ageYears < 18);
+        return Boolean(child && ((child.parentIds ?? []).includes(adult.id) || (adult.childIds ?? []).includes(id)));
+      });
+      const moved = new Set([adult.id, ...dependants]);
+      household.memberIds = household.memberIds.filter(id => !moved.has(id));
+      household.guardianIds = household.guardianIds.filter(id => !moved.has(id));
+      let newHousehold = households.find(item => item.id === newId);
+      if (!newHousehold) {
+        newHousehold = { id: newId, memberIds: [], guardianIds: [], homeBuildingId: null };
+        households.push(newHousehold);
+      }
+      newHousehold.memberIds = [...moved].sort((a, b) => a.localeCompare(b));
+      const guardians = new Set<string>([adult.id]);
+      for (const childId of dependants) {
+        const child = world.agents.find(agent => agent.id === childId);
+        for (const parentId of child?.parentIds ?? []) guardians.add(parentId);
+      }
+      newHousehold.guardianIds = [...guardians].sort((a, b) => a.localeCompare(b));
+      newHousehold.homeBuildingId = null;
+      for (const id of moved) {
+        const member = world.agents.find(agent => agent.id === id);
+        if (!member) continue;
+        member.householdId = newId;
+        member.homeId = null;
+        member.buildingId = null;
+        member.currentGoal = "wait";
+        member.destination = null;
+        member.plannedPath = [];
+      }
+    }
+  }
+  world.households = households.filter(household => household.memberIds.length > 0);
+}
+
+function assignSingleResidents(world: WorldState, knownHouseholds: ReadonlySet<string>): void {
+  const singles = world.agents.filter(agent => agent.alive && agent.homeId === null &&
+    (!agent.householdId || !knownHouseholds.has(agent.householdId))).sort((a, b) => a.id.localeCompare(b.id));
+  for (const agent of singles) {
+    const home = world.buildings.filter(building => building.status === "complete" &&
+      canFitShelterMembers(world, building, [agent]))
+      .sort((a, b) => Math.abs(agent.x - a.x) + Math.abs(agent.y - a.y) -
+        (Math.abs(agent.x - b.x) + Math.abs(agent.y - b.y)) || a.id.localeCompare(b.id))[0];
+    if (home) agent.homeId = home.id;
+  }
+}
+
+/** Repairs family boundaries, moves newly-adult children out, then reassigns only whole households. */
 export function reconcileHouseholdHomes(world: WorldState): void {
-  const households = [...(world.households ?? [])]
-    .sort((left, right) => left.id.localeCompare(right.id));
-
-  for (const household of households) {
+  repairLegacyHouseholdMemberships(world);
+  processAdultHouseholdTransitions(world);
+  for (const household of [...(world.households ?? [])].sort((a, b) => a.id.localeCompare(b.id))) {
     const members = livingMembers(world, household);
-    if (members.length === 0) continue;
+    if (!members.length) continue;
+    const assigned = household.homeBuildingId ? isCompletedShelter(world, household.homeBuildingId) : null;
+    if (assigned && members.every(member => member.homeId === assigned.id) &&
+        canFitShelterMembers(world, assigned, members)) continue;
 
-    if (household.homeBuildingId) {
-      const home = isCompletedShelter(world, household.homeBuildingId);
-      if (home) assignHouseholdHome(world, household.id, home.id);
+    const legacyIds = [...new Set(members.map(member => member.homeId).filter((id): id is string => Boolean(id)))];
+    const legacy = legacyIds.length === 1 ? isCompletedShelter(world, legacyIds[0]) : null;
+    if (legacy && members.every(member => member.homeId === legacy.id) && canFitShelterMembers(world, legacy, members)) {
+      household.homeBuildingId = legacy.id;
       continue;
     }
 
-    const existingHomeIds = [...new Set(
-      members.map(member => member.homeId).filter((id): id is string => typeof id === "string" && id.length > 0)
-    )].sort((left, right) => left.localeCompare(right));
-
-    if (existingHomeIds.length > 1) {
-      // Do not choose between conflicting legacy assignments or move the family arbitrarily.
-      continue;
-    }
-
-    if (existingHomeIds.length === 1) {
-      const home = isCompletedShelter(world, existingHomeIds[0]);
-      if (home) assignHouseholdHome(world, household.id, home.id);
-      continue;
-    }
-
+    household.homeBuildingId = null;
+    for (const member of members) member.homeId = null;
     const available = findShelterForHousehold(world, household.id);
     if (available) assignHouseholdHome(world, household.id, available.id);
   }
-
-  // Unpartnered residents can share spare physical beds without becoming one family.
-  const knownHouseholdIds = new Set(households.map(household => household.id));
-  const singles = world.agents
-    .filter(agent => agent.alive && agent.homeId === null &&
-      (!agent.householdId || !knownHouseholdIds.has(agent.householdId)))
-    .sort((left, right) => left.id.localeCompare(right.id));
-
-  for (const agent of singles) {
-    const candidates = world.buildings
-      .filter(building => building.status === "complete" &&
-        getOccupancy(world, building.id) < getShelterCapacity(building))
-      .sort((left, right) =>
-        (Math.abs(agent.x - left.x) + Math.abs(agent.y - left.y)) -
-          (Math.abs(agent.x - right.x) + Math.abs(agent.y - right.y)) ||
-        left.id.localeCompare(right.id)
-      );
-    const home = candidates[0];
-    if (!home) continue;
-    agent.homeId = home.id;
-  }
+  assignSingleResidents(world, new Set((world.households ?? []).map(item => item.id)));
 }
