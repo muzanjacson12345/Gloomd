@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createStarterAgents } from "../../src/core/agents";
 import { createWorld } from "../../src/core/world-generation";
-import { getAgentWorkReservation, isWorksiteReserved, pruneWorksiteReservations, releaseAgentWorksites, reserveWorksite } from "../../src/core/reservations";
+import { advanceWorkReservation, getAgentWorkReservation, isWorksiteReserved, pruneWorksiteReservations, releaseAgentWorksites, reserveWorksite } from "../../src/core/reservations";
 
 describe("temporary worksite reservations", () => {
   it("prevents a second worker claiming a resource that is already reserved en route", () => {
@@ -72,6 +72,67 @@ describe("temporary worksite reservations", () => {
       reason: "The settlement now needs more wood.",
       priority: 70,
       requestedUnits: 5
+    });
+  });
+
+  it("tracks several work ticks and charges energy before the resource is ready", () => {
+    const world = createWorld(406, { width: 24, height: 24 });
+    world.agents = createStarterAgents(world, 1);
+    const agent = world.agents[0];
+    if (!agent) throw new Error("Test worker was not created");
+    agent.needs.energy = 100;
+    agent.currentGoal = "gather_wood";
+    world.resources.push({
+      id: "timber",
+      kind: "wood",
+      x: 7,
+      y: 7,
+      quantity: 8,
+      maxQuantity: 8,
+      regrowEveryTicks: null
+    });
+    expect(reserveWorksite(world, agent.id, "resource", "timber", 7, 7, { workRequiredTicks: 4 })).toBe(true);
+
+    expect(advanceWorkReservation(world, agent.id, "resource", "timber", 0.5)).toMatchObject({
+      progressTicks: 1,
+      requiredTicks: 4,
+      completed: false
+    });
+    expect(advanceWorkReservation(world, agent.id, "resource", "timber", 0.5)).toMatchObject({
+      progressTicks: 2,
+      requiredTicks: 4,
+      completed: false
+    });
+    expect(agent.needs.energy).toBe(99);
+    expect(getAgentWorkReservation(world, agent.id)).toMatchObject({
+      workProgressTicks: 2,
+      workRequiredTicks: 4
+    });
+
+    expect(advanceWorkReservation(world, agent.id, "resource", "timber", 0.5)).toMatchObject({
+      progressTicks: 3,
+      requiredTicks: 4,
+      completed: false
+    });
+    expect(advanceWorkReservation(world, agent.id, "resource", "timber", 0.5)).toMatchObject({
+      progressTicks: 4,
+      requiredTicks: 4,
+      completed: true
+    });
+  });
+
+  it("does not restart progress when the same agent refreshes its existing worksite claim", () => {
+    const world = createWorld(407, { width: 24, height: 24 });
+    world.agents = createStarterAgents(world, 1);
+    const agent = world.agents[0];
+    if (!agent) throw new Error("Test worker was not created");
+    expect(reserveWorksite(world, agent.id, "resource", "wood", 4, 4, { workRequiredTicks: 5 })).toBe(true);
+    advanceWorkReservation(world, agent.id, "resource", "wood", 0.4);
+    advanceWorkReservation(world, agent.id, "resource", "wood", 0.4);
+    expect(reserveWorksite(world, agent.id, "resource", "wood", 4, 4, { workRequiredTicks: 5 })).toBe(true);
+    expect(getAgentWorkReservation(world, agent.id)).toMatchObject({
+      workProgressTicks: 2,
+      workRequiredTicks: 5
     });
   });
 
