@@ -2,6 +2,7 @@ import type { Agent, AgentMemory, AgentSkills, FarmPlot, GridPoint, ResourceNode
 import { MAX_AGENT_MEMORIES } from "../core/memory";
 import { FISH_SHELF_LIFE_TICKS, FOOD_SHELF_LIFE_TICKS } from "../core/food";
 import { CROP_GROWTH_TICKS } from "../core/farming";
+import { getInitialReproductiveProfile } from "../core/relationships";
 
 export const WORLD_SAVE_FORMAT = "gloomd-world-save" as const;
 export const WORLD_SAVE_VERSION = 11 as const;
@@ -168,6 +169,19 @@ function isAgent(value: unknown, width: number, height: number): value is Agent 
       ["idle", "outbound", "returning"].includes(String(value.explorationPhase))) &&
     (value.starvationTicks === undefined || (isInteger(value.starvationTicks) && value.starvationTicks >= 0)) &&
     (value.dehydrationTicks === undefined || (isInteger(value.dehydrationTicks) && value.dehydrationTicks >= 0)) &&
+    (value.parentIds === undefined || (Array.isArray(value.parentIds) && value.parentIds.every(id => typeof id === "string"))) &&
+    (value.childIds === undefined || (Array.isArray(value.childIds) && value.childIds.every(id => typeof id === "string"))) &&
+    (value.partnerId === undefined || value.partnerId === null || typeof value.partnerId === "string") &&
+    (value.householdId === undefined || value.householdId === null || typeof value.householdId === "string") &&
+    (value.reproductiveProfile === undefined ||
+      ["gestational", "fertilising", "none"].includes(String(value.reproductiveProfile))) &&
+    (value.pregnancy === undefined || value.pregnancy === null ||
+      (isRecord(value.pregnancy) && typeof value.pregnancy.partnerId === "string" &&
+        isInteger(value.pregnancy.conceivedAtTick) && value.pregnancy.conceivedAtTick >= 0 &&
+        isFiniteNumber(value.pregnancy.progressYears) && value.pregnancy.progressYears >= 0 &&
+        value.pregnancy.progressYears <= 0.75)) &&
+    (value.lastBirthTick === undefined || value.lastBirthTick === null ||
+      (isInteger(value.lastBirthTick) && value.lastBirthTick >= 0)) &&
     (value.movementProgress === undefined ||
       (isFiniteNumber(value.movementProgress) && value.movementProgress >= 0 && value.movementProgress <= 3)) &&
     typeof value.alive === "boolean" &&
@@ -210,6 +224,25 @@ function isWorldState(value: unknown): value is WorldState {
 
   if (!Array.isArray(value.agents) ||
       !value.agents.every((agent) => isAgent(agent, width, height))) return false;
+  const knownAgentIds = new Set((value.agents as Agent[]).map(agent => agent.id));
+  if (value.relationships !== undefined && (!Array.isArray(value.relationships) ||
+      !value.relationships.every(relationship => isRecord(relationship) &&
+        typeof relationship.id === "string" &&
+        typeof relationship.firstAgentId === "string" && knownAgentIds.has(relationship.firstAgentId) &&
+        typeof relationship.secondAgentId === "string" && knownAgentIds.has(relationship.secondAgentId) &&
+        relationship.firstAgentId !== relationship.secondAgentId &&
+        ["bond", "partner"].includes(String(relationship.kind)) &&
+        isFiniteNumber(relationship.strength) && relationship.strength >= 0 && relationship.strength <= 100 &&
+        isInteger(relationship.formedAtTick) && relationship.formedAtTick >= 0 &&
+        isInteger(relationship.lastContactTick) && relationship.lastContactTick >= relationship.formedAtTick
+      ))) return false;
+  if (value.households !== undefined && (!Array.isArray(value.households) ||
+      !value.households.every(household => isRecord(household) &&
+        typeof household.id === "string" &&
+        Array.isArray(household.memberIds) && household.memberIds.every(id => typeof id === "string" && knownAgentIds.has(id)) &&
+        Array.isArray(household.guardianIds) && household.guardianIds.every(id => typeof id === "string" && knownAgentIds.has(id)) &&
+        (household.homeBuildingId === null || typeof household.homeBuildingId === "string")
+      ))) return false;
   if (value.farmPlots !== undefined &&
       (!Array.isArray(value.farmPlots) || !value.farmPlots.every((plot) => isFarmPlot(plot, width, height)))) return false;
   if (value.farmSeedBank !== undefined &&
@@ -311,6 +344,9 @@ function migrateWorldSave(parsed: unknown): unknown {
   if (!Array.isArray(migrated.world.farmPlots)) migrated.world.farmPlots = [];
   if (!isInteger(migrated.world.farmSeedBank) || migrated.world.farmSeedBank < 0) migrated.world.farmSeedBank = 6;
   if (!Array.isArray(migrated.world.exploredTiles)) migrated.world.exploredTiles = [];
+  if (!Array.isArray(migrated.world.relationships)) migrated.world.relationships = [];
+  if (!Array.isArray(migrated.world.households)) migrated.world.households = [];
+
 
   // Older saves did not track local field moisture or cumulative drought stress.
   if (Array.isArray(migrated.world.farmPlots) && Array.isArray(migrated.world.tiles)) {
@@ -369,6 +405,32 @@ function migrateWorldSave(parsed: unknown): unknown {
   if (Array.isArray(migrated.world.agents)) {
     for (const agent of migrated.world.agents) {
       if (!isRecord(agent) || !isRecord(agent.inventory)) continue;
+      const validAgentIds = new Set((migrated.world.agents as unknown[]).filter(isRecord)
+        .map(candidate => typeof candidate.id === "string" ? candidate.id : "")
+        .filter(Boolean));
+      if (!Array.isArray(agent.parentIds)) agent.parentIds = [];
+      if (!Array.isArray(agent.childIds)) agent.childIds = [];
+      agent.parentIds = agent.parentIds.filter((id): id is string => typeof id === "string" && validAgentIds.has(id));
+      agent.childIds = agent.childIds.filter((id): id is string => typeof id === "string" && validAgentIds.has(id));
+      if (agent.partnerId !== null && (typeof agent.partnerId !== "string" || !validAgentIds.has(agent.partnerId))) {
+        agent.partnerId = null;
+      }
+      if (agent.householdId !== null && typeof agent.householdId !== "string") agent.householdId = null;
+      if (!["gestational", "fertilising", "none"].includes(String(agent.reproductiveProfile))) {
+        agent.reproductiveProfile = getInitialReproductiveProfile(
+          isInteger(migrated.world.seed) ? migrated.world.seed : 1,
+          typeof agent.id === "string" ? agent.id : "legacy-agent"
+        );
+      }
+      if (agent.pregnancy !== null && (!isRecord(agent.pregnancy) ||
+          typeof agent.pregnancy.partnerId !== "string" ||
+          !validAgentIds.has(agent.pregnancy.partnerId) ||
+          !isInteger(agent.pregnancy.conceivedAtTick) || agent.pregnancy.conceivedAtTick < 0 ||
+          !isFiniteNumber(agent.pregnancy.progressYears) || agent.pregnancy.progressYears < 0 ||
+          agent.pregnancy.progressYears > 0.75)) agent.pregnancy = null;
+      if (agent.lastBirthTick !== null && (!isInteger(agent.lastBirthTick) || agent.lastBirthTick < 0)) {
+        agent.lastBirthTick = null;
+      }
       if (agent.inventory.fish === undefined) agent.inventory.fish = 0;
       if (!Array.isArray(agent.memories)) agent.memories = [];
       if (isRecord(agent.skills) && agent.skills.farming === undefined) agent.skills.farming = 0;

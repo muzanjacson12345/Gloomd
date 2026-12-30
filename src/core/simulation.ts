@@ -1,4 +1,5 @@
 import { advanceAge } from "./lifecycle";
+import { updateRelationships } from "./relationships";
 import { createRandom } from "./random";
 import { getSeasonForTick, TICKS_PER_SEASON } from "./calendar";
 import { advanceFarmPlots, canPrepareFarmPlot, clearWitheredFarmPlot, FARM_LEGUME_SELECTION_THRESHOLD, FARM_SOIL_FERTILITY_PLANTING_THRESHOLD, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
@@ -2148,6 +2149,14 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
       }
     }
     reviewWorkforce(world, emitted);
+    for (const relationship of updateRelationships(world)) {
+      const first = world.agents.find(agent => agent.id === relationship.firstAgentId);
+      const second = world.agents.find(agent => agent.id === relationship.secondAgentId);
+      if (first && second) {
+        emit(world, emitted, first, "partner_formed",
+          first.name + " and " + second.name + " have become partners after spending time together.");
+      }
+    }
     pruneWorksiteReservations(world);
 
     const recoveredRootPatches = advanceRootPatchRecovery(world);

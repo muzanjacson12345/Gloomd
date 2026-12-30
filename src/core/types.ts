@@ -19,6 +19,7 @@ export type BuildingMaterial = "wood" | "stone";
 
 export type LifeCycleRate = 0.5 | 1 | 2 | 4;
 export type LifeStage = "infant" | "child" | "adolescent" | "adult" | "elder";
+export type ReproductiveProfile = "gestational" | "fertilising" | "none";
 
 export type StoredFoodKind = "food" | "fish";
 
@@ -174,6 +175,14 @@ export interface AgentMemory {
 }
 
 export interface Agent {
+  /** Internal reproductive capability; never shown as a visual gender/job marker. */
+  reproductiveProfile?: ReproductiveProfile;
+  parentIds?: string[];
+  childIds?: string[];
+  partnerId?: string | null;
+  householdId?: string | null;
+  pregnancy?: PregnancyState | null;
+  lastBirthTick?: number | null;
   id: string;
   name: string;
   ageYears: number;
@@ -245,6 +254,29 @@ export interface WorldEvent {
   message: string;
 }
 
+export interface PregnancyState {
+  partnerId: string;
+  conceivedAtTick: number;
+  progressYears: number;
+}
+
+export interface SocialRelationship {
+  id: string;
+  firstAgentId: string;
+  secondAgentId: string;
+  kind: "bond" | "partner";
+  strength: number;
+  formedAtTick: number;
+  lastContactTick: number;
+}
+
+export interface Household {
+  id: string;
+  memberIds: string[];
+  guardianIds: string[];
+  homeBuildingId: string | null;
+}
+
 export interface WorldState {
   seed: number;
   randomState: number;
@@ -258,6 +290,8 @@ export interface WorldState {
   tick: number;
   /** Separate age/pregnancy/child-growth clock; defaults to 1× for new and migrated worlds. */
   lifeCycleRate?: LifeCycleRate;
+  relationships?: SocialRelationship[];
+  households?: Household[];
   events: WorldEvent[];
   farmPlots?: FarmPlot[];
   farmSeedBank?: number;

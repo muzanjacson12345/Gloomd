@@ -1,5 +1,6 @@
 import { createRandom } from "./random";
 import { isWalkableTile } from "./pathfinding";
+import { getInitialReproductiveProfile } from "./relationships";
 import type { Agent, AgentRole, AgentSkills, GridPoint, WorldState } from "./types";
 
 export interface AgentSpawnOptions {
@@ -94,6 +95,13 @@ export function createStarterAgents(
       id: `agent-${number}`,
       name: number > STARTER_NAMES.length ? `${name} ${number}` : name,
       ageYears: random.int(18, 68),
+      reproductiveProfile: getInitialReproductiveProfile(world.seed, `agent-${number}`),
+      parentIds: [],
+      childIds: [],
+      partnerId: null,
+      householdId: null,
+      pregnancy: null,
+      lastBirthTick: null,
       x: selected.x,
       y: selected.y,
       traits: {
