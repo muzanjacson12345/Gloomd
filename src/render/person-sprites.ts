@@ -104,18 +104,26 @@ export function drawPersonSprite(
   context.fill();
   context.stroke();
 
+  // Keep the eyes proportionate at settlement zoom, but large enough to read
+  // when a singleton is still rendered at the far-zoom level.
+  const eyeRadius = Number.isFinite(state.zoom) && state.zoom < 5
+    ? Math.min(0.12, Math.max(0.045, 0.24 / Math.max(1, state.zoom)))
+    : 0.045;
+  const eyeOffset = eyeRadius * 1.6;
+  const eyeY = -0.13;
+
   // The paired eyes sit at the front of the organism. The existing facing
-  // rotation turns them with the body, so the gaze direction is readable.
+  // rotation turns them with the body, so the gaze direction stays readable.
   context.fillStyle = "#f0e7d0";
   context.beginPath();
-  context.ellipse(-0.072, -0.13, 0.045, 0.052, 0, 0, Math.PI * 2);
-  context.ellipse(0.072, -0.13, 0.045, 0.052, 0, 0, Math.PI * 2);
+  context.ellipse(-eyeOffset, eyeY, eyeRadius, eyeRadius * 1.16, 0, 0, Math.PI * 2);
+  context.ellipse(eyeOffset, eyeY, eyeRadius, eyeRadius * 1.16, 0, 0, Math.PI * 2);
   context.fill();
 
   context.fillStyle = "#25352d";
   context.beginPath();
-  context.ellipse(-0.072, -0.148, 0.019, 0.026, 0, 0, Math.PI * 2);
-  context.ellipse(0.072, -0.148, 0.019, 0.026, 0, 0, Math.PI * 2);
+  context.ellipse(-eyeOffset, eyeY - eyeRadius * 0.4, eyeRadius * 0.42, eyeRadius * 0.58, 0, 0, Math.PI * 2);
+  context.ellipse(eyeOffset, eyeY - eyeRadius * 0.4, eyeRadius * 0.42, eyeRadius * 0.58, 0, 0, Math.PI * 2);
   context.fill();
 
   context.restore();

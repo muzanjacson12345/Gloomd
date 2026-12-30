@@ -321,4 +321,5 @@ Still not implemented:
 - [x] **Settlement life-stage overview:** the Inhabitants dashboard summarizes infant, child, adolescent, adult and elder headcounts/percentages plus active pregnancies, excluding deceased inhabitants.
 
 
-- [x] **Readable organism gaze and sprite boundaries:** rounded inhabitants have tiny eyes that follow facing direction; each building is clipped to its own tile at close/far zoom to prevent visual spill into neighbours.
+- [x] **Directional gaze at every map scale:** isolated inhabitants retain their asymmetric organism sprite and facing eyes at far zoom; multi-inhabitant groups remain count markers. Eye size scales gently with map zoom.
+- [x] **Building containment and facade clarity:** each completed or unfinished building remains clipped to its own tile; roof eaves stop above the front-wall band so doors and windows read clearly without overlapping neighbouring tiles.

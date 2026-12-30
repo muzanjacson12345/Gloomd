@@ -1031,12 +1031,12 @@ function drawBuildings(
       context.lineTo(x + 0.94, y + 0.54);
       context.lineTo(x + 0.06, y + 0.54);
     } else {
-      context.moveTo(x + (longhouse ? 0.04 : 0.08), y + 0.47);
+      context.moveTo(x + (longhouse ? 0.08 : 0.12), y + 0.47);
       context.lineTo(x + 0.49, y + 0.1);
-      context.lineTo(x + (longhouse ? 0.96 : 0.93), y + 0.44);
-      context.lineTo(x + (longhouse ? 0.88 : 0.79), y + 0.66);
-      context.lineTo(x + 0.5, y + 0.48);
-      context.lineTo(x + (longhouse ? 0.13 : 0.22), y + 0.67);
+      context.lineTo(x + (longhouse ? 0.92 : 0.88), y + 0.44);
+      context.lineTo(x + (longhouse ? 0.86 : 0.76), y + 0.58);
+      context.lineTo(x + 0.5, y + 0.49);
+      context.lineTo(x + (longhouse ? 0.14 : 0.24), y + 0.58);
     }
     context.closePath();
     context.fill();
@@ -1048,10 +1048,10 @@ function drawBuildings(
       context.lineTo(x + 0.89, y + 0.53);
       context.lineTo(x + 0.09, y + 0.53);
     } else {
-      context.moveTo(x + (longhouse ? 0.08 : 0.1), y + 0.45);
+      context.moveTo(x + (longhouse ? 0.11 : 0.14), y + 0.45);
       context.lineTo(x + 0.49, y + 0.13);
       context.lineTo(x + 0.5, y + 0.52);
-      context.lineTo(x + (longhouse ? 0.18 : 0.24), y + 0.67);
+      context.lineTo(x + (longhouse ? 0.2 : 0.25), y + 0.58);
     }
     context.closePath();
     context.fill();
@@ -1064,8 +1064,8 @@ function drawBuildings(
       context.lineTo(x + 0.11, y + 0.53);
     } else {
       context.moveTo(x + 0.49, y + 0.13);
-      context.lineTo(x + (longhouse ? 0.96 : 0.91), y + 0.45);
-      context.lineTo(x + (longhouse ? 0.82 : 0.78), y + 0.67);
+      context.lineTo(x + (longhouse ? 0.9 : 0.86), y + 0.45);
+      context.lineTo(x + (longhouse ? 0.82 : 0.76), y + 0.58);
       context.lineTo(x + 0.5, y + 0.52);
     }
     context.closePath();
@@ -1074,15 +1074,15 @@ function drawBuildings(
     context.strokeStyle = appearance.roofShadow;
     context.lineWidth = 0.035;
     for (let row = 0; row < 4; row += 1) {
-      const roofY = y + 0.27 + row * 0.075;
+      const roofY = y + 0.25 + row * 0.065;
       context.beginPath();
       if (roundhouse) {
         context.ellipse(x + 0.5, y + 0.52, 0.16 + row * 0.065, 0.12 + row * 0.055, 0, Math.PI, Math.PI * 2);
       } else {
-        context.moveTo(x + 0.19 + row * 0.025, roofY);
-        context.lineTo(x + 0.44, roofY + 0.14);
-        context.moveTo(x + 0.55, roofY + 0.14);
-        context.lineTo(x + 0.83 - row * 0.025, roofY);
+        context.moveTo(x + 0.2 + row * 0.02, roofY);
+        context.lineTo(x + 0.44, roofY + 0.1);
+        context.moveTo(x + 0.55, roofY + 0.1);
+        context.lineTo(x + 0.82 - row * 0.02, roofY);
       }
       context.stroke();
     }
@@ -1096,27 +1096,27 @@ function drawBuildings(
     // The door and window sit on the front plane; longhouses have a second window.
     const doorX = roundhouse ? 0.42 : longhouse ? 0.44 : 0.47;
     context.fillStyle = appearance.timber;
-    context.fillRect(x + doorX - 0.02, y + 0.62, 0.17, 0.19);
+    context.fillRect(x + doorX - 0.02, y + 0.64, 0.17, 0.18);
     context.fillStyle = appearance.door;
-    context.fillRect(x + doorX, y + 0.64, 0.13, 0.17);
+    context.fillRect(x + doorX, y + 0.66, 0.13, 0.16);
     context.fillStyle = "#d8c291";
     context.beginPath();
-    context.arc(x + doorX + 0.1, y + 0.73, 0.012, 0, Math.PI * 2);
+    context.arc(x + doorX + 0.1, y + 0.74, 0.012, 0, Math.PI * 2);
     context.fill();
 
     const windowPositions = longhouse ? [0.25, 0.66] : [roundhouse ? 0.28 : 0.29];
     for (const windowX of windowPositions) {
       context.fillStyle = "#48534a";
-      context.fillRect(x + windowX, y + 0.56, 0.11, 0.11);
+      context.fillRect(x + windowX, y + 0.6, 0.11, 0.11);
       context.fillStyle = "#b9c5ab";
-      context.fillRect(x + windowX + 0.02, y + 0.58, 0.07, 0.07);
+      context.fillRect(x + windowX + 0.02, y + 0.62, 0.07, 0.07);
       context.strokeStyle = appearance.timber;
       context.lineWidth = 0.035;
       context.beginPath();
-      context.moveTo(x + windowX + 0.055, y + 0.57);
-      context.lineTo(x + windowX + 0.055, y + 0.66);
-      context.moveTo(x + windowX + 0.01, y + 0.615);
-      context.lineTo(x + windowX + 0.1, y + 0.615);
+      context.moveTo(x + windowX + 0.055, y + 0.61);
+      context.lineTo(x + windowX + 0.055, y + 0.7);
+      context.moveTo(x + windowX + 0.01, y + 0.655);
+      context.lineTo(x + windowX + 0.1, y + 0.655);
       context.stroke();
     }
 
@@ -1138,9 +1138,9 @@ function drawBuildings(
     if (roundhouse) {
       context.ellipse(x + 0.5, y + 0.66, 0.27, 0.19, 0, Math.PI * 0.12, Math.PI * 0.88);
     } else {
-      context.moveTo(x + (longhouse ? 0.18 : 0.24), y + 0.49);
+      context.moveTo(x + (longhouse ? 0.18 : 0.24), y + 0.58);
       context.lineTo(x + (longhouse ? 0.18 : 0.24), y + 0.83);
-      context.moveTo(x + (longhouse ? 0.8 : 0.71), y + 0.5);
+      context.moveTo(x + (longhouse ? 0.8 : 0.71), y + 0.58);
       context.lineTo(x + (longhouse ? 0.8 : 0.71), y + 0.81);
     }
     context.stroke();
@@ -1351,6 +1351,7 @@ function drawAgentClusters(
   world: WorldState,
   agents: readonly Agent[],
   selectedIds: ReadonlySet<string>,
+  zoom: number,
   motion?: AgentMotionAnimator
 ): void {
   const clusters = new Map<string, Array<{ agent: Agent; position: GridPoint }>>();
@@ -1372,10 +1373,21 @@ function drawAgentClusters(
     const selected = cluster.some((entry) => selectedIds.has(entry.agent.id));
 
     if (cluster.length === 1) {
-      context.fillStyle = selected ? "#e5d5a3" : "#b9b39b";
-      context.beginPath();
-      context.arc(centerX, centerY, 0.32, 0, Math.PI * 2);
-      context.fill();
+      const inhabitant = cluster[0];
+      if (!inhabitant) continue;
+      const { agent, position } = inhabitant;
+      drawAgentSprite(
+        context,
+        position,
+        selectedIds.has(agent.id),
+        (motion?.isMoving(agent.id) ?? false) || (agent.movementProgress ?? 0) > 0,
+        motion?.getWalkCycle(agent.id) ?? Math.sin((agent.movementProgress ?? 0) * Math.PI),
+        motion?.getFacing(agent.id) ?? { x: 0, y: -1 },
+        getCargoColour(agent),
+        agent.id,
+        agent.ageYears,
+        zoom
+      );
     } else {
       context.fillStyle = "#1c2921";
       context.beginPath();
@@ -1433,7 +1445,7 @@ function drawAgents(
   });
 
   if (zoom < 5) {
-    drawAgentClusters(context, world, visible, selectedIds, motion);
+    drawAgentClusters(context, world, visible, selectedIds, zoom, motion);
     return;
   }
 
