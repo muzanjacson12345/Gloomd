@@ -880,18 +880,28 @@ function drawBuildings(
       context.beginPath();
       context.ellipse(x + 0.5, y + 0.8, 0.38, 0.1, 0, 0, Math.PI * 2);
       context.fill();
-      context.fillStyle = complete ? appearance.roof : appearance.timber;
+      // At far zoom, draw the front wall separately from the roof so the
+      // silhouette still reads as a house rather than one overlapping blob.
+      context.fillStyle = complete ? appearance.wall : appearance.timber;
+      context.fillRect(x + 0.25, y + 0.55, 0.5, 0.25);
+      if (complete) {
+        context.fillStyle = appearance.wallShadow;
+        context.fillRect(x + 0.72, y + 0.58, 0.045, 0.19);
+        context.fillStyle = appearance.door;
+        context.fillRect(x + 0.46, y + 0.66, 0.08, 0.14);
+      }
+      context.fillStyle = complete ? appearance.roof : appearance.timberLight;
       context.beginPath();
       if (roundhouse) {
-        context.ellipse(x + 0.5, y + 0.54, 0.34, 0.27, 0, Math.PI, Math.PI * 2);
-        context.lineTo(x + 0.84, y + 0.66);
-        context.lineTo(x + 0.16, y + 0.66);
+        context.ellipse(x + 0.5, y + 0.52, 0.35, 0.31, 0, Math.PI, Math.PI * 2);
+        context.lineTo(x + 0.85, y + 0.54);
+        context.lineTo(x + 0.15, y + 0.54);
       } else {
-        context.moveTo(x + (longhouse ? 0.07 : 0.16), y + 0.62);
-        context.lineTo(x + 0.5, y + 0.23);
-        context.lineTo(x + (longhouse ? 0.93 : 0.84), y + 0.62);
-        context.lineTo(x + 0.74, y + 0.78);
-        context.lineTo(x + 0.26, y + 0.78);
+        context.moveTo(x + (longhouse ? 0.08 : 0.16), y + 0.52);
+        context.lineTo(x + 0.5, y + 0.16);
+        context.lineTo(x + (longhouse ? 0.92 : 0.84), y + 0.52);
+        context.lineTo(x + 0.78, y + 0.54);
+        context.lineTo(x + 0.22, y + 0.54);
       }
       context.closePath();
       context.fill();
@@ -992,11 +1002,11 @@ function drawBuildings(
     context.fillStyle = appearance.wallShadow;
     if (roundhouse) {
       context.beginPath();
-      context.ellipse(x + 0.5, y + 0.67, 0.29, 0.22, 0, 0, Math.PI * 2);
+      context.ellipse(x + 0.5, y + 0.69, 0.29, 0.17, 0, 0, Math.PI * 2);
       context.fill();
       context.fillStyle = appearance.wall;
       context.beginPath();
-      context.ellipse(x + 0.49, y + 0.64, 0.27, 0.2, 0, 0, Math.PI * 2);
+      context.ellipse(x + 0.49, y + 0.67, 0.27, 0.16, 0, 0, Math.PI * 2);
       context.fill();
       context.fillStyle = appearance.wallShadow;
       context.beginPath();
@@ -1005,23 +1015,23 @@ function drawBuildings(
     } else {
       const wallLeft = longhouse ? 0.17 : 0.25;
       const wallWidth = longhouse ? 0.6 : 0.46;
-      context.fillRect(x + wallLeft, y + 0.47, wallWidth + 0.07, 0.37);
+      context.fillRect(x + wallLeft, y + 0.55, wallWidth + 0.07, 0.29);
       context.fillStyle = appearance.wall;
-      context.fillRect(x + wallLeft, y + 0.46, wallWidth, 0.34);
+      context.fillRect(x + wallLeft, y + 0.54, wallWidth, 0.27);
       context.fillStyle = "#9b8968";
       context.beginPath();
-      context.moveTo(x + wallLeft + wallWidth, y + 0.48);
-      context.lineTo(x + wallLeft + wallWidth + 0.12, y + 0.56);
-      context.lineTo(x + wallLeft + wallWidth + 0.12, y + 0.78);
-      context.lineTo(x + wallLeft + wallWidth, y + 0.8);
+      context.moveTo(x + wallLeft + wallWidth, y + 0.56);
+      context.lineTo(x + wallLeft + wallWidth + 0.12, y + 0.62);
+      context.lineTo(x + wallLeft + wallWidth + 0.12, y + 0.8);
+      context.lineTo(x + wallLeft + wallWidth, y + 0.82);
       context.closePath();
       context.fill();
     }
 
     context.fillStyle = appearance.timber;
-    context.fillRect(x + (longhouse ? 0.13 : 0.22), y + 0.76, longhouse ? 0.74 : 0.57, 0.075);
+    context.fillRect(x + (longhouse ? 0.13 : 0.22), y + 0.79, longhouse ? 0.74 : 0.57, 0.065);
     context.fillStyle = appearance.timberLight;
-    context.fillRect(x + (longhouse ? 0.15 : 0.24), y + 0.76, longhouse ? 0.7 : 0.53, 0.025);
+    context.fillRect(x + (longhouse ? 0.15 : 0.24), y + 0.79, longhouse ? 0.7 : 0.53, 0.022);
 
     // The roof profile is selected per house, not copied for every household.
     context.fillStyle = appearance.roofShadow;
@@ -1031,12 +1041,12 @@ function drawBuildings(
       context.lineTo(x + 0.94, y + 0.54);
       context.lineTo(x + 0.06, y + 0.54);
     } else {
-      context.moveTo(x + (longhouse ? 0.08 : 0.12), y + 0.47);
+      context.moveTo(x + (longhouse ? 0.1 : 0.14), y + 0.48);
       context.lineTo(x + 0.49, y + 0.1);
-      context.lineTo(x + (longhouse ? 0.92 : 0.88), y + 0.44);
-      context.lineTo(x + (longhouse ? 0.86 : 0.76), y + 0.58);
-      context.lineTo(x + 0.5, y + 0.49);
-      context.lineTo(x + (longhouse ? 0.14 : 0.24), y + 0.58);
+      context.lineTo(x + (longhouse ? 0.9 : 0.86), y + 0.48);
+      context.lineTo(x + (longhouse ? 0.82 : 0.76), y + 0.53);
+      context.lineTo(x + 0.5, y + 0.5);
+      context.lineTo(x + (longhouse ? 0.18 : 0.24), y + 0.53);
     }
     context.closePath();
     context.fill();
@@ -1048,10 +1058,10 @@ function drawBuildings(
       context.lineTo(x + 0.89, y + 0.53);
       context.lineTo(x + 0.09, y + 0.53);
     } else {
-      context.moveTo(x + (longhouse ? 0.11 : 0.14), y + 0.45);
+      context.moveTo(x + (longhouse ? 0.13 : 0.16), y + 0.47);
       context.lineTo(x + 0.49, y + 0.13);
-      context.lineTo(x + 0.5, y + 0.52);
-      context.lineTo(x + (longhouse ? 0.2 : 0.25), y + 0.58);
+      context.lineTo(x + 0.5, y + 0.51);
+      context.lineTo(x + (longhouse ? 0.22 : 0.26), y + 0.53);
     }
     context.closePath();
     context.fill();
@@ -1064,9 +1074,9 @@ function drawBuildings(
       context.lineTo(x + 0.11, y + 0.53);
     } else {
       context.moveTo(x + 0.49, y + 0.13);
-      context.lineTo(x + (longhouse ? 0.9 : 0.86), y + 0.45);
-      context.lineTo(x + (longhouse ? 0.82 : 0.76), y + 0.58);
-      context.lineTo(x + 0.5, y + 0.52);
+      context.lineTo(x + (longhouse ? 0.87 : 0.84), y + 0.47);
+      context.lineTo(x + (longhouse ? 0.78 : 0.74), y + 0.53);
+      context.lineTo(x + 0.5, y + 0.51);
     }
     context.closePath();
     context.fill();
@@ -1074,14 +1084,14 @@ function drawBuildings(
     context.strokeStyle = appearance.roofShadow;
     context.lineWidth = 0.035;
     for (let row = 0; row < 4; row += 1) {
-      const roofY = y + 0.25 + row * 0.065;
+      const roofY = y + 0.22 + row * 0.055;
       context.beginPath();
       if (roundhouse) {
         context.ellipse(x + 0.5, y + 0.52, 0.16 + row * 0.065, 0.12 + row * 0.055, 0, Math.PI, Math.PI * 2);
       } else {
         context.moveTo(x + 0.2 + row * 0.02, roofY);
-        context.lineTo(x + 0.44, roofY + 0.1);
-        context.moveTo(x + 0.55, roofY + 0.1);
+        context.lineTo(x + 0.44, roofY + 0.07);
+        context.moveTo(x + 0.55, roofY + 0.07);
         context.lineTo(x + 0.82 - row * 0.02, roofY);
       }
       context.stroke();
@@ -1090,7 +1100,7 @@ function drawBuildings(
     context.lineWidth = 0.045;
     context.beginPath();
     context.moveTo(x + 0.49, y + 0.14);
-    context.lineTo(x + 0.5, y + 0.51);
+    context.lineTo(x + 0.5, y + 0.5);
     context.stroke();
 
     // The door and window sit on the front plane; longhouses have a second window.
@@ -1107,9 +1117,9 @@ function drawBuildings(
     const windowPositions = longhouse ? [0.25, 0.66] : [roundhouse ? 0.28 : 0.29];
     for (const windowX of windowPositions) {
       context.fillStyle = "#48534a";
-      context.fillRect(x + windowX, y + 0.6, 0.11, 0.11);
+      context.fillRect(x + windowX, y + 0.59, 0.11, 0.11);
       context.fillStyle = "#b9c5ab";
-      context.fillRect(x + windowX + 0.02, y + 0.62, 0.07, 0.07);
+      context.fillRect(x + windowX + 0.02, y + 0.61, 0.07, 0.07);
       context.strokeStyle = appearance.timber;
       context.lineWidth = 0.035;
       context.beginPath();
