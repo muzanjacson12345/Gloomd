@@ -3,9 +3,10 @@ import { MAX_AGENT_MEMORIES } from "../core/memory";
 import { FISH_SHELF_LIFE_TICKS, FOOD_SHELF_LIFE_TICKS } from "../core/food";
 import { CROP_GROWTH_TICKS } from "../core/farming";
 import { getInitialReproductiveProfile } from "../core/relationships";
+import { processAdultHouseholdTransitions, reconcileHouseholdHomes, repairLegacyHouseholdMemberships } from "../core/households";
 
 export const WORLD_SAVE_FORMAT = "gloomd-world-save" as const;
-export const WORLD_SAVE_VERSION = 11 as const;
+export const WORLD_SAVE_VERSION = 12 as const;
 
 export interface WorldSave {
   format: typeof WORLD_SAVE_FORMAT;
@@ -260,7 +261,10 @@ function isWorldState(value: unknown): value is WorldState {
       ["under_construction", "complete"].includes(String(building.status)) &&
       isFiniteNumber(building.workDone) && building.workDone >= 0 &&
       isFiniteNumber(building.workRequired) && building.workRequired > 0 &&
-      typeof building.builderId === "string";
+      typeof building.builderId === "string" &&
+      (building.capacity === undefined || (isInteger(building.capacity) && building.capacity >= 0)) &&
+      (building.dependentCapacity === undefined ||
+        (isInteger(building.dependentCapacity) && building.dependentCapacity >= 0));
   })) return false;
 
   if (!isRecord(value.stockpile) ||
@@ -336,6 +340,24 @@ function migrateWorldSave(parsed: unknown): unknown {
   const migrated = JSON.parse(JSON.stringify(parsed)) as unknown;
   if (!isRecord(migrated) || !isRecord(migrated.world)) return migrated;
   const sourceVersion = migrated.schemaVersion;
+  if (typeof sourceVersion === "number" && sourceVersion < 12 && Array.isArray(migrated.world.buildings)) {
+    for (const building of migrated.world.buildings) {
+      if (!isRecord(building) || building.kind !== "shelter") continue;
+      building.capacity = 2;
+      building.dependentCapacity = 1;
+    }
+    // Old five-person assignments cannot be trusted under the new two-slot
+    // model. Preserve family links, then let the shared allocator re-house
+    // complete families after validation.
+    if (Array.isArray(migrated.world.agents)) {
+      for (const agent of migrated.world.agents) if (isRecord(agent)) agent.homeId = null;
+    }
+    if (Array.isArray(migrated.world.households)) {
+      for (const household of migrated.world.households) {
+        if (isRecord(household)) household.homeBuildingId = null;
+      }
+    }
+  }
   if (migrated.world.lifeCycleRate !== 0.5 && migrated.world.lifeCycleRate !== 1 &&
       migrated.world.lifeCycleRate !== 2 && migrated.world.lifeCycleRate !== 4) {
     migrated.world.lifeCycleRate = 1;
@@ -497,7 +519,7 @@ export function parseWorldSave(serialized: string): WorldSave {
       parsed.schemaVersion !== 5 && parsed.schemaVersion !== 6 &&
       parsed.schemaVersion !== 7 && parsed.schemaVersion !== 8 &&
       parsed.schemaVersion !== 9 && parsed.schemaVersion !== 10 &&
-      parsed.schemaVersion !== WORLD_SAVE_VERSION) {
+      parsed.schemaVersion !== 11 && parsed.schemaVersion !== WORLD_SAVE_VERSION) {
     throw new Error(`Unsupported GLOOMD save version: ${String(parsed.schemaVersion)}.`);
   }
 
@@ -509,6 +531,9 @@ export function parseWorldSave(serialized: string): WorldSave {
   }
 
   const world = parsed.world;
+  repairLegacyHouseholdMemberships(world);
+  processAdultHouseholdTransitions(world);
+  reconcileHouseholdHomes(world);
   const start = parsed.startingPoint;
   if (
     start.x < 0 || start.x >= world.width ||
