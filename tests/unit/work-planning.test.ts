@@ -307,16 +307,16 @@ describe("settlement work planning", () => {
     expect(plan.staffing.haulerWorkers).toBe(0);
   });
 
-  it("packs ten unpartnered unhoused residents into two planned shelter bundles", () => {
+  it("packs ten unpartnered unhoused adults into five planned shelter bundles", () => {
     const world = makeWorld();
     world.agents.push(...Array.from({ length: 10 }, (_, index) => makeAgent("single-" + index)));
 
     const plan = buildSettlementWorkPlan(world, noReachableFarmOrFish);
 
     expect(plan.housing.unhoused).toBe(10);
-    expect(plan.housing.requiredShelterBundles).toBe(2);
-    expect(plan.materials.wood.targetUnits).toBe(10);
-    expect(plan.materials.stone.targetUnits).toBe(4);
+    expect(plan.housing.requiredShelterBundles).toBe(5);
+    expect(plan.materials.wood.targetUnits).toBe(25);
+    expect(plan.materials.stone.targetUnits).toBe(10);
   });
 
   it("returns the same plan for the same world state", () => {
