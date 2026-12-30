@@ -48,10 +48,10 @@
 
 - [x] **Step 1: Write failing token tests** — assert one asymmetrical rounded organism path (at least four Bézier curves), no head/torso/limb/circle/backpack primitives, selected-only corner brackets, cargo-only trailing fleck, subtle movement squash and immutable input.
 - [x] **Step 2: Run the full PR test job and confirm RED** — the test-only commit failed in the new sprite and organism-palette expectations while the existing suite passed (412 passed, 5 failed).
-- [ ] **Step 3: Implement the organic silhouette helper** with three stable variants, muted deterministic colours, one restrained outline, age scale and subtle movement squash/stretch only.
-- [ ] **Step 4: Route drawAgentSprite through organism body/accent/shape fields** while preserving existing movement, crowd offsets, culling, selection and cargo inputs.
-- [ ] **Step 5: Run focused sprite, palette and renderer tests.** Expected: PASS with the old human anatomy assertions removed and no renderer regressions.
-- [ ] **Step 6: Commit** — add the sprite, palette, renderer and regression test files with commit message "feat: render rounded organism inhabitants".
+- [x] **Step 3: Implement the organic silhouette helper** with three stable variants, muted deterministic colours, one restrained outline, age scale and subtle movement squash/stretch only.
+- [x] **Step 4: Route drawAgentSprite through organism body/accent/shape fields** while preserving existing movement, crowd offsets, culling, selection and cargo inputs.
+- [x] **Step 5: Run focused sprite, palette and renderer tests.** GitHub Actions run 52777818389 passed the full suite (54 files, 418 tests), type-check and production build.
+- [x] **Step 6: Commit** — organism sprite, appearance palette and renderer updates committed on feature/organic-agent-tokens.
 
 ### Task 2: Illustrated top-down shelter sprites
 

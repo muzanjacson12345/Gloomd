@@ -23,7 +23,7 @@ Base: verified main checkpoint 6add3bdbc91e977304057ed29e8cc2843fe67345 (app 0.1
 
 ## Task status
 
-- [ ] World art plan — active; replace humanoid map figures with organic rounded tokens, then continue shelter and inspector art.
+- [ ] World art plan — Task 1 (organic rounded inhabitant tokens) complete and verified; continue shelter/inspector art alignment before marking the overall art plan done.
 - [x] Workforce dashboards plan — implemented in source (commit 28fa6023c42e4fb7e86a3cf7f5faf50a38b16b52); re-verify on the integrated release.
 - [x] Food ecology and roots plan — finite wild-food supply and whole-patch root recovery implemented; included in the 2026-12-30 verified main checkpoint.
 - [x] Family/lifecycle plan — relationship/household foundation, adjustable ageing, pregnancy/birth and dependent food-care implemented; CI and Pages deployment passed for main 6add3bdbc91e977304057ed29e8cc2843fe67345.
@@ -34,3 +34,12 @@ Base: verified main checkpoint 6add3bdbc91e977304057ed29e8cc2843fe67345 (app 0.1
 - User correction: inhabitants are non-human species, not miniature people. The map sprite is one small asymmetric rounded organism, with stable palette/silhouette variation only; no head, face, body parts, clothes, tools, role badges or circular ground ring.
 - TDD RED checkpoint: test-only commit 82cfe2e3b673ee503a95954130c66b70613c0ddc. CI run 52776469254 completed with 412 tests passing and 5 expected failures across the new sprite/palette tests. Those failures showed the old helper still drew human limb/head/body/backpack primitives and lacked organism shape/colour fields.
 - Branch: feature/organic-agent-tokens. Pull request: https://github.com/muzanjacson12345/Gloomd/pull/3. This change has not been merged to main.
+
+
+## 2026-12-30 organic inhabitant token release checkpoint
+
+- Implementation: three deterministic organism silhouettes (round, oval and drop), muted stable palette, one soft Bézier body outline, direction orientation, subtle movement squash, age scaling, selection corner brackets and a single trailing cargo fleck. No humanoid anatomy, skin/hair/clothing palette, base ring, backpack, headwear or role tools.
+- Scope: renderer-only; simulation agent records, movement, culling, crowd offsets, tile positions, save schema and building sprites are unchanged. The Canvas renderer differs from the verified main source only in the targeted inhabitant drawing helper; all 32 renderer functions remain present.
+- Tests: regression coverage for silhouette drawing, variant geometry, selected/unselected state, cargo, movement squash and immutable render inputs; Canvas renderer mocks cover the Bézier primitive.
+- Verification: GitHub Actions run 52777818389 passed all 54 test files / 418 tests, TypeScript type-check and Vite production build. The final release metadata/cache bump is in the current PR and is re-running the same checks.
+- Review limitation: no actual-device browser/visual review has been performed in this session. Verify map appearance and performance on the user's PC after the Pages update.
