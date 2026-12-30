@@ -25,7 +25,7 @@ function makeSavedWorld() {
 }
 
 describe("versioned world saves", () => {
-  it("migrates version-nine worlds to save version ten without changing their existing state", () => {
+  it("migrates version-nine worlds through v10 roots to version eleven without changing their existing state", () => {
     const { world, start } = makeSavedWorld();
     const legacy = JSON.parse(serializeWorldSave(createWorldSave(world, start, 1000))) as {
       schemaVersion: number;
@@ -88,7 +88,7 @@ describe("versioned world saves", () => {
     const save = createWorldSave(world, start, 1000);
     const restored = parseWorldSave(serializeWorldSave(save));
 
-    expect(restored.schemaVersion).toBe(10);
+    expect(restored.schemaVersion).toBe(11);
     expect(restored.savedAt).toBe(1000);
     expect(restored.startingPoint).toEqual(start);
     expect(restored.world).toEqual(world);
@@ -315,7 +315,7 @@ describe("versioned world saves", () => {
 
     const restored = parseWorldSave(JSON.stringify(versionTwo));
     const migratedStand = restored.world.resources.find((resource) => resource.id === "old-forest-stand");
-    expect(restored.schemaVersion).toBe(10);
+    expect(restored.schemaVersion).toBe(11);
     expect(restored.world.stockpile.foodFreshness?.food).toHaveLength(2);
     expect(restored.world.stockpile.foodFreshness?.fish).toHaveLength(1);
     expect(migratedStand).toMatchObject({
@@ -346,7 +346,7 @@ describe("versioned world saves", () => {
     delete versionFive.world.farmPlots?.[0]?.soilFertility;
 
     const restored = parseWorldSave(JSON.stringify(versionFive));
-    expect(restored.schemaVersion).toBe(10);
+    expect(restored.schemaVersion).toBe(11);
     expect(restored.world.farmPlots?.[0]).toMatchObject({
       id: "legacy-farm",
       soilMoisture: 0.55,
@@ -377,7 +377,7 @@ describe("versioned world saves", () => {
     delete versionSix.world.farmPlots?.[0]?.cropType;
 
     const restored = parseWorldSave(JSON.stringify(versionSix));
-    expect(restored.schemaVersion).toBe(10);
+    expect(restored.schemaVersion).toBe(11);
     expect(restored.world.farmPlots?.[0]).toMatchObject({
       id: "v6-grain-field",
       stage: "growing",
@@ -437,7 +437,7 @@ describe("versioned world saves", () => {
     versionEight.schemaVersion = 8;
     delete versionEight.world.agents[0]?.memories;
     const restored = parseWorldSave(JSON.stringify(versionEight));
-    expect(restored.schemaVersion).toBe(10);
+    expect(restored.schemaVersion).toBe(11);
     expect(restored.world.agents[0]?.memories).toEqual([]);
     expect(restored.world.tick).toBe(world.tick);
   });
