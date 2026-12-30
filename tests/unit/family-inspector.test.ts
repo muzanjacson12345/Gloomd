@@ -73,7 +73,7 @@ describe("family inspector model", () => {
       buildings: []
     });
 
-    expect(model.lifeStage).toBe("child-id");
+    expect(model.lifeStage).toBe("child");
     expect(model.ageLabel).toBe("7 YEARS");
     expect(model.partner).toBe("Sena");
     expect(model.parents).toEqual(["Ari (DECEASED)", "UNKNOWN"]);
