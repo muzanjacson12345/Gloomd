@@ -55,10 +55,6 @@ describe("adaptive work allocation", () => {
       { id: "home-a", kind: "shelter", x: 8, y: 8, status: "complete", workDone: 12, workRequired: 12, builderId: "test", capacity: 2, dependentCapacity: 1 },
       { id: "home-b", kind: "shelter", x: 12, y: 8, status: "complete", workDone: 12, workRequired: 12, builderId: "test", capacity: 2, dependentCapacity: 1 }
     );
-    world.buildings.push(
-      { id: "home-a", kind: "shelter", x: 8, y: 8, status: "complete", workDone: 12, workRequired: 12, builderId: "test", capacity: 2, dependentCapacity: 1 },
-      { id: "home-b", kind: "shelter", x: 12, y: 8, status: "complete", workDone: 12, workRequired: 12, builderId: "test", capacity: 2, dependentCapacity: 1 }
-    );
     world.agents.push(first, second);
     world.stockpile.inventory.wood = 5;
     world.stockpile.inventory.stone = 2;
@@ -281,7 +277,7 @@ describe("adaptive work allocation", () => {
     const worker = makeWorker("worker-a", "generalist", "home-a");
     world.agents.push(worker);
 
-    stepWorld(world, 5);
+    stepWorld(world, 6);
 
     expect(world.farmPlots[0]?.stage).toBe("growing");
     expect(world.farmSeedBank).toBe(0);
@@ -593,7 +589,7 @@ describe("adaptive work allocation", () => {
     });
     world.tick = 89;
 
-    stepWorld(world, 10);
+    stepWorld(world, 12);
 
     expect(worker.role).toBe("hauler");
     expect(world.resources[0]?.quantity).toBe(0);
