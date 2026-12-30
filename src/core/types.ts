@@ -17,6 +17,9 @@ export type BuildingStatus = "under_construction" | "complete";
 
 export type BuildingMaterial = "wood" | "stone";
 
+export type LifeCycleRate = 0.5 | 1 | 2 | 4;
+export type LifeStage = "infant" | "child" | "adolescent" | "adult" | "elder";
+
 export type StoredFoodKind = "food" | "fish";
 
 export interface AgentSkills {
@@ -253,6 +256,8 @@ export interface WorldState {
   buildings: Building[];
   agents: Agent[];
   tick: number;
+  /** Separate age/pregnancy/child-growth clock; defaults to 1× for new and migrated worlds. */
+  lifeCycleRate?: LifeCycleRate;
   events: WorldEvent[];
   farmPlots?: FarmPlot[];
   farmSeedBank?: number;

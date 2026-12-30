@@ -646,6 +646,7 @@ export function createWorld(seed: number, options: WorldOptions = {}): WorldStat
     buildings: [],
     agents: [],
     tick: 0,
+    lifeCycleRate: 1,
     events: [],
     farmPlots: [],
     farmSeedBank: 6,

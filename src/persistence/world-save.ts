@@ -4,7 +4,7 @@ import { FISH_SHELF_LIFE_TICKS, FOOD_SHELF_LIFE_TICKS } from "../core/food";
 import { CROP_GROWTH_TICKS } from "../core/farming";
 
 export const WORLD_SAVE_FORMAT = "gloomd-world-save" as const;
-export const WORLD_SAVE_VERSION = 10 as const;
+export const WORLD_SAVE_VERSION = 11 as const;
 
 export interface WorldSave {
   format: typeof WORLD_SAVE_FORMAT;
@@ -240,7 +240,9 @@ function isWorldState(value: unknown): value is WorldState {
       value.stockpile.capacityPerResource <= 0) return false;
 
   if (!isInteger(value.seed) || !isInteger(value.randomState) ||
-      !isInteger(value.tick) || value.tick < 0) return false;
+      !isInteger(value.tick) || value.tick < 0 ||
+      (value.lifeCycleRate !== 0.5 && value.lifeCycleRate !== 1 &&
+        value.lifeCycleRate !== 2 && value.lifeCycleRate !== 4)) return false;
 
   if (!Array.isArray(value.events) || !value.events.every((event) => {
     if (!isRecord(event)) return false;
@@ -301,6 +303,10 @@ function migrateWorldSave(parsed: unknown): unknown {
   const migrated = JSON.parse(JSON.stringify(parsed)) as unknown;
   if (!isRecord(migrated) || !isRecord(migrated.world)) return migrated;
   const sourceVersion = migrated.schemaVersion;
+  if (migrated.world.lifeCycleRate !== 0.5 && migrated.world.lifeCycleRate !== 1 &&
+      migrated.world.lifeCycleRate !== 2 && migrated.world.lifeCycleRate !== 4) {
+    migrated.world.lifeCycleRate = 1;
+  }
 
   if (!Array.isArray(migrated.world.farmPlots)) migrated.world.farmPlots = [];
   if (!isInteger(migrated.world.farmSeedBank) || migrated.world.farmSeedBank < 0) migrated.world.farmSeedBank = 6;
@@ -424,7 +430,8 @@ export function parseWorldSave(serialized: string): WorldSave {
       parsed.schemaVersion !== 3 && parsed.schemaVersion !== 4 &&
       parsed.schemaVersion !== 5 && parsed.schemaVersion !== 6 &&
       parsed.schemaVersion !== 7 && parsed.schemaVersion !== 8 &&
-      parsed.schemaVersion !== 9 && parsed.schemaVersion !== WORLD_SAVE_VERSION) {
+      parsed.schemaVersion !== 9 && parsed.schemaVersion !== 10 &&
+      parsed.schemaVersion !== WORLD_SAVE_VERSION) {
     throw new Error(`Unsupported GLOOMD save version: ${String(parsed.schemaVersion)}.`);
   }
 

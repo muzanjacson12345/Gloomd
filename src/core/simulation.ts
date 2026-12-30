@@ -1,3 +1,4 @@
+import { advanceAge } from "./lifecycle";
 import { createRandom } from "./random";
 import { getSeasonForTick, TICKS_PER_SEASON } from "./calendar";
 import { advanceFarmPlots, canPrepareFarmPlot, clearWitheredFarmPlot, FARM_LEGUME_SELECTION_THRESHOLD, FARM_SOIL_FERTILITY_PLANTING_THRESHOLD, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
@@ -2118,6 +2119,7 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
 
   for (let index = 0; index < ticks; index += 1) {
     world.tick += 1;
+    advanceAge(world, 1);
 
     if (world.tick > 0 && world.tick % TICKS_PER_SEASON === 0) {
       const season = getSeasonForTick(world.tick);
