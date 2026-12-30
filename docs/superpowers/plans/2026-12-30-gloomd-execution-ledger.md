@@ -24,7 +24,7 @@ None recorded. The RED fixture was corrected to initialize each relative's prior
 ## Task status
 - Household/home/sleep — Task 1 couple-household boundaries: complete; regression test was RED on the original implementation (new couple household absorbed parent-a, parent-b, sibling-a and sibling-b), then GREEN after the membership-boundary fix. Commit range: 35917c7..7e7ce9f. CI run 52796309055: full tests/typecheck/build success.
 - Household/home/sleep — Task 2 capacity-safe allocation and reconciliation: complete. RED: new module missing plus shelter completion left Household.homeBuildingId null (430 tests: 429 passed, 1 failing behavior plus missing module suite); GREEN: CI run 52797036672 (56 files / 438 tests, typecheck and production build passed). Implementation commits: 65a46f4, 8cef203, 210fd27.
-- Household/home/sleep — Task 3 assigned-home sleeping and shared conception readiness: pending
+- Household/home/sleep — Task 3 assigned-home sleeping and shared conception readiness: complete. Tests covered home-only routes, unhoused outdoor recovery, sleep activity/colour maps, and shared conception blockers in both simulation and family inspector. CI run 52798299527: 56 files / 450 tests, typecheck and production build passed. Key implementation commits: 8023f03, 20905c4, b71bdc1.
 - Balanced workforce: pending
 - Building facade: pending
 - Map-first hover: pending
