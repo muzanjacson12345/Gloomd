@@ -168,7 +168,7 @@ describe("long-run work-order coordination", () => {
     }];
     world.tick = 149;
 
-    const events = stepWorld(world);
+    const events = stepWorld(world, 7);
 
     expect(events.some(event => event.kind === "gather_roots")).toBe(true);
     expect(agent.inventory.food).toBe(3);
