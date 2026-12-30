@@ -580,48 +580,44 @@ describe("Canvas world renderer", () => {
     expect(solidStep?.points).not.toContainEqual([11.5, 9.5]);
   });
 
-  it("adds neutral profession-shaped headwear only at close individual zoom", () => {
+  it("renders the same minimal person silhouette for every occupation without a circular base", () => {
     const renderRole = (
-      role: import("../../src/core/types").AgentRole,
-      zoom: number
-    ): number => {
+      role: import("../../src/core/types").AgentRole
+    ): { drawCalls: number; baseEllipse: boolean } => {
       const world = createWorld(42, { width: 16, height: 16 });
       world.agents = [{
-        id: "worker",
-        name: "Kemi",
-        ageYears: 24,
-        x: 8,
-        y: 8,
+        id: "worker", name: "Kemi", ageYears: 24, x: 8, y: 8,
         traits: { curiosity: 0.5, diligence: 0.5, sociability: 0.5 },
         needs: { hunger: 20, thirst: 20, energy: 100, health: 100 },
         inventory: { food: 0, fish: 0, wood: 0, stone: 0 },
-        role,
-        currentGoal: "wait",
-        perceptionRadius: 12,
-        alive: true,
-        homeId: null,
-        buildingId: null
+        role, currentGoal: "wait", perceptionRadius: 12,
+        alive: true, homeId: null, buildingId: null
       }];
-      const calls = { stroke: 0, strokeRect: 0, ellipse: 0, fillRect: 0 };
+      const calls = { stroke: 0, strokeRect: 0, ellipse: 0, fillRect: 0, baseEllipse: false };
       const context = {
         canvas: { width: 96, height: 96 },
         save() {}, restore() {}, setTransform() {}, translate() {}, rotate() {}, scale() {},
         clearRect() {}, fillRect() { calls.fillRect += 1; }, beginPath() {}, closePath() {},
-        moveTo() {}, lineTo() {}, arc() {}, ellipse() { calls.ellipse += 1; }, fill() {},
-        stroke() { calls.stroke += 1; },
-        strokeRect() { calls.strokeRect += 1; },
-        fillText() {}, setLineDash() {}
+        moveTo() {}, lineTo() {}, arc() {},
+        ellipse(x: number, y: number, rx: number, ry: number) {
+          calls.ellipse += 1;
+          if (x === 0.025 && y === 0.3 && rx === 0.27 && ry === 0.105) calls.baseEllipse = true;
+        },
+        fill() {}, stroke() { calls.stroke += 1; },
+        strokeRect() { calls.strokeRect += 1; }, fillText() {}, setLineDash() {}
       } as unknown as CanvasRenderingContext2D;
-      const camera = createCamera(world.width, world.height, zoom);
+      const camera = createCamera(world.width, world.height, 8);
       new CanvasWorldRenderer().render(world, camera, context, { width: 96, height: 96 }, {
         terrain: false, resources: false, buildings: false, stockpile: false, agents: true
       });
-      return calls.stroke + calls.strokeRect + calls.ellipse + calls.fillRect;
+      return { drawCalls: calls.stroke + calls.strokeRect + calls.ellipse + calls.fillRect, baseEllipse: calls.baseEllipse };
     };
 
+    const baseline = renderRole("generalist");
+    expect(baseline.baseEllipse).toBe(false);
     for (const role of ["forager", "fisher", "farmer", "hauler", "builder"] as const) {
-      expect(renderRole(role, 8), role + " should have a distinct headwear silhouette")
-        .toBeGreaterThan(renderRole(role, 7));
+      const rendered = renderRole(role);
+      expect(rendered.drawCalls, role + " should not add a role-specific graphic").toBe(baseline.drawCalls);
+      expect(rendered.baseEllipse).toBe(false);
     }
-    expect(renderRole("generalist", 8)).toBe(renderRole("generalist", 7));
   });
