@@ -6,12 +6,12 @@ function makeAgent(
   id: string,
   role: Agent["role"],
   needs: Agent["needs"],
-  options: { alive?: boolean; currentGoal?: Agent["currentGoal"]; destination?: Agent["destination"] } = {}
+  options: { alive?: boolean; currentGoal?: Agent["currentGoal"]; destination?: Agent["destination"]; ageYears?: number; pregnancy?: Agent["pregnancy"] } = {}
 ): Agent {
   return {
     id,
     name: id,
-    ageYears: 30,
+    ageYears: options.ageYears ?? 30,
     x: 1,
     y: 1,
     traits: { curiosity: 0.5, diligence: 0.5, sociability: 0.5 },
@@ -23,7 +23,8 @@ function makeAgent(
     destination: options.destination ?? null,
     alive: options.alive ?? true,
     homeId: null,
-    buildingId: null
+    buildingId: null,
+    ...(options.pregnancy !== undefined ? { pregnancy: options.pregnancy } : {})
   };
 }
 
@@ -84,11 +85,40 @@ describe("workforce dashboard model", () => {
     expect(model.seedBank).toBe(0);
   });
 
+  it("shows the age-stage distribution and counts pregnancies only among living inhabitants", () => {
+    const model = buildWorkforceDashboard([
+      makeAgent("infant", "generalist", healthyNeeds, { ageYears: 1 }),
+      makeAgent("child", "generalist", healthyNeeds, { ageYears: 7 }),
+      makeAgent("adolescent", "generalist", healthyNeeds, { ageYears: 15 }),
+      makeAgent("adult", "generalist", healthyNeeds, {
+        ageYears: 30,
+        pregnancy: { partnerId: "partner", conceivedAtTick: 10, progressYears: 0.2 }
+      }),
+      makeAgent("elder", "generalist", healthyNeeds, { ageYears: 72 }),
+      makeAgent("dead-pregnant", "generalist", healthyNeeds, {
+        alive: false,
+        ageYears: 30,
+        pregnancy: { partnerId: "partner", conceivedAtTick: 10, progressYears: 0.2 }
+      })
+    ]);
+
+    expect(model.lifeStages).toEqual([
+      { stage: "infant", count: 1, percentage: 20 },
+      { stage: "child", count: 1, percentage: 20 },
+      { stage: "adolescent", count: 1, percentage: 20 },
+      { stage: "adult", count: 1, percentage: 20 },
+      { stage: "elder", count: 1, percentage: 20 }
+    ]);
+    expect(model.pregnantCount).toBe(1);
+  });
+
   it("returns finite zero percentages and stable summaries for an empty settlement", () => {
     const model = buildWorkforceDashboard([], [], Number.NaN);
     expect(model.livingCount).toBe(0);
     expect(model.farmers).toMatchObject({ count: 0, percentage: 0, working: 0, travelling: 0, idle: 0 });
     expect(model.occupations.every(item => item.percentage === 0)).toBe(true);
     expect(model.seedBank).toBe(0);
+    expect(model.pregnantCount).toBe(0);
+    expect(model.lifeStages.every(stage => stage.count === 0 && stage.percentage === 0)).toBe(true);
   });
 });
