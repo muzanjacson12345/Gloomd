@@ -58,8 +58,8 @@
 - Modify: tests/unit/npc-performance.test.ts
 - Modify: docs/PROJECT_ROADMAP.md
 
-- [ ] **Step 1: Add a v10 save round-trip fixture** containing roots at mature/recovering stages, two partners, a child, one ongoing pregnancy, a dead parent and a non-default life-cycle rate.
-- [ ] **Step 2: Verify migration and round-trip** — npm test -- tests/unit/world-save.test.ts. Expected: PASS and no duplicated relationship/birth state.
+- [ ] **Step 1: Add a v11 save round-trip fixture** containing roots at mature/recovering stages, two partners, a child, one ongoing pregnancy, a dead parent and a non-default life-cycle rate.
+- [ ] **Step 2: Verify v9-to-v10-to-v11 migration and round-trip** — npm test -- tests/unit/world-save.test.ts. Expected: PASS and no duplicated relationship/birth state.
 - [ ] **Step 3: Add dashboard consistency checks** after a birth/death/role change and verify percentages/counts are recalculated from living agents.
 - [ ] **Step 4: Add renderer/performance checks** for 100 people, 20 shelters, roots/berries/trees and all supported zoom tiers; verify static terrain cache is not invalidated by dynamic sprites.
 - [ ] **Step 5: Run focused tests** — npm test -- tests/unit/world-save.test.ts tests/unit/workforce-dashboard.test.ts tests/unit/canvas-renderer.test.ts tests/unit/npc-performance.test.ts. Expected: PASS.
@@ -89,3 +89,8 @@
 - npm run build
 - GitHub Actions check and Pages deployment for the final commit.
 - Manual browser review at world, settlement and close zoom, plus People, farmer, selected villager, farm, root patch and lifecycle settings views.
+
+
+## Final integration contract
+
+The save-format migration chain is v9 (current baseline) -> v10 (root resource kind/recovery data) -> v11 (relationships, households, pregnancy and lifecycle settings). ScenarioOptions is { disableFoodWork?: boolean; lifeCycleRate?: 0.5 | 1 | 2 | 4; dryHabitat?: boolean; mapSize?: "small" | "standard" | "large" }. ScenarioResult includes population counts, food production/consumption/spoilage, root harvest/recovery counts, birth/death counts by cause, household occupancy and invalid work-claim count. Keep scenarios deterministic and avoid repeating the most expensive multi-year run in every focused test; one bounded CI matrix plus targeted transition tests is sufficient.
