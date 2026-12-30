@@ -844,7 +844,7 @@ function startWorld(
 
     if (world.tick - lastActivityTick >= 4) {
       lastActivityTick = world.tick;
-      renderAgentActivity(shell, world.agents, world.workReservations ?? []);
+      renderAgentActivity(shell, world.agents, world.workReservations ?? [], world.farmPlots ?? [], world.farmSeedBank ?? 0);
     }
 
     const latestEvent = world.events.at(-1);
@@ -856,7 +856,7 @@ function startWorld(
 
   renderEventLog(shell, world.events);
   renderAgentInspector(shell, null);
-  renderAgentActivity(shell, world.agents);
+  renderAgentActivity(shell, world.agents, world.workReservations ?? [], world.farmPlots ?? [], world.farmSeedBank ?? 0);
 
   lastActivityTick = world.tick;
   updateReadouts();

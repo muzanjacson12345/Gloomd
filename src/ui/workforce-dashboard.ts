@@ -1,0 +1,129 @@
+import type { Agent, AgentRole, FarmPlot, FarmPlotStage, AgentGoal } from "../core/types";
+import { ROLE_VISUALS } from "../core/role-visuals";
+import { getNeedCondition, type ConditionLevel, type NeedKind } from "./condition-metrics";
+
+export interface ConditionCounts {
+  healthy: number;
+  strained: number;
+  critical: number;
+}
+
+export interface OccupationMetric {
+  role: AgentRole;
+  label: string;
+  count: number;
+  percentage: number;
+}
+
+export interface ActivityMetric {
+  goal: AgentGoal;
+  count: number;
+  percentage: number;
+}
+
+export interface WorkforceDashboardModel {
+  livingCount: number;
+  occupations: OccupationMetric[];
+  overall: Record<NeedKind, ConditionCounts>;
+  farmers: {
+    count: number;
+    percentage: number;
+    health: ConditionCounts;
+    hunger: ConditionCounts;
+    thirst: ConditionCounts;
+    energy: ConditionCounts;
+    working: number;
+    travelling: number;
+    idle: number;
+  };
+  activities: ActivityMetric[];
+  farmStages: Record<FarmPlotStage, number>;
+  seedBank: number;
+}
+
+const ROLES: readonly AgentRole[] = [
+  "forager", "fisher", "farmer", "hauler", "builder", "generalist"
+];
+
+const NEEDS: readonly NeedKind[] = ["health", "hunger", "thirst", "energy"];
+const IDLE_GOALS = new Set<AgentGoal>(["wait", "wait_for_crops", "rest"]);
+
+function emptyConditions(): ConditionCounts {
+  return { healthy: 0, strained: 0, critical: 0 };
+}
+
+function summariseCondition(agents: readonly Agent[], need: NeedKind): ConditionCounts {
+  const counts = emptyConditions();
+  for (const agent of agents) {
+    const level: ConditionLevel = getNeedCondition(need, agent.needs[need]);
+    counts[level] += 1;
+  }
+  return counts;
+}
+
+function percentage(count: number, total: number): number {
+  return total > 0 ? Math.round((count / total) * 100) : 0;
+}
+
+function emptyFarmStages(): Record<FarmPlotStage, number> {
+  return { prepared: 0, growing: 0, ready: 0, withered: 0 };
+}
+
+export function buildWorkforceDashboard(
+  agents: readonly Agent[],
+  farmPlots: readonly FarmPlot[] = [],
+  farmSeedBank = 0
+): WorkforceDashboardModel {
+  const living = agents.filter(agent => agent.alive);
+  const livingCount = living.length;
+  const farmers = living.filter(agent => agent.role === "farmer");
+  const occupations: OccupationMetric[] = ROLES.map(role => {
+    const count = living.filter(agent => agent.role === role).length;
+    return { role, label: ROLE_VISUALS[role].label, count, percentage: percentage(count, livingCount) };
+  });
+
+  const overall = Object.fromEntries(
+    NEEDS.map(need => [need, summariseCondition(living, need)])
+  ) as Record<NeedKind, ConditionCounts>;
+
+  const activitiesByGoal = new Map<AgentGoal, number>();
+  for (const agent of living) {
+    activitiesByGoal.set(agent.currentGoal, (activitiesByGoal.get(agent.currentGoal) ?? 0) + 1);
+  }
+  const activities: ActivityMetric[] = [...activitiesByGoal.entries()]
+    .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+    .slice(0, 5)
+    .map(([goal, count]) => ({ goal, count, percentage: percentage(count, livingCount) }));
+
+  const farmStages = emptyFarmStages();
+  for (const plot of farmPlots) farmStages[plot.stage] += 1;
+
+  let working = 0;
+  let travelling = 0;
+  let idle = 0;
+  for (const farmer of farmers) {
+    if (IDLE_GOALS.has(farmer.currentGoal)) idle += 1;
+    else if (farmer.destination) travelling += 1;
+    else working += 1;
+  }
+
+  return {
+    livingCount,
+    occupations,
+    overall,
+    farmers: {
+      count: farmers.length,
+      percentage: percentage(farmers.length, livingCount),
+      health: summariseCondition(farmers, "health"),
+      hunger: summariseCondition(farmers, "hunger"),
+      thirst: summariseCondition(farmers, "thirst"),
+      energy: summariseCondition(farmers, "energy"),
+      working,
+      travelling,
+      idle
+    },
+    activities,
+    farmStages,
+    seedBank: Number.isFinite(farmSeedBank) ? Math.max(0, Math.floor(farmSeedBank)) : 0
+  };
+}

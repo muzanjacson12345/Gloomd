@@ -130,10 +130,6 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 }
 .close-button:hover { color: var(--ink); background: rgba(255,255,255,.06); }
 .agent-heading { display: flex; align-items: center; gap: 11px; margin: 15px 0 17px; }
-.agent-avatar {
-  display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(212,188,131,.4);
-  border-radius: 50%; background: rgba(212,188,131,.12); color: var(--accent); font-size: 20px;
-}
 .agent-heading h2 { margin: 0 0 4px; color: #e5e4d5; font-family: Georgia, serif; font-size: 19px; font-weight: 500; }
 .agent-heading p { margin: 0; color: #899487; font-size: 8px; letter-spacing: .12em; }
 .inspector-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 9px 0; }
@@ -482,7 +478,10 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .activity-heading strong { display: block; margin-top: 5px; color: #e1e2d2; font-family: Georgia,serif; font-size: 14px; font-weight: 400; }
 .activity-count { color: #b4bd9f; font-size: 8px; font-weight: 700; letter-spacing: .09em; white-space: nowrap; }
 .activity-job-summary {
-  display: flex;
+  display: none; /* Replaced by the live visual workforce dashboard. */
+  flex-wrap: wrap;
+  display: none;
+  
   align-items: baseline;
   gap: 8px;
   padding: 8px 0 9px;
@@ -1786,3 +1785,156 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .activity-reason { color: #9eaa98; font-size: 7px; line-height: 1.35; overflow-wrap: anywhere; }
 .inspector-status strong#inspector-reason { color: #b8ad89; font-size: 9px; line-height: 1.45; }
+
+
+/* Compact workforce and farmer health dashboard; data stays tied to live world state. */
+.workforce-dashboard {
+  display: grid;
+  gap: 12px;
+  margin: 10px 0 13px;
+  padding: 10px 0 13px;
+  border-bottom: 1px solid rgba(220,225,201,.1);
+}
+.workforce-overview,
+.workforce-section {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.workforce-overview-title,
+.workforce-occupation-line,
+.workforce-farmer-heading,
+.workforce-activity-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.workforce-eyebrow,
+.workforce-section-heading,
+.workforce-subheading {
+  color: #9aa793;
+  font-size: 7px;
+  font-weight: 760;
+  letter-spacing: .13em;
+}
+.workforce-population-value {
+  color: #e8e8db;
+  font-size: 18px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.workforce-section-heading {
+  margin: 0 0 1px;
+  color: #b5ae8a;
+}
+.workforce-occupation-row {
+  display: grid;
+  gap: 3px;
+}
+.workforce-role-label {
+  color: #d5dccb;
+  font-size: 8px;
+  font-weight: 680;
+  letter-spacing: .045em;
+}
+.workforce-role-value {
+  color: #aeb9a6;
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.workforce-progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255,255,255,.09);
+  accent-color: #96ad7e;
+}
+.workforce-progress::-webkit-progress-bar { border-radius: 8px; background: rgba(255,255,255,.09); }
+.workforce-progress::-webkit-progress-value { border-radius: 8px; background: #96ad7e; }
+.workforce-progress::-moz-progress-bar { border-radius: 8px; background: #96ad7e; }
+.workforce-condition-group {
+  display: grid;
+  gap: 4px;
+}
+.workforce-condition-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.workforce-condition-chip,
+.workforce-farmer-activity > span,
+.workforce-farm-stages > span {
+  display: grid;
+  gap: 2px;
+  padding: 5px 6px;
+  border: 1px solid rgba(220,228,206,.09);
+  border-radius: 5px;
+  background: rgba(255,255,255,.025);
+}
+.workforce-condition-chip strong,
+.workforce-farmer-activity strong,
+.workforce-stage-count {
+  color: #dfe5d8;
+  font-size: 11px;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+}
+.workforce-condition-chip small,
+.workforce-farmer-activity small,
+.workforce-farm-stages small {
+  color: #9ba695;
+  font-size: 6px;
+  font-weight: 740;
+  letter-spacing: .08em;
+}
+.workforce-condition-chip[data-condition="healthy"] { border-color: rgba(132,174,119,.26); }
+.workforce-condition-chip[data-condition="strained"] { border-color: rgba(199,165,96,.35); }
+.workforce-condition-chip[data-condition="critical"] { border-color: rgba(194,111,99,.45); }
+.workforce-condition-chip[data-condition="healthy"] strong { color: #a9c98e; }
+.workforce-condition-chip[data-condition="strained"] strong { color: #ddbd78; }
+.workforce-condition-chip[data-condition="critical"] strong { color: #d88e83; }
+.workforce-farmer-section { padding-top: 10px; border-top: 1px solid rgba(220,225,201,.08); }
+.workforce-farmer-heading {
+  color: #e0e3d4;
+  font-size: 9px;
+  font-weight: 780;
+  letter-spacing: .06em;
+}
+.workforce-farmer-activity,
+.workforce-farm-stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.workforce-lower-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.workforce-activity-label {
+  overflow: hidden;
+  color: #b7c2b0;
+  font-size: 7px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workforce-activity-value { color: #e2e6d7; font-size: 9px; font-variant-numeric: tabular-nums; }
+.workforce-farm-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.workforce-seed-bank,
+.workforce-empty {
+  margin: 0;
+  color: #9da996;
+  font-size: 7px;
+  letter-spacing: .08em;
+}
+.need-track i[data-level="healthy"] { background: #96b77e; }
+.need-track i[data-level="strained"] { background: #d0ae69; }
+.need-track i[data-level="critical"] { background: #c5786c; }
+
+@media (max-width: 520px) {
+  .workforce-lower-grid { grid-template-columns: 1fr; }
+}

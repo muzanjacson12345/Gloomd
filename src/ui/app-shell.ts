@@ -18,6 +18,7 @@ export interface AppShell {
   minimapCanvas: HTMLCanvasElement;
   newWorldButton: HTMLButtonElement;
   activityPanel: HTMLElement;
+  workforceDashboard: HTMLElement;
   activityList: HTMLElement;
   activityCount: HTMLElement;
   activityJobs: HTMLElement;
@@ -131,6 +132,7 @@ export function createAppShell(root: HTMLElement): AppShell {
             <div class="activity-job-summary" aria-label="Current job distribution">
               <span>OCCUPATIONS</span><strong id="activity-jobs">NO ACTIVE JOBS</strong><span>DOING NOW</span><strong id="activity-tasks">NO CURRENT ACTIVITIES</strong>
             </div>
+            <section id="workforce-dashboard" class="workforce-dashboard" aria-label="Workforce and farmer condition dashboard"></section>
             <ul id="activity-list" class="activity-list"><li class="empty-event">Gathering the settlement…</li></ul>
           </aside>
 
@@ -140,7 +142,7 @@ export function createAppShell(root: HTMLElement): AppShell {
           <aside class="agent-inspector" id="agent-inspector" aria-label="Selected inhabitant" hidden>
             <div class="inspector-topline"><span>WORLD INSPECTOR</span><button id="close-inspector" class="close-button" type="button" aria-label="Close profile">×</button></div>
             <div id="inspector-agent-content" class="inspector-agent-content">
-            <div class="agent-heading"><div class="agent-avatar">·</div><div><h2 id="inspector-name">Ari</h2><p id="inspector-meta">AGE 24 · FORAGER</p></div></div>
+            <div class="agent-heading"><div><h2 id="inspector-name">Ari</h2><p id="inspector-meta">AGE 24 · FORAGER</p></div></div>
             <div class="inspector-status"><span>DOING NOW</span><strong id="inspector-goal">Exploring</strong></div>
             <div class="inspector-status"><span>WHY</span><strong id="inspector-reason">Choosing a useful task</strong></div>
             <div class="inspector-status"><span>LOCATION</span><strong id="inspector-location">—</strong></div>
@@ -341,6 +343,7 @@ export function createAppShell(root: HTMLElement): AppShell {
     minimapCanvas: required<HTMLCanvasElement>("#minimap"),
     newWorldButton: required<HTMLButtonElement>("#new-world"),
     activityPanel: required("#activity-panel"),
+    workforceDashboard: required("#workforce-dashboard"),
     activityList: required("#activity-list"),
     activityCount: required("#activity-count"),
     activityJobs: required("#activity-jobs"),

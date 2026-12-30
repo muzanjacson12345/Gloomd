@@ -1,5 +1,8 @@
 import type { Agent, AgentGoal, AgentRole, WorkReservation } from "../core/types";
 import { ROLE_VISUALS } from "../core/role-visuals";
+import type { FarmPlot } from "../core/types";
+import { buildWorkforceDashboard } from "./workforce-dashboard";
+import { renderWorkforceDashboard } from "./workforce-dashboard-view";
 import type { AppShell } from "./app-shell";
 
 const GOAL_LABELS: Record<AgentGoal, string> = {
@@ -90,12 +93,15 @@ export function formatJobDistribution(agents: readonly Agent[]): string {
 export function renderAgentActivity(
   shell: AppShell,
   agents: readonly Agent[],
-  reservations: readonly WorkReservation[] = []
+  reservations: readonly WorkReservation[] = [],
+  farmPlots: readonly FarmPlot[] = [],
+  farmSeedBank = 0
 ): void {
   const living = agents.filter((agent) => agent.alive);
   shell.activityCount.textContent = `${living.length.toString().padStart(2, "0")} ALIVE`;
   shell.activityJobs.textContent = formatJobDistribution(living);
   shell.activityTasks.textContent = formatActivityDistribution(living);
+  renderWorkforceDashboard(shell.workforceDashboard, buildWorkforceDashboard(living, farmPlots, farmSeedBank));
   shell.activityList.replaceChildren();
 
   if (living.length === 0) {

@@ -2,6 +2,7 @@ import type { Agent, WorkReservation } from "../core/types";
 import type { AppShell, AgentNeed } from "./app-shell";
 import { formatAgentGoal } from "./agent-activity";
 import { ROLE_VISUALS } from "../core/role-visuals";
+import { getNeedCondition } from "./condition-metrics";
 
 const NEEDS: readonly AgentNeed[] = ["hunger", "thirst", "energy", "health"];
 
@@ -56,9 +57,6 @@ export function renderAgentInspector(shell: AppShell, agent: Agent | null, reser
     const value = Math.max(0, Math.min(100, agent.needs[need]));
     shell.needs[need].fill.style.width = `${value}%`;
     shell.needs[need].value.textContent = `${Math.round(value)}%`;
-    shell.needs[need].fill.dataset.level =
-      need === "health" || need === "energy"
-        ? value < 25 ? "low" : "normal"
-        : value >= 75 ? "high" : "normal";
+    shell.needs[need].fill.dataset.level = getNeedCondition(need, value);
   }
 }
