@@ -12,12 +12,13 @@ import type {
 import { getFoodDaysOfCover } from "./food-economy";
 import { FOOD_SHELF_LIFE_TICKS, FISH_SHELF_LIFE_TICKS } from "./food";
 import { getInitialReproductiveProfile } from "./relationships";
+import { countHouseholdSlots, getAdultShelterCapacity, getDependentShelterCapacity } from "./shelter-capacity";
 
 export const TICKS_PER_SIMULATED_YEAR = 4 * 30 * 1_440;
 export const GESTATION_YEARS = 0.75;
 export const DEFAULT_LIFE_CYCLE_RATE: LifeCycleRate = 1;
 export const LIFE_CYCLE_RATES = [0.5, 1, 2, 4] as const satisfies readonly LifeCycleRate[];
-export const DEFAULT_SHELTER_CAPACITY = 5;
+export const DEFAULT_SHELTER_CAPACITY = 2;
 export const MAX_LIVING_POPULATION = 100;
 export const MIN_FOOD_COVER_FOR_CONCEPTION_DAYS = 2;
 export const MIN_BIRTH_INTERVAL_TICKS = TICKS_PER_SIMULATED_YEAR;
@@ -239,14 +240,15 @@ export function getConceptionReadiness(
 
   const home = getHomeForConception(world, household);
   if (!home) return conceptionBlocked("no-shared-home");
-  const capacity = Number.isInteger(home.capacity) && (home.capacity ?? 0) > 0
-    ? home.capacity!
-    : DEFAULT_SHELTER_CAPACITY;
   const householdMembers = new Set(household.memberIds);
-  const occupants = world.agents.filter(agent =>
+  const residents = world.agents.filter(agent =>
     agent.alive && (agent.homeId === home.id || householdMembers.has(agent.id))
-  ).length;
-  if (occupants >= capacity) return conceptionBlocked("shelter-full");
+  );
+  const occupied = countHouseholdSlots([...new Map(residents.map(agent => [agent.id, agent])).values()]);
+  if (occupied.adults > getAdultShelterCapacity(home) ||
+      occupied.dependants >= getDependentShelterCapacity(home)) {
+    return conceptionBlocked("shelter-full");
+  }
 
   return conceptionReady();
 }
@@ -311,8 +313,8 @@ export function reviewConceptions(world: WorldState, emitted: WorldEvent[]): Age
     const partner = pair.find(agent => agent.reproductiveProfile === "fertilising");
     if (!gestational || !partner) continue;
     const hash = stableHash(world.seed, `${world.tick}:${gestational.id}:${partner.id}`);
-    // 5% daily chance after all eligibility checks: slow enough to avoid instant baby booms.
-    if (hash % 100 < 5 && tryConceive(world, gestational.id, partner.id)) {
+    // 8% daily chance after all eligibility checks: slow enough to avoid instant baby booms.
+    if (hash % 100 < 8 && tryConceive(world, gestational.id, partner.id)) {
       started.push(gestational);
       emitLifecycleEvent(world, emitted, gestational, "pregnancy_started",
         gestational.name + " is expecting a child with " + partner.name + ".");
@@ -472,7 +474,7 @@ export function careForDependants(world: WorldState, emitted: WorldEvent[]): num
   for (const household of world.households ?? []) {
     const dependants = household.memberIds
       .map(id => world.agents.find(agent => agent.id === id))
-      .filter((agent): agent is Agent => Boolean(agent && agent.alive && agent.ageYears < 12 &&
+      .filter((agent): agent is Agent => Boolean(agent && agent.alive && agent.ageYears < 18 &&
         agent.needs.hunger >= 45 && agent.inventory.food + agent.inventory.fish === 0));
     for (const child of dependants) {
       const guardians = household.guardianIds
