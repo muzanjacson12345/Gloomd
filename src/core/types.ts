@@ -313,6 +313,8 @@ export interface WorldOptions {
   width?: number;
   height?: number;
   waterCoverage?: number;
+  /** Scales the density and quantity of generated resource patches (0.15–1). */
+  resourceAbundance?: number;
 }
 
 export interface RandomSource {

@@ -17,6 +17,8 @@ const MIN_DIMENSION = 16;
 const MAX_DIMENSION = 512;
 const MAX_WORLD_TILES = 65_536;
 const DEFAULT_WATER_COVERAGE = 0.38;
+export const DEFAULT_RESOURCE_ABUNDANCE = 0.55;
+export const MIN_RESOURCE_ABUNDANCE = 0.15;
 const MIN_WATER_COVERAGE = 0.25;
 const MAX_WATER_COVERAGE = 0.55;
 // One wild-food unit returns every four simulated hours. Timber recovers
@@ -442,8 +444,12 @@ function createTerrain(
 
 function createResources(
   tiles: Tile[][],
-  random: ReturnType<typeof createRandom>
+  random: ReturnType<typeof createRandom>,
+  resourceAbundance: number
 ): ResourceNode[] {
+  const abundanceChance = (chance: number): number => chance * resourceAbundance;
+  const abundanceQuantity = (quantity: number): number =>
+    Math.max(1, Math.round(quantity * resourceAbundance));
   const resources: ResourceNode[] = [];
   let nextId = 1;
 
@@ -480,29 +486,29 @@ function createResources(
       const tile = row[x];
       if (!tile || !tile.walkable) continue;
 
-      if (tile.terrain === "forest" && random.next() < 0.055) {
-        addResource("wood", x, y, random.int(3, 7), RESOURCE_WOOD_REGROW_TICKS);
+      if (tile.terrain === "forest" && random.next() < abundanceChance(0.055)) {
+        addResource("wood", x, y, abundanceQuantity(random.int(3, 7)), RESOURCE_WOOD_REGROW_TICKS);
       }
 
       if (
         (tile.terrain === "grassland" || tile.terrain === "forest" || tile.terrain === "beach") &&
-        random.next() < WILD_FOOD_SPAWN_CHANCE
+        random.next() < abundanceChance(WILD_FOOD_SPAWN_CHANCE)
       ) {
-        addResource("wild_food", x, y, random.int(1, 3), RESOURCE_FOOD_REGROW_TICKS);
+        addResource("wild_food", x, y, abundanceQuantity(random.int(1, 3)), RESOURCE_FOOD_REGROW_TICKS);
       }
 
       if (
         (tile.terrain === "grassland" || tile.terrain === "forest") &&
-        random.next() < ROOT_PATCH_SPAWN_CHANCE
+        random.next() < abundanceChance(ROOT_PATCH_SPAWN_CHANCE)
       ) {
-        addResource("roots", x, y, random.int(2, 4), ROOT_PATCH_RECOVERY_TICKS);
+        addResource("roots", x, y, abundanceQuantity(random.int(2, 4)), ROOT_PATCH_RECOVERY_TICKS);
       }
 
       if (
         (tile.terrain === "hill" || tile.terrain === "mountain") &&
-        random.next() < 0.045
+        random.next() < abundanceChance(0.045)
       ) {
-        addResource("stone", x, y, random.int(3, 8), null);
+        addResource("stone", x, y, abundanceQuantity(random.int(3, 8)), null);
       }
 
       const freshwaterNeighbours = [
@@ -511,8 +517,8 @@ function createResources(
         tiles[y]?.[x - 1],
         tiles[y]?.[x + 1]
       ].filter((neighbor) => neighbor?.waterKind === "freshwater").length;
-      if (freshwaterNeighbours > 0 && random.next() < FISH_PATCH_SPAWN_CHANCE) {
-        addResource("fish", x, y, random.int(3, 6), fishRegrowthTicksForHabitat(freshwaterNeighbours));
+      if (freshwaterNeighbours > 0 && random.next() < abundanceChance(FISH_PATCH_SPAWN_CHANCE)) {
+        addResource("fish", x, y, abundanceQuantity(random.int(3, 6)), fishRegrowthTicksForHabitat(freshwaterNeighbours));
       }
     }
   }
@@ -540,7 +546,7 @@ function createResources(
           continue;
         }
 
-        const quantity = kind === "wild_food" ? 3 : kind === "roots" ? 3 : kind === "fish" ? 4 : 4;
+        const quantity = abundanceQuantity(kind === "wild_food" ? 3 : kind === "roots" ? 3 : kind === "fish" ? 4 : 4);
         const regrow = kind === "wild_food"
           ? RESOURCE_FOOD_REGROW_TICKS
           : kind === "wood"
@@ -630,9 +636,15 @@ export function createWorld(seed: number, options: WorldOptions = {}): WorldStat
     throw new RangeError("Water coverage must be between 0.25 and 0.55.");
   }
 
+  const resourceAbundance = options.resourceAbundance ?? DEFAULT_RESOURCE_ABUNDANCE;
+  if (!Number.isFinite(resourceAbundance) ||
+      resourceAbundance < MIN_RESOURCE_ABUNDANCE || resourceAbundance > 1) {
+    throw new RangeError("Resource abundance must be between 0.15 and 1.");
+  }
+
   const random = createRandom(seed);
   const tiles = createTerrain(width, height, seed, waterCoverage);
-  const resources = createResources(tiles, random);
+  const resources = createResources(tiles, random, resourceAbundance);
   const stockpile = createStockpile(tiles, resources, width, height);
 
   return {
