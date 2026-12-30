@@ -5,7 +5,7 @@ import type { Camera, ViewportSize } from "./camera";
 import { computeVisibleTiles } from "../core/vision";
 import type { WorldSelectionRect } from "../ui/selection";
 import type { AgentMotionAnimator } from "./motion";
-import { getTerrainBaseColour, terrainVariation } from "./terrain-style";
+import { getBiomeTreeKind, getTerrainBaseColour, terrainVariation } from "./terrain-style";
 import { getAgentAppearance, getBuildingAppearance } from "./appearance";
 import { getAgentVisualPosition } from "../core/movement";
 import { drawPersonSprite } from "./person-sprites";
@@ -205,6 +205,74 @@ function drawForestTile(
   drawForestTree(context, x, y, variation, canopyScale * (zoom < 7 ? 0.85 : 1), zoom >= 8);
 }
 
+/** Small deterministic pixel-block trees used outside forests. They are not
+ * resources and never change walkability. The standard-zoom silhouette is
+ * intentionally cheap; extra pixels appear only in close views. */
+function drawBiomeTree(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  kind: "broadleaf" | "conifer" | "coastal",
+  zoom: number
+): void {
+  const variation = terrainVariation(x, y, 67);
+  const scale = 0.78 + terrainVariation(x, y, 69) * 0.28;
+  const centreX = x + 0.5 + (variation - 0.5) * (kind === "coastal" ? 0.22 : 0.08);
+  const topY = y + (kind === "conifer" ? 0.13 : 0.21);
+  const detailed = zoom >= 11.5;
+
+  context.save();
+  context.fillStyle = "#26352a";
+  context.beginPath();
+  context.ellipse(centreX + 0.045, y + 0.86, 0.32 * scale, 0.075, -0.05, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = kind === "coastal" ? "#795c3b" : "#755a3b";
+  if (kind === "coastal") {
+    context.fillRect(centreX - 0.005, y + 0.49, 0.075, 0.31);
+    context.fillRect(centreX + 0.035, y + 0.36, 0.07, 0.17);
+  } else {
+    context.fillRect(centreX - 0.035, y + 0.5, 0.07, 0.31);
+  }
+  context.fillStyle = "#b08b5b";
+  context.fillRect(centreX - 0.008, y + 0.55, 0.025, 0.22);
+
+  if (kind === "conifer") {
+    for (let level = 0; level < (detailed ? 5 : 3); level += 1) {
+      const width = (0.12 + level * 0.075) * scale;
+      const baseY = topY + 0.15 + level * 0.105;
+      context.fillStyle = level % 2 === 0 ? "#31583c" : "#3e6845";
+      context.fillRect(centreX - width, baseY, width * 2, 0.12 * scale);
+      context.fillStyle = level % 2 === 0 ? "#52794d" : "#66864f";
+      context.fillRect(centreX - width * 0.55, baseY + 0.025, width * 1.1, 0.045 * scale);
+    }
+  } else {
+    const canopyWidth = (kind === "coastal" ? 0.32 : 0.29) * scale;
+    const canopyY = kind === "coastal" ? y + 0.33 : topY + 0.1;
+    context.fillStyle = "#274b32";
+    context.fillRect(centreX - canopyWidth, canopyY + 0.1, canopyWidth * 2, 0.29 * scale);
+    context.fillRect(centreX - canopyWidth * 0.68, canopyY - 0.02, canopyWidth * 1.36, 0.39 * scale);
+    context.fillStyle = "#426c3e";
+    context.fillRect(centreX - canopyWidth * 0.58, canopyY + 0.01, canopyWidth * 1.16, 0.23 * scale);
+    if (detailed) {
+      context.fillStyle = "#6d8e50";
+      context.fillRect(centreX - canopyWidth * 0.42, canopyY + 0.015, canopyWidth * 0.42, 0.07);
+      context.fillRect(centreX + canopyWidth * 0.12, canopyY + 0.12, canopyWidth * 0.3, 0.055);
+      context.fillStyle = "#9baa69";
+      context.fillRect(centreX - canopyWidth * 0.2, canopyY + 0.055, 0.035, 0.035);
+    }
+  }
+
+  if (detailed) {
+    context.fillStyle = "#9caf6d";
+    context.fillRect(centreX - 0.19 * scale, topY + 0.31, 0.045, 0.035);
+    context.fillRect(centreX + 0.13 * scale, topY + 0.39, 0.035, 0.035);
+    context.fillStyle = "#223b2b";
+    context.fillRect(centreX - 0.26 * scale, y + 0.77, 0.52 * scale, 0.035);
+  }
+  context.restore();
+}
+
 function drawGrassTexture(
   context: CanvasRenderingContext2D,
   x: number,
@@ -401,6 +469,9 @@ function drawTerrainDetails(
         drawForestTile(context, x, y, woodQuantities.get(`${x}:${y}`), zoom);
         continue;
       }
+
+      const treeKind = getBiomeTreeKind(tile.terrain, x, y);
+      if (treeKind) drawBiomeTree(context, x, y, treeKind, zoom);
       if (zoom < 11.5) continue;
 
       switch (tile.terrain) {
