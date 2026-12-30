@@ -3,6 +3,7 @@ import { createWorld } from "../../src/core/world-generation";
 import { createCamera } from "../../src/render/camera";
 import { CanvasWorldRenderer, getAgentActivityMapLabel } from "../../src/render/canvas-renderer";
 import { AgentMotionAnimator } from "../../src/render/motion";
+import { getBuildingAppearance } from "../../src/render/appearance";
 
 describe("Canvas world renderer", () => {
   it("can independently show and hide cultivated farm plots", () => {
@@ -676,3 +677,137 @@ describe("Canvas world renderer", () => {
       expect(rendered.baseEllipse).toBe(false);
     }
   });
+
+
+describe("shelter facade geometry", () => {
+  function renderBuilding(id: string, progress = 1, zoom = 12) {
+    const world = createWorld(871, { width: 16, height: 16 });
+    const complete = progress >= 1;
+    world.buildings.push({
+      id,
+      kind: "shelter",
+      x: 8,
+      y: 8,
+      status: complete ? "complete" : "under_construction",
+      workDone: progress * 12,
+      workRequired: 12,
+      builderId: "builder"
+    });
+    const calls = {
+      fillRects: [] as Array<{ style: string; x: number; y: number; width: number; height: number }>,
+      filledPaths: [] as Array<{ style: string; minY: number; maxY: number }>,
+      saves: 0,
+      restores: 0,
+      clips: 0
+    };
+    let fillStyle = "";
+    let pathY: number[] = [];
+    const context = {
+      canvas: { width: 96, height: 96 },
+      get fillStyle() { return fillStyle; },
+      set fillStyle(value: string) { fillStyle = value; },
+      save() { calls.saves += 1; },
+      restore() { calls.restores += 1; },
+      setTransform() {}, translate() {}, scale() {}, clearRect() {},
+      fillRect(x: number, y: number, width: number, height: number) {
+        calls.fillRects.push({ style: fillStyle, x, y, width, height });
+      },
+      beginPath() { pathY = []; },
+      closePath() {},
+      rect(_x: number, y: number, _width: number, height: number) {
+        pathY.push(y, y + height);
+      },
+      clip() { calls.clips += 1; },
+      moveTo(_x: number, y: number) { pathY.push(y); },
+      lineTo(_x: number, y: number) { pathY.push(y); },
+      bezierCurveTo(_x1: number, y1: number, _x2: number, y2: number, _x: number, y: number) {
+        pathY.push(y1, y2, y);
+      },
+      arc(_x: number, y: number, _radius: number, start: number, end: number) {
+        for (let i = 0; i <= 24; i += 1) {
+          const angle = start + (end - start) * i / 24;
+          pathY.push(y + Math.sin(angle) * _radius);
+        }
+      },
+      ellipse(_x: number, y: number, _radiusX: number, radiusY: number, rotation: number, start: number, end: number) {
+        for (let i = 0; i <= 24; i += 1) {
+          const angle = start + (end - start) * i / 24;
+          pathY.push(y + Math.sin(angle) * radiusY * Math.cos(rotation));
+        }
+      },
+      fill() {
+        if (pathY.length > 0) {
+          calls.filledPaths.push({
+            style: fillStyle,
+            minY: Math.min(...pathY),
+            maxY: Math.max(...pathY)
+          });
+        }
+      },
+      stroke() {}, strokeRect() {}, fillText() {}, setLineDash() {}
+    } as unknown as CanvasRenderingContext2D;
+    new CanvasWorldRenderer().render(
+      world,
+      createCamera(world.width, world.height, zoom),
+      context,
+      { width: 96, height: 96 },
+      { terrain: false, resources: false, agents: false, buildings: true, stockpile: false }
+    );
+    return { calls, appearance: getBuildingAppearance(id) };
+  }
+
+  it.each(["cottage", "longhouse", "roundhouse"] as const)(
+    "separates the %s roof from its visible front facade",
+    style => {
+      const id = Array.from({ length: 1000 }, (_, index) => "facade-" + style + "-" + index)
+        .find(candidate => getBuildingAppearance(candidate).style === style);
+      if (!id) throw new Error("Could not find deterministic " + style + " appearance");
+      const { calls, appearance } = renderBuilding(id);
+      const roofStyles = new Set([appearance.roof, appearance.roofLight, appearance.roofShadow]);
+      const roofShapes = calls.filledPaths.filter(path => roofStyles.has(path.style));
+      expect(roofShapes.length).toBeGreaterThan(0);
+      expect(Math.max(...roofShapes.map(path => path.maxY - 8))).toBeLessThanOrEqual(0.54);
+
+      const door = calls.fillRects.find(rect => rect.style === appearance.door);
+      const outerDoor = calls.fillRects.find(rect => rect.style === appearance.timber && rect.width === 0.17);
+      const windows = calls.fillRects.filter(rect =>
+        rect.style === "#48534a" || rect.style === "#b9c5ab"
+      );
+      expect(door).toBeDefined();
+      expect(outerDoor).toBeDefined();
+      expect(door!.y - 8).toBeGreaterThan(0.58);
+      expect(outerDoor!.y - 8).toBeGreaterThan(0.56);
+      expect(windows.length).toBeGreaterThan(0);
+      expect(Math.min(...windows.map(rect => rect.y - 8))).toBeGreaterThan(0.56);
+      expect(calls.saves).toBe(calls.restores);
+      expect(calls.clips).toBe(1);
+    }
+  );
+
+  it("keeps incomplete shelters as progressive frames without completed doors or windows", () => {
+    const id = "unfinished-facade-cottage";
+    const appearance = getBuildingAppearance(id);
+    for (const progress of [0.15, 0.45, 0.8]) {
+      const { calls } = renderBuilding(id, progress);
+      expect(calls.fillRects.some(rect => rect.style === appearance.door)).toBe(false);
+      expect(calls.fillRects.some(rect => rect.style === "#48534a")).toBe(false);
+      expect(calls.clips).toBe(1);
+      expect(calls.saves).toBe(calls.restores);
+      if (progress > 0.3) {
+        expect(calls.fillRects.some(rect => rect.style === appearance.wallShadow)).toBe(true);
+      }
+      if (progress > 0.6) {
+        expect(calls.filledPaths.some(path => path.style === appearance.roof)).toBe(true);
+      }
+    }
+  });
+
+  it("shows a separate roof and wall silhouette at far zoom", () => {
+    const id = "far-zoom-facade-cottage";
+    const { calls, appearance } = renderBuilding(id, 1, 3);
+    expect(calls.fillRects.some(rect => rect.style === appearance.wall)).toBe(true);
+    expect(calls.filledPaths.some(path => path.style === appearance.roof)).toBe(true);
+    expect(calls.clips).toBe(1);
+    expect(calls.saves).toBe(calls.restores);
+  });
+});
