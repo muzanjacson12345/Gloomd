@@ -1,5 +1,8 @@
 # Gloomd World Art Overhaul Implementation Plan
 
+> **Superseded art detail (2026-12-30):** The original humanoid sprite direction in this historical plan is no longer current. Follow the active world-art ecology/families spec and world-art plan: inhabitants are compact, asymmetrical rounded organism tokens with no human anatomy, clothing, heads, limbs or job accessories. Building-art and environment-art tasks remain useful where they do not conflict with the current specification.
+
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Replace prototype-looking villagers, shelters, and environment props with a cohesive, lightweight illustrated top-down world.

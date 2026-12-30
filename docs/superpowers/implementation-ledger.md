@@ -2,7 +2,7 @@
 
 Plan: docs/superpowers/plans/2026-12-30-gloomd-world-art-plan.md, docs/superpowers/plans/2026-12-30-gloomd-workforce-dashboards-plan.md, docs/superpowers/plans/2026-12-30-gloomd-food-ecology-roots-plan.md, docs/superpowers/plans/2026-12-30-gloomd-family-lifecycle-plan.md, docs/superpowers/plans/2026-12-30-gloomd-integration-calibration-plan.md
 
-Base: main after design and plan commits; no gameplay code changed yet.
+Base: verified main checkpoint 6add3bdbc91e977304057ed29e8cc2843fe67345 (app 0.1.30, save v11). Current visual correction is isolated on feature/organic-agent-tokens.
 
 ## Execution notes
 
@@ -23,8 +23,14 @@ Base: main after design and plan commits; no gameplay code changed yet.
 
 ## Task status
 
-- [ ] World art plan
-- [ ] Workforce dashboards plan
-- [ ] Food ecology and roots plan
-- [ ] Family/lifecycle plan
-- [ ] Integration/calibration plan
+- [ ] World art plan — active; replace humanoid map figures with organic rounded tokens, then continue shelter and inspector art.
+- [x] Workforce dashboards plan — implemented in source (commit 28fa6023c42e4fb7e86a3cf7f5faf50a38b16b52); re-verify on the integrated release.
+- [x] Food ecology and roots plan — finite wild-food supply and whole-patch root recovery implemented; included in the 2026-12-30 verified main checkpoint.
+- [x] Family/lifecycle plan — relationship/household foundation, adjustable ageing, pregnancy/birth and dependent food-care implemented; CI and Pages deployment passed for main 6add3bdbc91e977304057ed29e8cc2843fe67345.
+- [ ] Integration/calibration plan — incomplete; long-run scarcity/birth balancing and actual-browser/PC inspection remain outstanding.
+
+## 2026-12-30 organism-token correction
+
+- User correction: inhabitants are non-human species, not miniature people. The map sprite is one small asymmetric rounded organism, with stable palette/silhouette variation only; no head, face, body parts, clothes, tools, role badges or circular ground ring.
+- TDD RED checkpoint: test-only commit 82cfe2e3b673ee503a95954130c66b70613c0ddc. CI run 52776469254 completed with 412 tests passing and 5 expected failures across the new sprite/palette tests. Those failures showed the old helper still drew human limb/head/body/backpack primitives and lacked organism shape/colour fields.
+- Branch: feature/organic-agent-tokens. Pull request: https://github.com/muzanjacson12345/Gloomd/pull/3. This change has not been merged to main.

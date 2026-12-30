@@ -30,25 +30,28 @@
 
 ---
 
-### Task 1: Minimal person silhouette renderer
+### Task 1: Organic inhabitant token renderer
 
 **Files:**
-- Create: src/render/person-sprites.ts
+- Modify: src/render/person-sprites.ts
+- Modify: src/render/appearance.ts
 - Modify: src/render/canvas-renderer.ts
 - Test: tests/unit/person-sprites.test.ts
+- Test: tests/unit/appearance.test.ts
 - Test: tests/unit/canvas-renderer.test.ts
 
 **Interfaces:**
 - Produces: drawPersonSprite(context: CanvasRenderingContext2D, position: GridPoint, state: PersonSpriteState): void.
-- PersonSpriteState contains selected, moving, walkPhase, facing, cargoColour and zoom.
-- Consumes: existing visual position, selected ID, motion animator and cargo calculation from canvas-renderer.ts.
+- PersonSpriteState contains selected, moving, walkPhase, facing, cargoColour, bodyScale, bodyColour, accentColour, shape and zoom.
+- OrganismShape is "round" | "oval" | "drop".
+- Consumes: existing visual position, selected ID, motion animator, cargo calculation, stable agent ID and age from canvas-renderer.ts.
 
-- [ ] **Step 1: Write failing sprite tests** for stationary, moving, selected, carrying and zoomed-out states. Assert a compact head/body/limb silhouette, selected-only halo and no ordinary base ellipse/ring.
-- [ ] **Step 2: Run focused test** — npm test -- tests/unit/person-sprites.test.ts. Expected: FAIL because the helper does not exist.
-- [ ] **Step 3: Implement the pure draw helper** with neutral flat colours, simple limb animation, readable facing and a small load shape. Do not read role or add job headwear/tool badges.
-- [ ] **Step 4: Replace drawAgentSprite internals** in canvas-renderer.ts with the helper while preserving crowd offsets, culling and animation inputs.
-- [ ] **Step 5: Run tests** — npm test -- tests/unit/person-sprites.test.ts tests/unit/canvas-renderer.test.ts. Expected: PASS; existing movement/selection rendering remains intact.
-- [ ] **Step 6: Commit** — git add src/render/person-sprites.ts src/render/canvas-renderer.ts tests/unit/person-sprites.test.ts tests/unit/canvas-renderer.test.ts && git commit -m "feat: render minimalist villager silhouettes".
+- [x] **Step 1: Write failing token tests** — assert one asymmetrical rounded organism path (at least four Bézier curves), no head/torso/limb/circle/backpack primitives, selected-only corner brackets, cargo-only trailing fleck, subtle movement squash and immutable input.
+- [x] **Step 2: Run the full PR test job and confirm RED** — the test-only commit failed in the new sprite and organism-palette expectations while the existing suite passed (412 passed, 5 failed).
+- [ ] **Step 3: Implement the organic silhouette helper** with three stable variants, muted deterministic colours, one restrained outline, age scale and subtle movement squash/stretch only.
+- [ ] **Step 4: Route drawAgentSprite through organism body/accent/shape fields** while preserving existing movement, crowd offsets, culling, selection and cargo inputs.
+- [ ] **Step 5: Run focused sprite, palette and renderer tests.** Expected: PASS with the old human anatomy assertions removed and no renderer regressions.
+- [ ] **Step 6: Commit** — add the sprite, palette, renderer and regression test files with commit message "feat: render rounded organism inhabitants".
 
 ### Task 2: Illustrated top-down shelter sprites
 

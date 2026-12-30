@@ -169,10 +169,10 @@ Still not implemented:
 - distinct carrying/work/rest animations and richer gait states; basic movement speed changes for heavy loads and difficult terrain are implemented;
 - work/activity-area overlays, resource density view, settlement boundaries and territory overlays;
 - named save slots, save history and schema migrations beyond version 1; the PWA offline cache is in source but still needs browser verification;
-- ageing, birth and population growth;
+- broader family-life presentation and balancing; core relationships, households, pregnancy, birth, dependent feeding, age progression and natural mortality are now implemented.
 - full forest ecology with visible tree/sapling populations and wildlife herds; individual timber stands now show clearcut → protected sapling → harvestable stages, but forest-wide biomass is not yet modelled. Fish are still local patches (with recovery scaled by adjacent freshwater), not full animal populations;
 - hunting, farming, cooking, crafting, food preservation/spoilage and multi-stage production;
-- deeper skill specialisation, personal life-event memories, reflection, relationships, families, communication or social learning. Spatial map discovery is implemented, but agents do not yet remember conversations or form ideas;
+- deeper skill specialisation, reflection and more expressive social learning. Bounded event memories, map-knowledge sharing, mentorship, partnerships and households exist; family-history presentation and learning from remembered outcomes remain incomplete;
 - multiple settlements, stockpiles, migration/splitting, trade, governance, conflict, technology or culture.
 
 ## Development order
@@ -279,7 +279,7 @@ Still not implemented:
 
 ### Stage 5 — society and emergent settlements
 1. Deeper experience-based specialisation and personal memory.
-2. Relationships, households, families and cooperation.
+2. [x] First family-life foundation: social bonds, partners, household records, eligibility-based conception, pregnancies, births, inherited traits/skills, dependants fed from real food stores, age progression and natural mortality. Family-focused UI, richer care routines and long-run demographic balancing remain outstanding.
 3. Information sharing, teaching and trade.
    - [x] First knowledge-sharing step: nearby inhabitants periodically exchange a bounded amount of private map knowledge when they can see one another; notes remain local until one participant returns and publishes them to the settlement map.
    - [x] First mentorship step: one nearby inhabitant with a 10-point work-skill advantage can teach one neighbour per encounter interval, granting a small skill gain; experience is not copied wholesale.
@@ -295,7 +295,7 @@ Still not implemented:
 1. Measure frame rate, simulation ticks per second, memory and input latency on the live cached terrain renderer; code-level caching is implemented, but hardware benchmarking is not yet complete.
 2. Optimise using spatial indexing, update scheduling, culling and level-of-detail.
    - [x] Resource lookup now uses one nearest-target breadth-first traversal per agent instead of running a full A* route search for every matching resource node; route knowledge and deterministic resource-ID tie-breaking are preserved. Actual-device benchmarking remains outstanding.
-   - [x] Close-zoom specialist sprites now use small neutral role-shaped headwear alongside their existing tools; headwear is hidden at wider views and adds no new runtime assets or dependencies.
+   - [x] Inhabitants use compact rounded organism tokens rather than human-shaped sprites: stable asymmetric silhouettes, no heads/limbs/clothes/tools/job accessories, no ground ring; task identity stays in the observer UI.
    - [x] Workforce reviews now resolve reachable fisher candidates only during a food shortage and reuse each result for assignment, avoiding redundant route searches when fishers are not needed.
    - [x] Food-search workers now immediately release an old resource claim when the current patch has no valid known route, preventing a stale claim from blocking another worker for the rest of the tick.
    - [x] The minimap terrain raster is now cached per world/map size; routine minimap updates redraw only moving resource, inhabitant and camera markers rather than resampling every terrain pixel.
