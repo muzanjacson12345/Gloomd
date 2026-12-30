@@ -90,7 +90,7 @@ The source was reviewed on main at the baseline above.
 
 ## 5. Goals
 
-1. No healthy adult should remain in a generic wait state while a suitable, reachable and unreserved priority task exists.
+1. No healthy adult who is eligible for workforce review should remain in a generic wait state while a suitable, reachable and unreserved priority task exists. Respect the existing 90-tick minimum role tenure and keep agents with valid active reservations on their current task.
 2. Food and material work must stop at meaningful settlement reserve targets; busywork and infinite stockpiles are not acceptable.
 3. Urgent hunger and thirst remain ahead of ordinary work. Energy recovery begins at the existing threshold and continues to the existing recovery target.
 4. Partners and their dependent children should have a coherent shared household home, and every assigned home must be a completed shelter within capacity.
@@ -168,14 +168,14 @@ The existing fields remain the source of truth:
 - When both partners share a completed home, Household.homeBuildingId must point to that building.
 
 **Existing saves**
-A deterministic, idempotent housing-reconciliation pass should repair clear missing links in already-saved worlds. If a household has no homeBuildingId but its members clearly share one completed shelter and fit within capacity, restore the household reference. If a household has a single suitable existing shelter occupied by one of its members and enough free capacity for the household, assign the remaining household members. Do not guess when members occupy conflicting homes or when another household would be displaced; leave the home unresolved and let the normal housing system build or assign a safe home.
+A deterministic, idempotent housing-reconciliation pass should repair clear missing links in already-saved worlds. If a household has no homeBuildingId but its members clearly share one completed shelter and fit within capacity, restore the household reference. If a household has a single suitable existing shelter occupied by one of its members and enough free capacity for the household, assign the remaining household members. Do not guess when members occupy conflicting homes or when another household would be displaced; leave the home unresolved and let the normal housing system build or assign a safe home. Do not auto-split ambiguous legacy household memberships during this repair pass; preserve their recorded family history and only apply the corrected household-boundary rules to new partnerships.
 
 ### 7.3 Sleeping at home and recovery
 
 Keep the established energy thresholds: recovery starts at 20 or below and continues until 65. Do not alter ordinary need rates as part of this change.
 
 - An inhabitant with a valid homeId should pathfind to a walkable tile adjacent to that exact completed shelter.
-- At home, use an explicit sleeping activity so the roster and inspector can say “Sleeping at home”, not merely “Idle” or “Resting”.
+- At home, use an explicit sleeping activity so the roster and inspector can say “Sleeping at home”, not merely “Idle” or “Resting”. Add a sleep goal to AgentGoal and update every exhaustive goal label, activity label, goal-colour and activity-colour table, along with scout eligibility and relevant tests. Existing saves already persist currentGoal as a string, so this alone does not require a save-version bump.
 - Sleeping recovers energy at the current sheltered rate.
 - An inhabitant with no valid or reachable assigned home may rest outdoors at the current slower rate.
 - Do not send someone to a stranger's shelter just because it is closer.
@@ -191,7 +191,7 @@ Keep the existing reproduction rules initially rather than increasing birth prob
 - stable food cover, available shelter capacity, no active pregnancy/cooldown and population below the cap;
 - approximately 90 simulated days of gestation at the default lifecycle rate.
 
-The family inspector should show a concise readiness state and the first real blocking reason, such as no partner, no shared completed home, home full, food reserve too low, health below threshold, cooldown active or population limit reached. It must not expose private reproductive-profile labels as visible identity.
+The family inspector should show a concise readiness state and the first real blocking reason, such as no partner, no shared completed home, home full, food reserve too low, health below threshold, cooldown active or population limit reached. Implement one shared conception-eligibility function and use it from both tryConceive and the inspector model so the displayed blocker can never drift from the simulation rule. It must not expose private reproductive-profile labels as visible identity.
 
 A successful conception sets one pregnancy record. A successful birth creates one child with both parents, inherited traits, guardian/household membership and the household home. Births must remain one-time events across save/load. Children remain dependants and are not assigned ordinary adult work.
 
@@ -303,7 +303,7 @@ Each package must use test-first development: write a focused regression test, r
 - Click selection, pan, zoom, rectangle selection, overlays, minimap and touch-compatible input continue to work.
 
 ### Verification
-- Focused tests cover home assignment, household splitting, capacity, sleeping, work fallback, material reserve limits, tooltip timing/cancellation and building geometry.
+- Focused tests cover home assignment, household splitting, capacity, sleeping, work fallback, material reserve limits, tooltip timing/cancellation and building geometry. Add an exhaustive-goal test or compile-time check so the new sleep goal cannot be omitted from a UI label or colour map.
 - Existing family, lifecycle, work-order, simulation, save migration, renderer and map-input tests remain green.
 - Run the full test suite, TypeScript type-check and production build before any release.
 - Test several deterministic seeds, including a settlement with scarce food, a healthy well-supplied settlement, crowded households, a full shelter, a world with no remaining frontier, and saves created before this design.
