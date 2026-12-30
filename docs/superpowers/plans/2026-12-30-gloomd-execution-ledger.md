@@ -1,0 +1,33 @@
+# Gloomd execution ledger
+
+**Plan branch:** `implementation/balanced-settlement-map-first`  
+**Baseline:** `344f1b8b4d31fdb8c74a13501db5c7bde96eaa53` (main, v0.1.35)  
+**Design authority:** `docs/superpowers/specs/2026-12-30-gloomd-balanced-settlement-homes-map-first-design.md`  
+**Execution mode:** Native inline execution. No Superpowers subagent tool is exposed in this workspace, so the final whole-branch review will be a separate self-review and must be identified as such.
+
+## Plans
+- `docs/superpowers/plans/2026-12-30-gloomd-household-home-sleep.md`
+- `docs/superpowers/plans/2026-12-30-gloomd-balanced-workforce.md`
+- `docs/superpowers/plans/2026-12-30-gloomd-building-facade.md`
+- `docs/superpowers/plans/2026-12-30-gloomd-map-first-hover-observation.md`
+
+## Pre-flight
+- Household plan produces `getUnhousedHousingGroups(world)`; workforce plan consumes the same type and must not derive a second definition of housing demand.
+- Household plan produces completed-home assignments and an explicit `sleep` goal; workforce task classification and UI colour/label maps must include `sleep`.
+- Household/sleep task and map hover both read `Agent.currentGoal`; no work is permitted to rewrite an agent's sleep state during rendering.
+- Building artwork and hover inspect the same tile coordinate system; building hit testing remains one tile and visual overhang is clipped, so tooltip picking does not need sprite geometry hit paths.
+- Pointer hover runs only outside drag/capture; map-input callbacks must cancel pending hover before pan/selection, and tooltip DOM must not capture pointer events.
+
+## Rulings
+None recorded yet.
+
+## Task status
+- Household/home/sleep: pending
+- Balanced workforce: pending
+- Building facade: pending
+- Map-first hover: pending
+- Full tests / typecheck / production build: pending
+- Final whole-branch review: pending
+
+## Verification record
+Record each test-first RED result, GREEN result, CI run, and commit SHA here as work proceeds. A task is complete only after its focused tests pass and its completion command is recorded.
