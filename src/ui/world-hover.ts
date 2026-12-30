@@ -142,33 +142,53 @@ export function renderWorldHoverTooltip(
   point: ScreenPoint,
   viewport: ViewportSize
 ): void {
-  element.replaceChildren();
-  element.dataset.objectKind = summary.kind;
+  const visibleRows = tooltipRows(summary);
+  const signature = JSON.stringify([summary.kind, summary.title, summary.meta, visibleRows]);
+  if (element.dataset.summarySignature !== signature) {
+    element.replaceChildren();
+    element.dataset.summarySignature = signature;
+    element.dataset.objectKind = summary.kind;
 
-  const heading = document.createElement("div");
-  heading.className = "world-hover-heading";
-  const title = document.createElement("strong");
-  title.className = "world-hover-title";
-  title.textContent = summary.title;
-  const meta = document.createElement("span");
-  meta.className = "world-hover-meta";
-  meta.textContent = summary.meta;
-  heading.append(title, meta);
+    const heading = document.createElement("div");
+    heading.className = "world-hover-heading";
+    const title = document.createElement("strong");
+    title.className = "world-hover-title";
+    title.textContent = summary.title;
+    const meta = document.createElement("span");
+    meta.className = "world-hover-meta";
+    meta.textContent = summary.meta;
+    heading.append(title, meta);
 
-  const rows = document.createElement("div");
-  rows.className = "world-hover-rows";
-  for (const row of tooltipRows(summary)) {
-    const line = document.createElement("div");
-    line.className = "world-hover-row";
-    const label = document.createElement("span");
-    label.textContent = row.label;
-    const value = document.createElement("strong");
-    value.textContent = row.value;
-    line.append(label, value);
-    rows.append(line);
+    const rows = document.createElement("div");
+    rows.className = "world-hover-rows";
+    for (const row of visibleRows) {
+      const line = document.createElement("div");
+      line.className = "world-hover-row";
+      const label = document.createElement("span");
+      label.textContent = row.label;
+      const value = document.createElement("strong");
+      value.textContent = row.value;
+      line.append(label, value);
+      rows.append(line);
+
+      if ((row.label === "GROWTH" || row.label === "BUILD PROGRESS") && row.value.endsWith("%")) {
+        const progress = document.createElement("div");
+        progress.className = "world-hover-progress";
+        progress.setAttribute("aria-hidden", "true");
+        const track = document.createElement("div");
+        track.className = "world-hover-progress-track";
+        const fill = document.createElement("div");
+        fill.className = "world-hover-progress-fill";
+        fill.style.width = Math.max(0, Math.min(100, Number.parseFloat(row.value) || 0)) + "%";
+        track.append(fill);
+        progress.append(track);
+        rows.append(progress);
+      }
+    }
+
+    element.append(heading, rows);
   }
 
-  element.append(heading, rows);
   element.hidden = false;
   positionWorldHoverTooltip(element, point, viewport);
 }
