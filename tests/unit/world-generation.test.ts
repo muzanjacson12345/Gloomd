@@ -257,7 +257,7 @@ describe("advanced random terrain", () => {
       if (tile.walkable) counts.walkable += 1;
       if (tile.walkable && ["grassland", "forest", "beach"].includes(tile.terrain)) counts.foodHabitat += 1;
       return counts;
-    }, { walkable: 0, foodHabitat: 0 } as Record<string, number>);
+    }, { walkable: 0, foodHabitat: 0 } as HabitatCounts);
     expect(tileCounts.foodHabitat).toBeGreaterThan(5_000);
     expect(wildFood.length).toBeGreaterThan(75);
     expect(wildFood.length).toBeLessThan(900);
