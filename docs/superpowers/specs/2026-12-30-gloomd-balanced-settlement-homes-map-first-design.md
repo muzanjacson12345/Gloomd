@@ -152,6 +152,12 @@ The existing fields remain the source of truth:
 - Household.memberIds and guardianIds describe the family group.
 - Building.capacity determines how many living residents may occupy the shelter; legacy shelters use the existing default capacity of five.
 
+**Housing allocation before construction**
+- Before funding or starting a new shelter, search completed shelters for enough genuinely free capacity for the whole unassigned housing group.
+- Prefer the shelter with the shortest walkable approach; use stable building ID as a tie-break. Count every living resident already assigned to that shelter.
+- A building may host more than one household as housemates, but each household's memberIds and guardianIds remain separate. Every member of one family household must still share that household's homeBuildingId.
+- Start a new shelter only when no completed shelter can accommodate the entire group. Do not split a family across buildings merely to consume leftover spaces.
+
 **When a shelter is completed**
 - Set the builder's homeId to the completed shelter.
 - If the builder belongs to a household, set that household's homeBuildingId and assign the living household members to the same home, provided the whole group fits within capacity.
@@ -285,6 +291,7 @@ Each package must use test-first development: write a focused regression test, r
 - Rest begins only at the existing energy threshold and continues to the existing recovery target.
 
 ### Homes, sleep and reproduction
+- A household is assigned to an existing completed shelter with enough free capacity before new construction is funded; a family group is never split to fill leftover spaces.
 - Completing a shelter assigns its builder and eligible household members to that shared completed home within capacity, and sets Household.homeBuildingId.
 - Household occupancy never exceeds Building.capacity.
 - Creating a couple household does not absorb their former parents' or siblings' memberships; family links remain intact.
