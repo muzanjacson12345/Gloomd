@@ -688,24 +688,20 @@ function committedMaterialCount(world: WorldState, kind: "wood" | "stone"): numb
 }
 
 function shelterMaterialReserveTarget(world: WorldState): { wood: number; stone: number } {
-  const livingPopulation = world.agents.filter((agent) => agent.alive).length;
-  if (livingPopulation === 0) return { wood: 0, stone: 0 };
-
-  const capacity = world.stockpile.capacityPerResource;
-  const maxCompleteBundles = Math.max(0, Math.min(
-    Math.floor(capacity / SHELTER_MATERIALS.wood),
-    Math.floor(capacity / SHELTER_MATERIALS.stone)
-  ));
-  // Keep roughly one spare shelter recipe for every three residents, even
-  // once the first homes are built, so hauling remains useful between projects.
-  const desiredBundles = Math.min(maxCompleteBundles, Math.max(1, Math.ceil(livingPopulation / 3)));
+  // The work planner is the single source of truth for housing demand.
+  // Flexible workers and reserved haulers must not keep collecting a separate
+  // population-based reserve once completed homes/projects cover every group.
+  const plan = buildSettlementWorkPlan(world, {
+    actionableFarmWorksites: 0,
+    reachableFisherCount: 0
+  });
   return {
-    wood: desiredBundles * SHELTER_MATERIALS.wood,
-    stone: desiredBundles * SHELTER_MATERIALS.stone
+    wood: plan.materials.wood.targetUnits,
+    stone: plan.materials.stone.targetUnits
   };
 }
 
-/** Keep a small population-scaled shelter-material reserve, even after everyone is housed. */
+/** Returns a material need only while an actual housing/project deficit exists. */
 function materialNeededBySettlement(world: WorldState): "wood" | "stone" | null {
   const target = shelterMaterialReserveTarget(world);
   if (target.wood === 0 || target.stone === 0) return null;
