@@ -1521,7 +1521,7 @@ const ACTIVITY_LABELS: Record<AgentGoal, string> = {
   harvest_crop: "HARVESTING CROPS",
   clear_failed_field: "CLEARING FIELD",
   wait_for_crops: "WAITING FOR CROPS",
-  wait: "IDLE"
+  wait: "NO REACHABLE WORK"
 };
 
 export function getAgentActivityMapLabel(goal: AgentGoal): string {

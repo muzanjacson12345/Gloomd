@@ -531,13 +531,20 @@ function runSettlementScout(
   world: WorldState,
   agent: Agent,
   emitted: WorldEvent[],
-  urgent = false
+  urgent = false,
+  allowSurplus = false
 ): boolean {
   const alreadyOnTrip = agent.explorationPhase === "outbound" || agent.explorationPhase === "returning";
   const livingPopulation = world.agents.filter((candidate) => candidate.alive).length;
   // Keep exploration visible without sending the whole settlement wandering.
   // Returning scouts are heading home, so they do not occupy an outbound slot.
-  const scoutLimit = Math.min(8, Math.max(1, Math.ceil(livingPopulation / 5)));
+  const routineScoutLimit = Math.min(8, Math.max(1, Math.ceil(livingPopulation / 5)));
+  // A spare adult may use an additional scout slot only after flexible work has
+  // exhausted food, material and existing-farm tasks. Keep the combined cap
+  // bounded at 30% of the living population and at twelve scouts.
+  const scoutLimit = allowSurplus
+    ? Math.min(livingPopulation, 12, Math.max(routineScoutLimit, Math.ceil(livingPopulation * 0.3)))
+    : routineScoutLimit;
   const activeScouts = world.agents.filter((candidate) =>
     candidate.alive && candidate.explorationPhase === "outbound"
   ).length;
@@ -677,7 +684,7 @@ function runFlexibleWork(world: WorldState, agent: Agent, emitted: WorldEvent[])
   // If no existing production or settlement task is actionable, take a bounded
   // frontier trip instead of remaining parked under an inactive job label.
   agent.currentGoal = "wait";
-  runSettlementScout(world, agent, emitted);
+  runSettlementScout(world, agent, emitted, false, true);
 }
 
 function committedMaterialCount(world: WorldState, kind: "wood" | "stone"): number {
