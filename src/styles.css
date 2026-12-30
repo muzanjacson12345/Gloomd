@@ -1764,3 +1764,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .world-rail .map-tools .map-mode-button { width: 35px; }
   .world-drawer { bottom: 122px; }
 }
+
+/* Keep legacy display preferences meaningful after the shell moved into the drawer. */
+.world-app.hide-map-tools .world-rail .map-tools { display: none !important; }
+.world-app.hide-map-layers .world-drawer .layer-tools { display: none !important; }
