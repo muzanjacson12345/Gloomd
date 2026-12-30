@@ -2305,3 +2305,29 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .world-rail .map-tools .map-mode-button { width: 33px; }
   .readout { min-width: 60px; padding: 0 5px; }
 }
+
+/* World-creation dimensions and abundance controls. */
+.custom-size-setting .seed-input-row {
+  display: grid;
+  grid-template-columns: auto minmax(64px, 1fr) auto minmax(64px, 1fr);
+  align-items: center;
+  gap: 7px;
+}
+.custom-size-setting .seed-input-row label {
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+.custom-size-setting .seed-input-row input {
+  min-width: 0;
+  width: 100%;
+}
+.resource-setting input[type="range"] {
+  accent-color: #b6a16c;
+}
+@media (max-width: 520px) {
+  .custom-size-setting .seed-input-row {
+    grid-template-columns: auto minmax(64px, 1fr);
+  }
+}
