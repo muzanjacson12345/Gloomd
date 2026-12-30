@@ -116,20 +116,22 @@ describe("world object hover summaries", () => {
       workDone: 12,
       workRequired: 12,
       builderId: "builder",
-      capacity: 5
+      capacity: 2,
+      dependentCapacity: 1
     });
-    world.agents = [
-      makeAgent("resident-a", "home", "sleep"),
-      makeAgent("resident-b", "home", "rest"),
-      makeAgent("resident-c", null)
-    ];
+    const residentA = makeAgent("resident-a", "home", "sleep");
+    const residentB = makeAgent("resident-b", "home", "rest");
+    const residentChild = makeAgent("resident-child", "home", "wait");
+    residentChild.ageYears = 8;
+    world.agents = [residentA, residentB, residentChild, makeAgent("resident-c", null)];
 
     const summary = buildWorldObjectSummary(world, { kind: "building", id: "home" });
 
     expect(summary?.rows).toEqual(expect.arrayContaining([
       { label: "STATUS", value: "COMPLETE" },
       { label: "BUILD PROGRESS", value: "100%" },
-      { label: "OCCUPANCY", value: "2 / 5" },
+      { label: "ADULTS", value: "2 / 2 · resident-a, resident-b" },
+      { label: "DEPENDANTS", value: "1 / 1 · resident-child" },
       { label: "SLEEPING", value: "1" }
     ]));
   });

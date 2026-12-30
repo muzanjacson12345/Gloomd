@@ -422,6 +422,42 @@ describe("versioned world saves", () => {
     expect(() => parseWorldSave(JSON.stringify(resourceSave))).toThrow(/invalid world data/i);
   });
 
+  it("migrates v11 five-person shelter capacity to two adults and one dependent and clears unsafe assignments", () => {
+    const { world, start } = makeSavedWorld();
+    const parentA = createStarterAgents(world, 1)[0]!;
+    const parentB = { ...parentA, id: "parent-b", name: "Parent B", parentIds: [], childIds: [] };
+    const child = { ...parentA, id: "child", name: "Child", ageYears: 8, parentIds: [parentA.id], childIds: [] };
+    parentA.householdId = "old-family";
+    parentB.householdId = "old-family";
+    child.householdId = "old-family";
+    world.agents = [parentA, parentB, child];
+    world.buildings = [{
+      id: "old-home", kind: "shelter", x: start.x, y: start.y,
+      status: "complete", workDone: 12, workRequired: 12, builderId: parentA.id, capacity: 5
+    }];
+    parentA.homeId = "old-home";
+    parentB.homeId = "old-home";
+    child.homeId = "old-home";
+    world.households = [{
+      id: "old-family", memberIds: [parentA.id, parentB.id, child.id],
+      guardianIds: [parentA.id, parentB.id], homeBuildingId: "old-home"
+    }];
+    parentA.partnerId = parentB.id;
+    parentB.partnerId = parentA.id;
+    world.relationships = [{
+      id: "old-partnership", firstAgentId: parentA.id, secondAgentId: parentB.id,
+      kind: "partner", strength: 100, formedAtTick: 1, lastContactTick: 1
+    }];
+    const save = createWorldSave(world, start, 1000);
+    const legacy = { ...save, schemaVersion: 11 };
+    const restored = parseWorldSave(JSON.stringify(legacy));
+
+    expect(restored.schemaVersion).toBe(12);
+    expect(restored.world.buildings[0]).toMatchObject({ capacity: 2, dependentCapacity: 1 });
+    expect(restored.world.agents.filter(agent => agent.alive && agent.homeId === "old-home"))
+      .toHaveLength(3);
+  });
+
 });
 
 

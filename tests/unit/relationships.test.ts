@@ -226,4 +226,18 @@ describe("relationship and household foundations", () => {
     expect(childB.parentIds).toEqual([second.id, coParentB.id]);
   });
 
+  it("does not promote biologically incompatible adults into a reproductive partnership", () => {
+    const { world, first, second } = nearbyAdultPair();
+    first.reproductiveProfile = "gestational";
+    second.reproductiveProfile = "gestational";
+    for (let encounter = 1; encounter <= 40; encounter += 1) {
+      world.tick = encounter * 60;
+      updateRelationships(world);
+    }
+    expect(world.relationships?.[0]?.kind).toBe("bond");
+    expect(first.partnerId).toBeNull();
+    expect(second.partnerId).toBeNull();
+    expect(world.households).toHaveLength(0);
+  });
+
 });

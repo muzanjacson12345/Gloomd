@@ -247,4 +247,21 @@ describe("pregnancy, birth and dependent life stages", () => {
   });
 });
 
+  it("allows a first child for two adults but blocks a second dependent child", () => {
+    const { world, mother, partner } = makeFamilyWorld();
+    expect(tryConceive(world, mother.id, partner.id)).toBe(true);
+    mother.pregnancy = null;
+    const child = makeAgent("existing-child", 20);
+    child.ageYears = 5;
+    child.householdId = "household-family";
+    child.homeId = "home-family";
+    world.agents.push(child);
+    world.households![0]!.memberIds.push(child.id);
+
+    expect(getConceptionReadiness(world, mother.id, partner.id)).toMatchObject({
+      eligible: false,
+      blocker: "shelter-full"
+    });
+  });
+
 });
