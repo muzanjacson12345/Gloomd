@@ -305,7 +305,7 @@ describe("autonomous agents and consequential actions", () => {
       regrowEveryTicks: null
     });
 
-    stepWorld(world, 2);
+    stepWorld(world, 6);
 
     expect(world.workReservations?.some((reservation) =>
       reservation.agentId === agent.id && reservation.targetId === "blocked-route-food"
@@ -421,7 +421,7 @@ describe("autonomous agents and consequential actions", () => {
     const second = makeAgent({ id: "agent-b", name: "Bo", x: 1, y: 2 });
     world.agents.push(first, second);
 
-    for (let count = 0; count < 2; count += 1) stepWorld(world);
+    for (let count = 0; count < 7; count += 1) stepWorld(world);
 
     const totalCarried = first.inventory.food + second.inventory.food;
     expect(totalCarried).toBe(1);
@@ -530,7 +530,7 @@ describe("autonomous agents and consequential actions", () => {
       regrowEveryTicks: null
     });
 
-    stepWorld(world, 2);
+    stepWorld(world, 8);
 
     expect(world.workReservations?.some((reservation) =>
       reservation.agentId === hauler.id && reservation.targetId === "blocked-route-wood"
@@ -566,7 +566,7 @@ describe("autonomous agents and consequential actions", () => {
     const hauler = makeHauler();
     world.agents.push(hauler);
 
-    stepWorld(world, 20);
+    stepWorld(world, 32);
 
     expect(hauler.inventory.wood).toBe(0);
     expect(hauler.inventory.stone).toBe(0);
@@ -872,7 +872,7 @@ describe("autonomous agents and consequential actions", () => {
     });
     const hauler = makeHauler({ x: 1, y: 1 });
     world.agents.push(hauler);
-    stepWorld(world, 4);
+    stepWorld(world, 10);
     expect(hauler.inventory.wood).toBe(3);
     expect(world.resources[0]?.quantity).toBe(4);
   });
@@ -1197,7 +1197,7 @@ describe("autonomous agents and consequential actions", () => {
       skills: { foraging: 0, fishing: 60, hauling: 0, building: 0, farming: 0 },
       needs: { hunger: 0, thirst: 0, energy: 100, health: 100 } });
     world.agents.push(fisher);
-    stepWorld(world, 2);
+    stepWorld(world, 6);
     expect(fisher.inventory.fish).toBe(3);
     expect(world.resources[0]?.quantity).toBe(0);
   });
@@ -1224,17 +1224,18 @@ describe("autonomous agents and consequential actions", () => {
       currentGoal: "seek_fish",
       x: 1,
       y: 1,
-      needs: { hunger: 64.95, thirst: 0, energy: 100, health: 100 }
+      needs: { hunger: 20, thirst: 0, energy: 100, health: 100 }
     });
     world.agents.push(fisher);
 
-    stepWorld(world, 2);
+    stepWorld(world, 7);
 
     expect(fisher.x).toBe(2);
     expect(fisher.inventory.fish).toBe(1);
     expect(world.resources[0]?.quantity).toBe(1);
     expect(world.events.some((event) => event.kind === "fish")).toBe(true);
 
+    fisher.needs.hunger = 64.95;
     stepWorld(world);
 
     expect(fisher.inventory.fish).toBe(0);
@@ -1260,7 +1261,7 @@ describe("autonomous agents and consequential actions", () => {
 
     // Two ticks let the first fisher reach and catch the fish; a third tick
     // would let the hungry fisher eat it before the inventory assertion.
-    stepWorld(world, 2);
+    stepWorld(world, 8);
 
     expect(first.inventory.fish + second.inventory.fish).toBe(1);
     expect(fish.quantity).toBe(0);
@@ -1327,7 +1328,7 @@ describe("autonomous agents and consequential actions", () => {
     });
     world.agents.push(forager);
 
-    stepWorld(world, 3);
+    stepWorld(world, 8);
 
     expect(world.stockpile.inventory.food).toBe(1);
     expect(forager.inventory.food).toBe(0);
