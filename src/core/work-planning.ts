@@ -1,6 +1,6 @@
 import { isResourceHarvestable } from "./resources";
-import { getUnhousedHousingGroups, getShelterCapacity } from "./households";
-import { DEFAULT_SHELTER_CAPACITY } from "./lifecycle";
+import { getUnhousedHousingGroups } from "./households";
+import { getAdultShelterCapacity, getDependentShelterCapacity, getShelterOccupancy } from "./shelter-capacity";
 import type { ResourceKind, WorldState } from "./types";
 
 /** Food reserve target used by the settlement planner, in whole meal units per living inhabitant. */
@@ -122,48 +122,44 @@ export function buildSettlementWorkPlan(
   const housingSpaces = world.buildings
     .filter(building => building.status === "complete" || building.status === "under_construction")
     .map(building => {
-      const isComplete = building.status === "complete";
-      const occupied = isComplete
-        ? living.filter(agent => agent.homeId === building.id && !pendingMemberIds.has(agent.id)).length
-        : 0;
+      const occupied = getShelterOccupancy(world, building.id,
+        building.status === "complete" ? pendingMemberIds : new Set());
       return {
         id: building.id,
-        kind: isComplete ? 0 : 1,
-        remaining: Math.max(0, getShelterCapacity(building) - occupied)
+        kind: building.status === "complete" ? 0 : 1,
+        adultRemaining: Math.max(0, getAdultShelterCapacity(building) - occupied.adults),
+        dependentRemaining: Math.max(0, getDependentShelterCapacity(building) - occupied.dependants)
       };
     })
-    .filter(space => space.remaining > 0);
+    .filter(space => space.adultRemaining > 0 || space.dependentRemaining > 0);
 
-  housingSpaces.sort((left, right) =>
-    left.kind - right.kind || right.remaining - left.remaining || left.id.localeCompare(right.id)
-  );
   const orderedGroups = [...housingGroups].sort((left, right) =>
-    right.requiredCapacity - left.requiredCapacity || left.id.localeCompare(right.id)
+    right.adultCount - left.adultCount ||
+    right.dependentCount - left.dependentCount ||
+    left.id.localeCompare(right.id)
   );
   let requiredShelterBundles = 0;
   for (const group of orderedGroups) {
     const space = housingSpaces
-      .filter(candidate => candidate.remaining >= group.requiredCapacity)
+      .filter(candidate => candidate.adultRemaining >= group.adultCount &&
+        candidate.dependentRemaining >= group.dependentCount)
       .sort((left, right) =>
         left.kind - right.kind ||
-        (left.remaining - group.requiredCapacity) - (right.remaining - group.requiredCapacity) ||
+        (left.adultRemaining - group.adultCount) - (right.adultRemaining - group.adultCount) ||
+        (left.dependentRemaining - group.dependentCount) - (right.dependentRemaining - group.dependentCount) ||
         left.id.localeCompare(right.id)
       )[0];
     if (space) {
-      space.remaining -= group.requiredCapacity;
+      space.adultRemaining -= group.adultCount;
+      space.dependentRemaining -= group.dependentCount;
     } else {
-      // A planned house can accommodate up to the default shelter capacity.
-      // This lets unrelated unpartnered residents share physical beds without
-      // merging their household records or creating one house per person.
       requiredShelterBundles += 1;
-      const plannedCapacity = DEFAULT_SHELTER_CAPACITY;
-      if (group.requiredCapacity <= plannedCapacity) {
-        housingSpaces.push({
-          id: "planned-" + requiredShelterBundles,
-          kind: 2,
-          remaining: plannedCapacity - group.requiredCapacity
-        });
-      }
+      housingSpaces.push({
+        id: "planned-" + requiredShelterBundles,
+        kind: 2,
+        adultRemaining: Math.max(0, 2 - group.adultCount),
+        dependentRemaining: Math.max(0, 1 - group.dependentCount)
+      });
     }
   }
 
