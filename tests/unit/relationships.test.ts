@@ -40,6 +40,8 @@ function nearbyAdultPair() {
   if (!lowland) throw new Error("Test world does not contain adjacent lowland tiles");
   const first = agent("adult-a", lowland.x, lowland.y);
   const second = agent("adult-b", lowland.x + 1, lowland.y);
+  first.reproductiveProfile = "gestational";
+  second.reproductiveProfile = "fertilising";
   world.agents = [first, second];
   world.relationships = [];
   world.households = [];
