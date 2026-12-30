@@ -928,9 +928,9 @@ describe("autonomous agents and consequential actions", () => {
 
     stepWorld(world, 180);
 
-    // The shelter consumed one recipe; the remaining stone stays in the
-    // population-scaled communal reserve even though no wood source remains.
-    expect(world.stockpile.inventory).toMatchObject({ wood: 0, stone: 2 });
+    // Exactly one real housing group required one shelter recipe. The
+    // simulation no longer gathers an additional population-based reserve.
+    expect(world.stockpile.inventory).toMatchObject({ wood: 0, stone: 0 });
     expect(world.buildings.some(building => building.kind === "shelter" && building.status === "complete")).toBe(true);
     expect(builder.homeId).not.toBeNull();
     expect(world.events.some(event => event.kind === "shelter_complete")).toBe(true);
