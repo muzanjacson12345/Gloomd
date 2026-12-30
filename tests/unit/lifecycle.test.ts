@@ -161,6 +161,7 @@ describe("pregnancy, birth and dependent life stages", () => {
     }],
     ["shelter-full", (world: ReturnType<typeof makeFamilyWorld>["world"]) => {
       world.buildings[0]!.capacity = 2;
+      world.buildings[0]!.dependentCapacity = 0;
     }],
     ["food-reserves", (world: ReturnType<typeof makeFamilyWorld>["world"]) => {
       world.stockpile.inventory.food = 0;
