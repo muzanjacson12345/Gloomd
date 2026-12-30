@@ -378,9 +378,7 @@ function startWorld(
     hoveredWorldSelection = selection;
     const key = selection.kind === "stockpile"
       ? "stockpile"
-      : selection.kind === "tile"
-        ? "tile:" + selection.x + ":" + selection.y
-        : selection.kind + ":" + selection.id;
+      : selection.kind + ":" + selection.id;
     delayedWorldHover.schedule(
       key,
       point,
