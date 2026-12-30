@@ -2,6 +2,7 @@ import { createRandom } from "./random";
 import { getSeasonForTick, TICKS_PER_SEASON } from "./calendar";
 import { advanceFarmPlots, canPrepareFarmPlot, clearWitheredFarmPlot, FARM_LEGUME_SELECTION_THRESHOLD, FARM_SOIL_FERTILITY_PLANTING_THRESHOLD, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
 import { isResourceHarvestable, takeResource } from "./resources";
+import { buildSettlementWorkPlan, FOOD_BUFFER_PER_INHABITANT, SHELTER_MATERIALS } from "./work-planning";
 import { depositToStockpile, withdrawMaterialBundle } from "./stockpile";
 import {
   addFood,
@@ -50,10 +51,8 @@ const WATER_RESTORE = 45;
 const OUTDOOR_REST_RECOVERY = 2;
 const SHELTER_REST_RECOVERY = 4;
 const REST_RECOVERY_TARGET = 65;
-const SHELTER_MATERIALS = { wood: 5, stone: 2 } as const;
 const SHELTER_WORK_TICKS = 12;
 const HAULER_LOAD_CAPACITY = 3;
-const FOOD_BUFFER_PER_INHABITANT = 4;
 const JOB_REVIEW_INTERVAL_TICKS = 30;
 const MINIMUM_JOB_TENURE_TICKS = 90;
 const MAX_STORED_EVENTS = 120;
@@ -1441,12 +1440,6 @@ function countActionableFarmWorksites(world: WorldState): number {
   return Math.min(2, count);
 }
 
-function countResourceWorksites(world: WorldState, kinds: readonly ResourceKind[]): number {
-  return world.resources.filter((resource) =>
-    kinds.includes(resource.kind) && isResourceHarvestable(resource)
-  ).length;
-}
-
 /** Reallocate available workers from real shortages, while active projects stay assigned. */
 function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
   if (world.tick % JOB_REVIEW_INTERVAL_TICKS !== 0) return;
@@ -1466,60 +1459,28 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
   const remaining = new Set(available);
   const locked = living.filter((agent) => !remaining.has(agent));
 
-  const foodDeficit = Math.max(0, sharedFoodReserveTarget(world) - committedFoodUnits(world));
-  const desiredFoodWorkers = foodDeficit > 0
-    ? Math.min(
-        Math.ceil(living.length / 2),
-        Math.max(1, Math.ceil(foodDeficit / 6), Math.ceil(living.length * 0.3))
-      )
-    : 0;
-  const wildFoodWorksites = countResourceWorksites(world, ["wild_food"]);
-  const fishWorksites = countResourceWorksites(world, ["fish"]);
-  // A single fallback forager can scout when all known food patches are empty;
-  // additional foragers require distinct live food patches.
-  const foodWorkers = desiredFoodWorkers;
-  const farmerWorkers = Math.min(
-    countActionableFarmWorksites(world),
-    Math.max(1, Math.ceil(living.length / 18))
-  );
-  // Fish are only relevant when the shared meal reserve is short. Resolve
-  // each inhabitant's reachable fish candidate once, then reuse that result
-  // during role assignment instead of repeating the same path search.
-  const reachableFisherCandidates = foodWorkers > 0
+  const actionableFarmWorksites = countActionableFarmWorksites(world);
+  const basePlan = buildSettlementWorkPlan(world, {
+    actionableFarmWorksites,
+    reachableFisherCount: 0
+  });
+  // Agent-specific perception/pathfinding stays in the simulation. The plan
+  // supplies the actual food deficit that determines whether fish scouting is useful.
+  const reachableFisherCandidates = basePlan.food.desiredWorkers > 0
     ? living.filter((agent) => nearestFish(world, agent, true) !== null)
     : [];
   const reachableFisherIds = new Set(reachableFisherCandidates.map((agent) => agent.id));
-  const fisherWorkers = reachableFisherCandidates.length > 0
-    ? Math.min(
-        reachableFisherCandidates.length,
-        fishWorksites,
-        Math.max(1, Math.ceil(foodWorkers / 4))
-      )
-    : 0;
-  const foragerWorkers = Math.min(
-    Math.max(1, wildFoodWorksites),
-    Math.max(0, foodWorkers - fisherWorkers)
-  );
+  const plan = buildSettlementWorkPlan(world, {
+    actionableFarmWorksites,
+    reachableFisherCount: reachableFisherCandidates.length
+  });
 
-  const unhoused = living.filter((agent) => agent.homeId === null).length;
-  const activeProjects = world.buildings.filter((building) => building.status === "under_construction").length;
-  const preferredMaterial = materialNeededBySettlement(world);
-  const materialShortage = preferredMaterial !== null;
-  const haulerWorkers = materialShortage
-    ? Math.min(
-        countResourceWorksites(world, ["wood", "stone"]),
-        4,
-        Math.max(1, Math.ceil(living.length / 12))
-      )
-    : 0;
-  const availableShelterBundles = Math.min(
-    Math.floor(world.stockpile.inventory.wood / SHELTER_MATERIALS.wood),
-    Math.floor(world.stockpile.inventory.stone / SHELTER_MATERIALS.stone)
-  );
-  const builderWorkers = Math.min(
-    unhoused,
-    activeProjects + availableShelterBundles
-  );
+  const fisherWorkers = plan.staffing.fisherWorkers;
+  const farmerWorkers = plan.staffing.farmerWorkers;
+  const foragerWorkers = plan.staffing.foragerWorkers;
+  const builderWorkers = plan.staffing.builderWorkers;
+  const haulerWorkers = plan.staffing.haulerWorkers;
+  const preferredMaterial = plan.materials.preferredKind;
 
   const fillRole = (
     role: AgentRole,
