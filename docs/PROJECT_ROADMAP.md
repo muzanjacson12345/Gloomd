@@ -323,3 +323,15 @@ Still not implemented:
 
 - [x] **Directional gaze at every map scale:** isolated inhabitants retain their asymmetric organism sprite and facing eyes at far zoom; multi-inhabitant groups remain count markers. Eye size scales gently with map zoom.
 - [x] **Building containment and facade clarity:** each completed or unfinished building remains clipped to its own tile; roof eaves stop above the front-wall band so doors and windows read clearly without overlapping neighbouring tiles.
+
+
+### World systems and observer refinement — active work (2026-12-30)
+
+- Shelter capacity is two adults plus one dependent child; a dependent who reaches 18 leaves the parental household and needs a separate home. Building inspection lists actual resident names and displays adult/dependent slots separately.
+- Only reproductive-compatible pairs form reproductive partnerships. Food, health and home-slot checks remain mandatory; births are visible and gradual.
+- Gathering, fishing and farming actions take multiple world ticks and energy, with progress held by transient worksite reservations. Arrival never completes work immediately.
+- Default resource abundance is reduced, and custom map dimensions/resource density are added within the 65,536-tile budget.
+- Deterministic decorative trees appear in every terrestrial biome without becoming resources, blocking movement or bypassing the existing terrain detail cache.
+- House sprites and the observer UI are being refined from the current live build; the map remains dominant and a single right drawer owns contextual panels.
+
+Design: `docs/superpowers/specs/2026-12-30-gloomd-world-systems-and-observer-refinement-design.md`. Plan: `docs/superpowers/plans/2026-12-30-gloomd-world-systems-and-observer-refinement-plan.md`.
