@@ -101,6 +101,9 @@ The first slice creates one authoritative settlement-work plan from real world q
 
 The first slice must preserve current player-facing behaviour where it is valid, remain deterministic, and add tests for stock already carried by inhabitants, unmet demand, limited worksite availability, funded building limits and role counts. Whole-settlement behaviour tests will expand as the work-order system is introduced.
 
+
+**Delivered first slice (2026-12-30):** `src/core/work-planning.ts` now exposes `buildSettlementWorkPlan`, and adaptive workforce review consumes its shared food, material, farming and housing demand snapshot. The planner counts living inventories, caps work to actual input capacity, ignores depleted/expired work sites, and has dedicated unit tests. Role-based execution remains; target-based work orders and individual utility planning are still future steps.
+
 ## Success criteria
 
 - No worker is assigned to a category with no unmet demand or actionable target, except a clearly bounded exploration/social fallback.

@@ -223,6 +223,7 @@ Still not implemented:
 1. [x] Freshwater-bank fish patches with limited quantities and local recovery.
 2. [x] Fisher role; agents can travel, catch fish, carry them and eat them.
 3. [x] Periodic workforce reviews reassign available villagers according to food reserves and shelter needs; tenure prevents constant job switching.
+   - [x] **Settlement demand snapshot (2026-12-30):** workforce review now consumes one `buildSettlementWorkPlan` for food, material, farming and housing demand. Living inventories count toward committed reserves; depleted/expired nodes do not count as worksites; fisher, farmer, hauler and builder slots are capped by their real inputs. This is the planning foundation only: roles still exist, and target-specific work orders and per-agent utility decisions remain to be built.
    - [x] If a role's primary task has no actionable target, the planner falls back to other existing food/material work or bounded scouting rather than waiting under an inactive job label.
    - [x] A population-scaled scout party claims distinct reachable frontiers; claimed frontiers do not make another agent falsely mark the map complete. Routine outbound scouts are limited to about one per five living inhabitants (maximum eight), leaving more villagers available for nearby food and material work.
    - [x] Workforce reviews leave outbound and returning scouts in their current role until the active expedition returns, preventing reassignment from discarding an in-progress frontier.

@@ -99,7 +99,7 @@ git commit -m "feat: model settlement work demand"
 
 **Files:**
 - Modify: `src/core/simulation.ts`
-- Modify: `tests/unit/simulation.test.ts`
+- Modify: `tests/unit/adaptive-jobs.test.ts`
 - Test: `tests/unit/work-planning.test.ts`
 
 **Interfaces:**

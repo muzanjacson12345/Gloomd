@@ -536,4 +536,18 @@ describe("adaptive work allocation", () => {
     expect(world.events.some((event) => event.kind === "job_changed")).toBe(false);
   });
 
+  it("does not reassign workers when their carried goods already satisfy settlement reserves", () => {
+    const world = makeWorld();
+    const worker = makeWorker("worker-a", "generalist", "home-a");
+    worker.inventory = { food: 4, fish: 0, wood: 5, stone: 2 };
+    world.agents.push(worker);
+    world.tick = 119;
+
+    stepWorld(world);
+
+    expect(worker.role).toBe("generalist");
+    expect(world.events.some((event) => event.kind === "job_changed")).toBe(false);
+  });
+
+
 });
