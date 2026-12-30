@@ -316,6 +316,7 @@ function startWorld(
   };
 
   let hoveredWorldSelection: WorldObjectSelection | null = null;
+  let lastHoverTileKey: string | null = null;
   const delayedWorldHover = createDelayedWorldHover<WorldObjectSummary>({
     onShow(summary, point) {
       renderWorldHoverTooltip(shell.worldTooltip, summary, point, getViewport());
@@ -328,10 +329,15 @@ function startWorld(
     }
   });
 
-  clearWorldHover = (): void => {
+  const hideCurrentWorldHover = (): void => {
     hoveredWorldSelection = null;
     delayedWorldHover.cancel();
     shell.worldTooltip.hidden = true;
+  };
+
+  clearWorldHover = (): void => {
+    lastHoverTileKey = null;
+    hideCurrentWorldHover();
   };
 
   const handleWorldHover = (point: { x: number; y: number } | null): void => {
@@ -340,11 +346,33 @@ function startWorld(
       return;
     }
     const worldPoint = screenToWorld(camera, point, getViewport());
-    const selection = findWorldObjectAtPoint(world, worldPoint);
-    if (selection.kind === "tile") {
-      clearWorldHover();
+    const tileKey = Math.floor(worldPoint.x) + ":" + Math.floor(worldPoint.y);
+
+    // World-object hit testing walks the compact object lists. Do it only when
+    // the pointer enters a new map tile; same-tile motion updates the tooltip
+    // position without rescanning resources/buildings/farms on every mousemove.
+    if (tileKey === lastHoverTileKey) {
+      if (hoveredWorldSelection) {
+        const existing = hoveredWorldSelection;
+        const key = existing.kind === "stockpile"
+          ? "stockpile"
+          : existing.kind + ":" + existing.id;
+        delayedWorldHover.schedule(
+          key,
+          point,
+          () => buildWorldObjectSummary(world, existing)
+        );
+      }
       return;
     }
+
+    lastHoverTileKey = tileKey;
+    const selection = findWorldObjectAtPoint(world, worldPoint);
+    if (selection.kind === "tile") {
+      hideCurrentWorldHover();
+      return;
+    }
+
     hoveredWorldSelection = selection;
     const key = selection.kind === "stockpile"
       ? "stockpile"
@@ -352,9 +380,7 @@ function startWorld(
     delayedWorldHover.schedule(
       key,
       point,
-      () => hoveredWorldSelection
-        ? buildWorldObjectSummary(world, hoveredWorldSelection)
-        : null
+      () => buildWorldObjectSummary(world, selection)
     );
   };
 
