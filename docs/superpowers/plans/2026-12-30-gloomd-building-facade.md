@@ -39,32 +39,32 @@
 - Preserve the current building one-tile footprint and appearance selection.
 - Keep zoom tiers: below 4 (far), 4–12 (settlement), and above 12 (close) unless tests expose an existing renderer boundary that must remain exactly unchanged.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `draws the completed longhouse roof entirely above its front window and doorway`.
   - `draws the roundhouse entrance on the visible front wall below its roof edge`.
   - `keeps unfinished shelter frame and wall progress visible without drawing a completed facade`.
   - `balances canvas save and restore for adjacent complete and unfinished shelters at every zoom tier`.
 
-- [ ] **Step 2: Run focused RED**
+- [x] **Step 2: Run focused RED**
   - Run: `npm test -- tests/unit/canvas-renderer.test.ts tests/unit/appearance.test.ts`
   - Expected: facade geometry assertions fail because the current roof/eaves overlap the front-wall band.
 
-- [ ] **Step 3: Recompose the close-zoom sprite**
+- [x] **Step 3: Recompose the close-zoom sprite**
   - Reserve the lower facade band for wall, door and window. Move the eave and lower roof edge above that band.
   - Keep a distinct side plane and foundation shadow.
   - Place longhouse windows away from the door; keep roundhouse entrance readable and centered.
   - Use fewer roof texture strokes in the facade band; do not add another outline where it obscures the wall.
 
-- [ ] **Step 4: Align construction and zoom tiers**
+- [x] **Step 4: Align construction and zoom tiers**
   - Preserve the existing frame/progress branch for incomplete buildings.
   - At far zoom, draw a compact silhouette that still distinguishes roof from wall.
   - Keep all paths inside the existing one-tile clip.
 
-- [ ] **Step 5: Run focused GREEN**
+- [x] **Step 5: Run focused GREEN**
   - Run: `npm test -- tests/unit/canvas-renderer.test.ts tests/unit/appearance.test.ts`
   - Expected: all building renderer tests pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
   - `fix: separate shelter roof and front facade`
 
 ## Verification
