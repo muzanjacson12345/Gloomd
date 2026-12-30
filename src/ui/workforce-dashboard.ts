@@ -1,4 +1,5 @@
-import type { Agent, AgentRole, FarmPlot, FarmPlotStage, AgentGoal } from "../core/types";
+import type { Agent, AgentRole, FarmPlot, FarmPlotStage, AgentGoal, LifeStage } from "../core/types";
+import { getLifeStage } from "../core/lifecycle";
 import { ROLE_VISUALS } from "../core/role-visuals";
 import { getNeedCondition, type ConditionLevel, type NeedKind } from "./condition-metrics";
 
@@ -15,6 +16,12 @@ export interface OccupationMetric {
   percentage: number;
 }
 
+export interface LifeStageMetric {
+  stage: LifeStage;
+  count: number;
+  percentage: number;
+}
+
 export interface ActivityMetric {
   goal: AgentGoal;
   count: number;
@@ -24,6 +31,8 @@ export interface ActivityMetric {
 export interface WorkforceDashboardModel {
   livingCount: number;
   occupations: OccupationMetric[];
+  lifeStages: LifeStageMetric[];
+  pregnantCount: number;
   overall: Record<NeedKind, ConditionCounts>;
   farmers: {
     count: number;
@@ -46,6 +55,7 @@ const ROLES: readonly AgentRole[] = [
 ];
 
 const NEEDS: readonly NeedKind[] = ["health", "hunger", "thirst", "energy"];
+const LIFE_STAGES: readonly LifeStage[] = ["infant", "child", "adolescent", "adult", "elder"];
 const IDLE_GOALS = new Set<AgentGoal>(["wait", "wait_for_crops", "rest"]);
 
 function emptyConditions(): ConditionCounts {
@@ -77,6 +87,24 @@ export function buildWorkforceDashboard(
   const living = agents.filter(agent => agent.alive);
   const livingCount = living.length;
   const farmers = living.filter(agent => agent.role === "farmer");
+  const lifeStageCounts: Record<LifeStage, number> = {
+    infant: 0,
+    child: 0,
+    adolescent: 0,
+    adult: 0,
+    elder: 0
+  };
+  let pregnantCount = 0;
+  for (const agent of living) {
+    const age = Number.isFinite(agent.ageYears) ? Math.max(0, agent.ageYears) : 0;
+    lifeStageCounts[getLifeStage(age)] += 1;
+    if (agent.pregnancy) pregnantCount += 1;
+  }
+  const lifeStages: LifeStageMetric[] = LIFE_STAGES.map(stage => ({
+    stage,
+    count: lifeStageCounts[stage],
+    percentage: percentage(lifeStageCounts[stage], livingCount)
+  }));
   const occupations: OccupationMetric[] = ROLES.map(role => {
     const count = living.filter(agent => agent.role === role).length;
     return { role, label: ROLE_VISUALS[role].label, count, percentage: percentage(count, livingCount) };
@@ -110,6 +138,8 @@ export function buildWorkforceDashboard(
   return {
     livingCount,
     occupations,
+    lifeStages,
+    pregnantCount,
     overall,
     farmers: {
       count: farmers.length,

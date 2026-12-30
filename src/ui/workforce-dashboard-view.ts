@@ -72,6 +72,32 @@ export function renderWorkforceDashboard(target: HTMLElement, model: WorkforceDa
   appendConditionCounts(summary, "HEALTH CONDITION", model.overall.health);
   target.append(summary);
 
+  const lifeSection = document.createElement("section");
+  lifeSection.className = "workforce-section workforce-life-section";
+  addText(lifeSection, "h3", "workforce-section-heading", "LIFE STAGES");
+  const lifeGrid = document.createElement("div");
+  lifeGrid.className = "workforce-life-stages";
+  for (const metric of model.lifeStages) {
+    const item = document.createElement("div");
+    item.className = "workforce-life-stage";
+    addText(item, "span", "workforce-life-stage-label", metric.stage.toUpperCase());
+    addText(item, "strong", "workforce-life-stage-value", String(metric.count) + " · " + metric.percentage + "%");
+    const progress = document.createElement("progress");
+    progress.className = "workforce-progress";
+    progress.max = 100;
+    progress.value = metric.percentage;
+    progress.setAttribute("aria-label", metric.stage + ": " + metric.count + " inhabitants (" + metric.percentage + "%)");
+    item.append(progress);
+    lifeGrid.append(item);
+  }
+  lifeSection.append(lifeGrid);
+  const pregnancyRow = document.createElement("div");
+  pregnancyRow.className = "workforce-pregnancy-count";
+  addText(pregnancyRow, "span", "workforce-subheading", "ACTIVE PREGNANCIES");
+  addText(pregnancyRow, "strong", "workforce-activity-value", String(model.pregnantCount));
+  lifeSection.append(pregnancyRow);
+  target.append(lifeSection);
+
   const occupationSection = document.createElement("section");
   occupationSection.className = "workforce-section";
   addText(occupationSection, "h3", "workforce-section-heading", "WORKFORCE");
