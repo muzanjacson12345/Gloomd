@@ -10,6 +10,7 @@ import { isResourceHarvestable } from "../core/resources";
 import { foodExpiringWithin } from "../core/food";
 import { getWorkReservation } from "../core/reservations";
 import type { Building, FarmPlot, ResourceNode, WorldState } from "../core/types";
+import { DEFAULT_SHELTER_CAPACITY } from "../core/lifecycle";
 import type { AppShell } from "./app-shell";
 
 export type WorldObjectSelection =
@@ -141,6 +142,12 @@ function describeBuilding(building: Building, world: WorldState, target: HTMLEle
   target.append(createRow("WORK", building.workDone + " / " + building.workRequired));
   const builder = world.agents.find((agent) => agent.id === building.builderId && agent.alive);
   target.append(createRow("BUILDER", builder?.name ?? "NONE"));
+  const occupants = world.agents.filter(agent => agent.alive && agent.homeId === building.id);
+  const capacity = Number.isInteger(building.capacity) && (building.capacity ?? 0) > 0
+    ? building.capacity!
+    : DEFAULT_SHELTER_CAPACITY;
+  target.append(createRow("OCCUPANCY", occupants.length + " / " + capacity));
+  target.append(createRow("SLEEPING", String(occupants.filter(agent => agent.currentGoal === "sleep").length)));
 }
 
 function describeStockpile(world: WorldState, target: HTMLElement): void {
@@ -154,6 +161,74 @@ function describeStockpile(world: WorldState, target: HTMLElement): void {
       target.append(createRow(kind.toUpperCase() + " EXPIRING <24H", expiring > 0 ? String(expiring) : "NONE"));
     }
   }
+}
+
+export interface WorldObjectSummaryRow {
+  label: string;
+  value: string;
+  section?: boolean;
+}
+
+export interface WorldObjectSummary {
+  kind: Exclude<WorldObjectSelection["kind"], "tile">;
+  title: string;
+  meta: string;
+  rows: WorldObjectSummaryRow[];
+}
+
+function extractSummaryRows(details: HTMLElement): WorldObjectSummaryRow[] {
+  return Array.from(details.children).map(child => {
+    if (child.classList.contains("inspector-detail-heading")) {
+      return { label: child.textContent ?? "", value: "", section: true };
+    }
+    return {
+      label: child.querySelector("span")?.textContent ?? "",
+      value: child.querySelector("strong")?.textContent ?? ""
+    };
+  });
+}
+
+/** Reuses the click-inspector description functions so hover data cannot drift. */
+export function buildWorldObjectSummary(
+  world: WorldState,
+  selection: WorldObjectSelection
+): WorldObjectSummary | null {
+  if (selection.kind === "tile") return null;
+
+  const details = document.createElement("div");
+  let title = "";
+  let meta = "";
+
+  if (selection.kind === "resource") {
+    const resource = world.resources.find(candidate => candidate.id === selection.id);
+    if (!resource) return null;
+    title = RESOURCE_NAMES[resource.kind];
+    meta = "NATURAL RESOURCE · " + (resource.x + 1) + ", " + (resource.y + 1);
+    describeResource(resource, world, details);
+  } else if (selection.kind === "farm_plot") {
+    const plot = (world.farmPlots ?? []).find(candidate => candidate.id === selection.id);
+    if (!plot) return null;
+    title = "Farm plot";
+    meta = "SETTLEMENT WORKSITE · " + (plot.x + 1) + ", " + (plot.y + 1);
+    describeFarmPlot(plot, world, details);
+  } else if (selection.kind === "building") {
+    const building = world.buildings.find(candidate => candidate.id === selection.id);
+    if (!building) return null;
+    title = "Shelter";
+    meta = "BUILDING · " + (building.x + 1) + ", " + (building.y + 1);
+    describeBuilding(building, world, details);
+  } else {
+    title = "Stockpile";
+    meta = "SETTLEMENT STORAGE · " + (world.stockpile.x + 1) + ", " + (world.stockpile.y + 1);
+    describeStockpile(world, details);
+  }
+
+  return {
+    kind: selection.kind,
+    title,
+    meta,
+    rows: extractSummaryRows(details)
+  };
 }
 
 export function findWorldObjectAtPoint(world: WorldState, point: { x: number; y: number }): WorldObjectSelection {
@@ -185,56 +260,48 @@ export function renderWorldObjectInspector(
   shell.inspectorDetails.hidden = false;
   shell.inspectorDetails.replaceChildren();
 
-  let title = "Ground";
-  let meta = "TILE · " + (selection.kind === "tile" ? (selection.x + 1) + ", " + (selection.y + 1) : "");
-  const details = shell.inspectorDetails;
-
-  if (selection.kind === "resource") {
-    const resource = world.resources.find((candidate) => candidate.id === selection.id);
-    if (!resource) { shell.inspector.hidden = true; return; }
-    title = RESOURCE_NAMES[resource.kind];
-    meta = "NATURAL RESOURCE · " + (resource.x + 1) + ", " + (resource.y + 1);
-    describeResource(resource, world, details);
-  } else if (selection.kind === "farm_plot") {
-    const plot = (world.farmPlots ?? []).find((candidate) => candidate.id === selection.id);
-    if (!plot) { shell.inspector.hidden = true; return; }
-    title = "Farm plot";
-    meta = "SETTLEMENT WORKSITE · " + (plot.x + 1) + ", " + (plot.y + 1);
-    describeFarmPlot(plot, world, details);
-  } else if (selection.kind === "building") {
-    const building = world.buildings.find((candidate) => candidate.id === selection.id);
-    if (!building) { shell.inspector.hidden = true; return; }
-    title = "Shelter";
-    meta = "BUILDING · " + (building.x + 1) + ", " + (building.y + 1);
-    describeBuilding(building, world, details);
-  } else if (selection.kind === "stockpile") {
-    title = "Stockpile";
-    meta = "SETTLEMENT STORAGE · " + (world.stockpile.x + 1) + ", " + (world.stockpile.y + 1);
-    describeStockpile(world, details);
-  } else {
-    const tile = world.tiles[selection.y]?.[selection.x];
-    if (!tile) { shell.inspector.hidden = true; return; }
-    const water = tile.waterKind === "freshwater" ? "FRESHWATER" : tile.waterKind === "ocean" ? "OCEAN" : "NONE";
-    title = tile.terrain.replaceAll("_", " ");
-    meta = "TERRAIN · " + (selection.x + 1) + ", " + (selection.y + 1);
-    details.append(createRow("WALKABLE", tile.walkable ? "YES" : "NO"));
-    details.append(createRow("ELEVATION", tile.elevation.toFixed(2)));
-    details.append(createRow("SOIL MOISTURE", Math.round(tile.moisture * 100) + "%"));
-    details.append(createRow("WATER", water));
-    const knowledge = getTileKnowledgeState(world, selection.y * world.width + selection.x);
-    details.append(createRow("MAP STATUS", knowledge === "shared"
-      ? "SHARED WITH SETTLEMENT"
-      : knowledge === "personal"
-        ? "PERSONAL NOTES"
-        : "UNKNOWN"));
-    const siteReservation = getWorkReservation(world, "farm_site", selection.x + ":" + selection.y);
-    if (siteReservation) {
-      const worker = world.agents.find((agent) => agent.id === siteReservation.agentId && agent.alive);
-      details.append(createRow("FARMING SITE", "IN USE · " + (worker?.name ?? "WORKER")));
+  if (selection.kind !== "tile") {
+    const summary = buildWorldObjectSummary(world, selection);
+    if (!summary) {
+      shell.inspector.hidden = true;
+      return;
     }
+    for (const row of summary.rows) {
+      if (row.section) appendSection(shell.inspectorDetails, row.label);
+      else shell.inspectorDetails.append(createRow(row.label, row.value));
+    }
+    shell.inspectorName.textContent = summary.title;
+    shell.inspectorMeta.textContent = summary.meta;
+    return;
+  }
+
+  const tile = world.tiles[selection.y]?.[selection.x];
+  if (!tile) {
+    shell.inspector.hidden = true;
+    return;
+  }
+  const details = shell.inspectorDetails;
+  const water = tile.waterKind === "freshwater" ? "FRESHWATER"
+    : tile.waterKind === "ocean" ? "OCEAN" : "NONE";
+  const title = tile.terrain.replaceAll("_", " ");
+  const meta = "TERRAIN · " + (selection.x + 1) + ", " + (selection.y + 1);
+
+  details.append(createRow("WALKABLE", tile.walkable ? "YES" : "NO"));
+  details.append(createRow("ELEVATION", tile.elevation.toFixed(2)));
+  details.append(createRow("SOIL MOISTURE", Math.round(tile.moisture * 100) + "%"));
+  details.append(createRow("WATER", water));
+  const knowledge = getTileKnowledgeState(world, selection.y * world.width + selection.x);
+  details.append(createRow("MAP STATUS", knowledge === "shared"
+    ? "SHARED WITH SETTLEMENT"
+    : knowledge === "personal"
+      ? "PERSONAL NOTES"
+      : "UNKNOWN"));
+  const siteReservation = getWorkReservation(world, "farm_site", selection.x + ":" + selection.y);
+  if (siteReservation) {
+    const worker = world.agents.find(agent => agent.id === siteReservation.agentId && agent.alive);
+    details.append(createRow("FARMING SITE", "IN USE · " + (worker?.name ?? "WORKER")));
   }
 
   shell.inspectorName.textContent = title;
   shell.inspectorMeta.textContent = meta;
 }
-
