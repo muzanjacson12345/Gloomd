@@ -10,7 +10,7 @@ import { isResourceHarvestable } from "../core/resources";
 import { foodExpiringWithin } from "../core/food";
 import { getWorkReservation } from "../core/reservations";
 import type { Building, FarmPlot, ResourceNode, WorldState } from "../core/types";
-import { DEFAULT_SHELTER_CAPACITY } from "../core/lifecycle";
+import { getAdultShelterCapacity, getDependentShelterCapacity, getShelterOccupancy } from "../core/shelter-capacity";
 import type { AppShell } from "./app-shell";
 
 export type WorldObjectSelection =
@@ -164,12 +164,16 @@ function describeBuilding(building: Building, world: WorldState, target: WorldOb
   target.push(summaryRow("WORK", building.workDone + " / " + building.workRequired));
   const builder = world.agents.find((agent) => agent.id === building.builderId && agent.alive);
   target.push(summaryRow("BUILDER", builder?.name ?? "NONE"));
-  const occupants = world.agents.filter(agent => agent.alive && agent.homeId === building.id);
-  const capacity = Number.isInteger(building.capacity) && (building.capacity ?? 0) > 0
-    ? building.capacity!
-    : DEFAULT_SHELTER_CAPACITY;
-  target.push(summaryRow("OCCUPANCY", occupants.length + " / " + capacity));
-  target.push(summaryRow("SLEEPING", String(occupants.filter(agent => agent.currentGoal === "sleep").length)));
+  const occupancy = getShelterOccupancy(world, building.id);
+  target.push(summaryRow("ADULTS",
+    occupancy.adults + " / " + getAdultShelterCapacity(building) +
+    (occupancy.adultNames.length ? " · " + occupancy.adultNames.join(", ") : "")));
+  target.push(summaryRow("DEPENDANTS",
+    occupancy.dependants + " / " + getDependentShelterCapacity(building) +
+    (occupancy.dependentNames.length ? " · " + occupancy.dependentNames.join(", ") : "")));
+  target.push(summaryRow("SLEEPING", String(
+    world.agents.filter(agent => agent.alive && agent.homeId === building.id && agent.currentGoal === "sleep").length
+  )));
 }
 
 function describeStockpile(world: WorldState, target: WorldObjectSummaryRow[]): void {
