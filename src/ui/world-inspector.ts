@@ -23,7 +23,8 @@ const RESOURCE_NAMES: Record<ResourceNode["kind"], string> = {
   wild_food: "Wild food patch",
   fish: "Fishing ground",
   wood: "Timber stand",
-  stone: "Stone outcrop"
+  stone: "Stone outcrop",
+  roots: "Wild root patch"
 };
 
 function createRow(label: string, value: string): HTMLElement {
@@ -76,6 +77,11 @@ function describeResource(resource: ResourceNode, world: WorldState, target: HTM
     const stage = resource.forestGrowthStage ?? "mature";
     target.append(createRow("FOREST GROWTH", stage.toUpperCase()));
     if (stage === "sapling") target.append(createRow("HARVEST", "PROTECTED UNTIL MATURE"));
+  }
+  if (resource.kind === "roots") {
+    const stage = resource.rootGrowthStage ?? "mature";
+    target.append(createRow("PLANT STAGE", stage.toUpperCase()));
+    if (stage === "recovering") target.append(createRow("HARVEST", "PROTECTED UNTIL FULLY REGROWN"));
   }
   if (resource.kind === "fish" && resource.regrowEveryTicks !== null) {
     const cycleHours = Math.round(resource.regrowEveryTicks / 60);

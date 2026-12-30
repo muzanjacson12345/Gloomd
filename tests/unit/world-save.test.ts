@@ -25,13 +25,55 @@ function makeSavedWorld() {
 }
 
 describe("versioned world saves", () => {
+  it("migrates version-nine worlds to save version ten without changing their existing state", () => {
+    const { world, start } = makeSavedWorld();
+    const legacy = JSON.parse(serializeWorldSave(createWorldSave(world, start, 1000))) as {
+      schemaVersion: number;
+      world: WorldState;
+    };
+    legacy.schemaVersion = 9;
+    legacy.world.resources = legacy.world.resources.filter(resource => resource.kind !== "roots");
+
+    const restored = parseWorldSave(JSON.stringify(legacy));
+    expect(restored.schemaVersion).toBe(10);
+    expect(restored.world.seed).toBe(world.seed);
+    expect(restored.world.stockpile.inventory).toEqual(world.stockpile.inventory);
+    expect(restored.world.resources.some(resource => resource.kind === "roots")).toBe(false);
+  });
+
+  it("round-trips a dormant root patch with its remaining recovery time", () => {
+    const { world, start } = makeSavedWorld();
+    const tile = world.tiles.flatMap((row, y) => row.map((cell, x) => ({ cell, x, y })))
+      .find(({ cell }) => cell.walkable);
+    if (!tile) throw new Error("Test world has no walkable tile");
+    world.resources.push({
+      id: "save-root",
+      kind: "roots",
+      x: tile.x,
+      y: tile.y,
+      quantity: 0,
+      maxQuantity: 3,
+      regrowEveryTicks: 10_080,
+      rootGrowthStage: "recovering",
+      nextRegrowTick: world.tick + 4_000
+    });
+    const restored = parseWorldSave(serializeWorldSave(createWorldSave(world, start, 1000)));
+    expect(restored.world.resources.find(resource => resource.id === "save-root")).toMatchObject({
+      kind: "roots",
+      quantity: 0,
+      maxQuantity: 3,
+      rootGrowthStage: "recovering",
+      nextRegrowTick: 4_000
+    });
+  });
+
   it("round-trips the complete world and starting point through portable JSON", () => {
     const { world, start } = makeSavedWorld();
     world.tick = 1234;
     const save = createWorldSave(world, start, 1000);
     const restored = parseWorldSave(serializeWorldSave(save));
 
-    expect(restored.schemaVersion).toBe(9);
+    expect(restored.schemaVersion).toBe(10);
     expect(restored.savedAt).toBe(1000);
     expect(restored.startingPoint).toEqual(start);
     expect(restored.world).toEqual(world);

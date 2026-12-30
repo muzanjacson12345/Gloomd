@@ -246,6 +246,25 @@ describe("advanced random terrain", () => {
     expect(relocated.x === target.x && relocated.y === target.y).toBe(false);
     expect(world.resources.some(node => node.quantity > 0 && node.x === relocated.x && node.y === relocated.y)).toBe(false);
   });
+  it("generates sparse, finite wild-food patches and distinct root plants", () => {
+    const world = createWorld(20261230);
+    const wildFood = world.resources.filter(resource => resource.kind === "wild_food");
+    const roots = world.resources.filter(resource => resource.kind === "roots");
+
+    expect(wildFood.length).toBeGreaterThan(25);
+    expect(wildFood.length).toBeLessThan(250);
+    expect(wildFood.every(resource => resource.quantity >= 1 && resource.quantity <= 3)).toBe(true);
+    expect(wildFood.every(resource => resource.regrowEveryTicks === 2_880)).toBe(true);
+
+    expect(roots.length).toBeGreaterThan(5);
+    expect(roots.every(resource => resource.quantity >= 2 && resource.quantity <= 4)).toBe(true);
+    expect(roots.every(resource => resource.rootGrowthStage === "mature")).toBe(true);
+    expect(roots.every(resource => {
+      const tile = world.tiles[resource.y]?.[resource.x];
+      return tile?.walkable && (tile.terrain === "grassland" || tile.terrain === "forest");
+    })).toBe(true);
+  });
+
   it("generates fish resource patches on walkable freshwater banks", () => {
     const world = createWorld(20261127);
     const fishNodes = world.resources.filter((resource) => resource.kind === "fish");

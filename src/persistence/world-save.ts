@@ -4,7 +4,7 @@ import { FISH_SHELF_LIFE_TICKS, FOOD_SHELF_LIFE_TICKS } from "../core/food";
 import { CROP_GROWTH_TICKS } from "../core/farming";
 
 export const WORLD_SAVE_FORMAT = "gloomd-world-save" as const;
-export const WORLD_SAVE_VERSION = 9 as const;
+export const WORLD_SAVE_VERSION = 10 as const;
 
 export interface WorldSave {
   format: typeof WORLD_SAVE_FORMAT;
@@ -78,7 +78,7 @@ function isTile(value: unknown): value is Tile {
 function isResource(value: unknown, width: number, height: number): value is ResourceNode {
   if (!isRecord(value)) return false;
   return typeof value.id === "string" &&
-    ["wild_food", "fish", "wood", "stone"].includes(String(value.kind)) &&
+    ["wild_food", "fish", "wood", "stone", "roots"].includes(String(value.kind)) &&
     isInteger(value.x) && value.x >= 0 && value.x < width &&
     isInteger(value.y) && value.y >= 0 && value.y < height &&
     isInteger(value.quantity) && value.quantity >= 0 &&
@@ -93,7 +93,12 @@ function isResource(value: unknown, width: number, height: number): value is Res
     (value.forestGrowthStage === undefined ||
       ["clearcut", "sapling", "mature"].includes(String(value.forestGrowthStage))) &&
     (value.forestGrowthStage === undefined ||
-      (value.kind === "wood" && value.forestRegrowth === true));
+      (value.kind === "wood" && value.forestRegrowth === true)) &&
+    (value.kind === "roots"
+      ? ["mature", "recovering"].includes(String(value.rootGrowthStage)) &&
+        (value.rootGrowthStage !== "recovering" ||
+          (value.quantity === 0 && isInteger(value.nextRegrowTick) && value.nextRegrowTick >= 0))
+      : value.rootGrowthStage === undefined);
 }
 
 function isAgentMemory(value: unknown, width: number, height: number): value is AgentMemory {
@@ -419,7 +424,7 @@ export function parseWorldSave(serialized: string): WorldSave {
       parsed.schemaVersion !== 3 && parsed.schemaVersion !== 4 &&
       parsed.schemaVersion !== 5 && parsed.schemaVersion !== 6 &&
       parsed.schemaVersion !== 7 && parsed.schemaVersion !== 8 &&
-      parsed.schemaVersion !== WORLD_SAVE_VERSION) {
+      parsed.schemaVersion !== 9 && parsed.schemaVersion !== WORLD_SAVE_VERSION) {
     throw new Error(`Unsupported GLOOMD save version: ${String(parsed.schemaVersion)}.`);
   }
 

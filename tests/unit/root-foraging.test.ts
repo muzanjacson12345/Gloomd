@@ -52,12 +52,12 @@ describe("destructive root foraging", () => {
     expect(uprootRootPatch(world, root.id)).toBe(3);
 
     world.tick += ROOT_PATCH_RECOVERY_TICKS - 1;
-    expect(advanceRootPatchRecovery(world)).toBe(0);
+    expect(advanceRootPatchRecovery(world)).toHaveLength(0);
     expect(root.quantity).toBe(0);
     expect(isResourceHarvestable(root)).toBe(false);
 
     world.tick += 1;
-    expect(advanceRootPatchRecovery(world)).toBe(1);
+    expect(advanceRootPatchRecovery(world)).toContain(root);
     expect(root.quantity).toBe(root.maxQuantity);
     expect(root.rootGrowthStage).toBe("mature");
     expect(root.nextRegrowTick).toBeNull();

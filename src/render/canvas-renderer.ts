@@ -590,6 +590,55 @@ function drawStone(context: CanvasRenderingContext2D, x: number, y: number): voi
   context.restore();
 }
 
+function drawRootPlant(context: CanvasRenderingContext2D, x: number, y: number, recovering: boolean): void {
+  context.save();
+  context.fillStyle = "#253026";
+  context.beginPath();
+  context.ellipse(x + 0.5, y + 0.81, 0.34, 0.075, 0, 0, Math.PI * 2);
+  context.fill();
+  if (recovering) {
+    context.fillStyle = "#75654a";
+    context.beginPath();
+    context.ellipse(x + 0.5, y + 0.72, 0.28, 0.1, 0, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = "#718458";
+    context.lineWidth = 0.055;
+    context.beginPath();
+    context.moveTo(x + 0.5, y + 0.7);
+    context.lineTo(x + 0.5, y + 0.53);
+    context.moveTo(x + 0.5, y + 0.62);
+    context.lineTo(x + 0.39, y + 0.54);
+    context.stroke();
+  } else {
+    context.fillStyle = "#9a7855";
+    context.beginPath();
+    context.ellipse(x + 0.5, y + 0.68, 0.13, 0.19, -0.2, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#b89468";
+    context.beginPath();
+    context.ellipse(x + 0.47, y + 0.64, 0.045, 0.1, -0.2, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = "#63804f";
+    context.lineWidth = 0.07;
+    context.lineCap = "round";
+    context.beginPath();
+    context.moveTo(x + 0.5, y + 0.57);
+    context.lineTo(x + 0.5, y + 0.3);
+    context.moveTo(x + 0.5, y + 0.44);
+    context.lineTo(x + 0.32, y + 0.32);
+    context.moveTo(x + 0.5, y + 0.42);
+    context.lineTo(x + 0.68, y + 0.29);
+    context.stroke();
+    context.fillStyle = "#7e9c5e";
+    for (const [leafX, leafY, angle] of [[0.31, 0.3, -0.5], [0.68, 0.27, 0.5], [0.5, 0.22, 0]] as const) {
+      context.beginPath();
+      context.ellipse(x + leafX, y + leafY, 0.11, 0.055, angle, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+  context.restore();
+}
+
 function drawResources(
   context: CanvasRenderingContext2D,
   resources: readonly ResourceNode[],
@@ -623,11 +672,15 @@ function drawResources(
       }
       if (resource.forestGrowthStage === "sapling") continue;
     }
+    if (resource.kind === "roots" && resource.rootGrowthStage === "recovering") {
+      drawRootPlant(context, resource.x, resource.y, true);
+      continue;
+    }
     if (resource.quantity <= 0) continue;
 
     if (zoom < 4) {
       const markerColours: Record<ResourceKind, string> = {
-        wild_food: "#c9856c", fish: "#73aeb0", wood: "#91ad78", stone: "#c0c6c0"
+        wild_food: "#c9856c", fish: "#73aeb0", wood: "#91ad78", stone: "#c0c6c0", roots: "#9a9a68"
       };
       context.fillStyle = markerColours[resource.kind];
       context.beginPath();
@@ -649,6 +702,9 @@ function drawResources(
       case "stone":
         drawStone(context, resource.x, resource.y);
         break;
+      case "roots":
+        drawRootPlant(context, resource.x, resource.y, false);
+        break;
     }
   }
 }
@@ -658,7 +714,8 @@ const RESOURCE_DENSITY_COLOURS: Record<ResourceKind, string> = {
   wild_food: "#c9856c",
   fish: "#73aeb0",
   wood: "#91ad78",
-  stone: "#afb4b0"
+  stone: "#afb4b0",
+  roots: "#9a9a68"
 };
 
 /** Shows the remaining stock at real resource nodes; it does not invent influence zones. */
