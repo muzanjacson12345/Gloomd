@@ -391,7 +391,6 @@ function startWorld(
   };
 
   const setUiHidden = (hidden: boolean): void => {
-    if (hidden) closeWorldDrawer();
     uiHidden = hidden;
     worldApp?.classList.toggle("ui-hidden", hidden);
     shell.restoreUiButton.hidden = !hidden;

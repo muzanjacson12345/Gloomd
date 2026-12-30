@@ -1761,6 +1761,6 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (max-width: 420px) {
   .world-rail { left: 5px; right: 5px; justify-content: space-between; }
   .drawer-nav-button { width: 36px; }
-  .world-rail .map- tools .map-mode-button { width: 35px; }
+  .world-rail .map-tools .map-mode-button { width: 35px; }
   .world-drawer { bottom: 122px; }
 }
