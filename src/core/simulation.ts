@@ -1,5 +1,6 @@
 import { advanceAge, advancePregnancies, careForDependants, getLifeStage, getLifeStageFoodMultiplier, resolveNaturalDeaths, reviewConceptions } from "./lifecycle";
 import { updateRelationships } from "./relationships";
+import { assignHouseholdHome, reconcileHouseholdHomes } from "./households";
 import { createRandom } from "./random";
 import { getSeasonForTick, TICKS_PER_SEASON } from "./calendar";
 import { advanceFarmPlots, canPrepareFarmPlot, clearWitheredFarmPlot, FARM_LEGUME_SELECTION_THRESHOLD, FARM_SOIL_FERTILITY_PLANTING_THRESHOLD, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
@@ -1915,7 +1916,13 @@ function workOnShelter(
 
   if (building.workDone >= building.workRequired) {
     building.status = "complete";
-    agent.homeId = building.id;
+    if (agent.householdId) {
+      // A completed family shelter belongs to the whole household, not just
+      // the builder. Leave it unresolved if the whole family cannot fit.
+      assignHouseholdHome(world, agent.householdId, building.id);
+    } else {
+      agent.homeId = building.id;
+    }
     agent.buildingId = null;
     emit(
       world,
@@ -2085,7 +2092,8 @@ function stepAgent(
       return;
     }
     if (currentProject?.status === "complete") {
-      agent.homeId = currentProject.id;
+      if (agent.householdId) assignHouseholdHome(world, agent.householdId, currentProject.id);
+      else agent.homeId = currentProject.id;
       agent.buildingId = null;
     } else if (agent.buildingId !== null) {
       agent.buildingId = null;
@@ -2168,7 +2176,9 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
       }
     }
     reviewWorkforce(world, emitted);
-    for (const relationship of updateRelationships(world)) {
+    if (world.tick % JOB_REVIEW_INTERVAL_TICKS === 0) reconcileHouseholdHomes(world);
+    const formedRelationships = updateRelationships(world);
+    for (const relationship of formedRelationships) {
       const first = world.agents.find(agent => agent.id === relationship.firstAgentId);
       const second = world.agents.find(agent => agent.id === relationship.secondAgentId);
       if (first && second) {
@@ -2176,6 +2186,7 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
           first.name + " and " + second.name + " have become partners after spending time together.");
       }
     }
+    if (formedRelationships.length > 0) reconcileHouseholdHomes(world);
     reviewConceptions(world, emitted);
     advancePregnancies(world, emitted, 1);
     resolveNaturalDeaths(world, emitted);
