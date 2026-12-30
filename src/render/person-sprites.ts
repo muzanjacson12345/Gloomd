@@ -88,13 +88,15 @@ export function drawPersonSprite(
   if (state.cargoColour) {
     context.fillStyle = state.cargoColour;
     context.beginPath();
-    context.moveTo(-0.27, -0.015);
-    context.lineTo(-0.34, 0.055);
-    context.lineTo(-0.275, 0.125);
-    context.lineTo(-0.21, 0.055);
+    context.moveTo(-0.04, 0.28);
+    context.lineTo(0.005, 0.35);
+    context.lineTo(0.055, 0.28);
+    context.lineTo(0.01, 0.245);
     context.closePath();
     context.fill();
-  }  context.fillStyle = state.bodyColour;
+  }
+
+  context.fillStyle = state.bodyColour;
   context.strokeStyle = state.accentColour;
   context.lineWidth = 0.04;
   context.lineJoin = "round";

@@ -12,15 +12,17 @@ function makeContext() {
     arc: 0,
     ellipse: 0,
     fillRect: 0,
-    scales: [] as Array<[number, number]>
+    scales: [] as Array<[number, number]>,
+    moves: [] as Array<[number, number]>,
+    curves: [] as number[][]
   };
   const context = {
     save() {}, restore() {}, translate() {}, rotate() {},
     scale(x: number, y: number) { calls.scales.push([x, y]); },
     beginPath() {}, closePath() {},
-    moveTo() { calls.moveTo += 1; },
+    moveTo(x: number, y: number) { calls.moveTo += 1; calls.moves.push([x, y]); },
     lineTo() { calls.lineTo += 1; },
-    bezierCurveTo() { calls.bezierCurveTo += 1; },
+    bezierCurveTo(...points: number[]) { calls.bezierCurveTo += 1; calls.curves.push(points); },
     arc() { calls.arc += 1; },
     ellipse() { calls.ellipse += 1; },
     fill() { calls.fill += 1; },
@@ -58,6 +60,16 @@ describe("minimal organic inhabitant tokens", () => {
     expect(calls.fillRect).toBe(0);
   });
 
+  it("uses three visibly different stable organism outlines", () => {
+    const silhouettes = (["round", "oval", "drop"] as const).map((shape) => {
+      const { context, calls } = makeContext();
+      drawPersonSprite(context, { x: 4, y: 7 }, { ...neutralState, shape });
+      expect(calls.bezierCurveTo).toBeGreaterThanOrEqual(4);
+      return JSON.stringify(calls.curves);
+    });
+    expect(new Set(silhouettes).size).toBe(3);
+  });
+
   it("keeps selection visible with four restrained corner brackets, not a base ring", () => {
     const { context, calls } = makeContext();
     drawPersonSprite(context, { x: 4, y: 7 }, { ...neutralState, selected: true });
@@ -75,6 +87,7 @@ describe("minimal organic inhabitant tokens", () => {
     });
 
     expect(calls.fill).toBe(2);
+    expect(calls.moves[0]).toEqual([-0.04, 0.28]);
     expect(calls.fillRect).toBe(0);
     expect(calls.arc).toBe(0);
   });
