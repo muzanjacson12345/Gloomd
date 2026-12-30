@@ -37,8 +37,9 @@
 - Test: `tests/unit/households.test.ts`
 
 **Interfaces:**
-- Consume the household helpers from `src/core/households.ts`: `getUnhousedHousingGroups(world)` or an equivalent single exported contract returning stable groups with member IDs and required shelter capacity.
-- Keep the public `buildSettlementWorkPlan(world, options)` shape stable unless tests prove an additive field is required.
+- Consume the exact household helper from `src/core/households.ts`: `getUnhousedHousingGroups(world: WorldState): HousingGroup[]`, where a family is one atomic group and an unpartnered resident without a home is a one-person group.
+- Change `buildSettlementWorkPlan(world, inputs)` to calculate `housing.unhoused` from unique group member counts and `housing.requiredShelterBundles` from deterministic packing into the free capacity of completed shelters plus active projects. Add this as an explicit field on `SettlementWorkPlan.housing` and test it.
+- Keep the rest of the public work-plan inputs stable; do not compute housing demand separately in UI and simulation.
 - Keep `shelterMaterialReserveTarget(world)` as the one simulation-side reserve function, now based on the actual number of pending housing groups after reusable completed-shelter capacity and active construction are counted.
 
 - [ ] **Step 1: Write failing tests**
