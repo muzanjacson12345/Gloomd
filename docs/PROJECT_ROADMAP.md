@@ -316,3 +316,6 @@ Still not implemented:
 
 - [x] **Family observation panel:** selected inhabitants now show life stage, age, partner, parents, children, household occupancy/shelter status and pregnancy progress from saved relationships. The panel is read-only and reuses the existing inspector update cadence.
 - [x] **Non-human life-form terminology:** map-facing navigation and selection copy now calls the species Inhabitants rather than People/Villagers.
+
+
+- [x] **Settlement life-stage overview:** the Inhabitants dashboard summarizes infant, child, adolescent, adult and elder headcounts/percentages plus active pregnancies, excluding deceased inhabitants.
