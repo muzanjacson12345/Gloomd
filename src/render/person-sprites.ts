@@ -104,5 +104,19 @@ export function drawPersonSprite(
   context.fill();
   context.stroke();
 
+  // The paired eyes sit at the front of the organism. The existing facing
+  // rotation turns them with the body, so the gaze direction is readable.
+  context.fillStyle = "#f0e7d0";
+  context.beginPath();
+  context.ellipse(-0.072, -0.13, 0.045, 0.052, 0, 0, Math.PI * 2);
+  context.ellipse(0.072, -0.13, 0.045, 0.052, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#25352d";
+  context.beginPath();
+  context.ellipse(-0.072, -0.148, 0.019, 0.026, 0, 0, Math.PI * 2);
+  context.ellipse(0.072, -0.148, 0.019, 0.026, 0, 0, Math.PI * 2);
+  context.fill();
+
   context.restore();
 }

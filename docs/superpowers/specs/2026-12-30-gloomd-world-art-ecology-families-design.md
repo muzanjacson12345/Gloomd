@@ -1,4 +1,4 @@
-> **Current approved revision (2026-12-30):** Main baseline 6add3bdbc91e977304057ed29e8cc2843fe67345, application version 0.1.30, save schema v11. This design is approved and implementation is underway. The inhabitant visual correction below supersedes the earlier humanoid silhouette wording.
+> **Current approved revision (2026-12-30):** Main baseline 10004a83c45dc8ced33e9f0a9a7bc5b383b6ed8b, application version 0.1.32 before this visual correction, save schema v11. This design is approved and implementation is underway. The inhabitant visual correction below supersedes the earlier humanoid silhouette wording.
 
 # GLOOMD — world art, food ecology and family-life redesign
 
@@ -119,9 +119,9 @@ Inhabitants are stylised non-human life-forms. At map scale, they should read as
 
 - Draw one compact, soft-edged, asymmetrical rounded shape per inhabitant: a pebble/blob/soft capsule silhouette rather than a mathematically perfect circle.
 - Use a few stable silhouette variants (rounded, oval and gently tapered/drop-like) and a restrained deterministic palette keyed to the agent's stable ID. Variation is visual only; do not invent species biology or mutate simulation state.
-- Do not draw heads, faces, eyes, hair, clothing, torsos, arms, legs, footwear, backpacks, hats, tools or role letters.
+- Do not draw heads, mouths, noses, hair, clothing, torsos, arms, legs, footwear, backpacks, hats, tools or role letters. Two tiny eyes are allowed and preferred: place them on the forward side of the organism and rotate them with its facing direction; keep them as simple eye marks, not a human face.
 - Do not draw a circular ground base or permanent ring. The organism itself is the rounded silhouette.
-- Facing is communicated by orienting the asymmetric shape. Movement uses a very subtle squash/stretch only; do not animate limbs or human walking poses.
+- Facing is communicated by orienting the asymmetric shape and its two small forward-facing eyes. Eye marks must rotate with the organism so gaze direction remains readable. Movement uses a very subtle squash/stretch only; do not animate limbs or human walking poses.
 - A tiny separate trailing fleck may appear only when the inhabitant is actually carrying something. It must not resemble a backpack or body attachment.
 - Selection uses the existing restrained corner brackets. The normal unselected organism has no ring or halo.
 - Occupation, health, hunger, energy, age, family and current task remain available through the Inhabitants dashboard and selected-agent inspector, not as character clothing or floating labels.
@@ -130,6 +130,8 @@ Inhabitants are stylised non-human life-forms. At map scale, they should read as
 Visual rendering must remain read-only. Preserve authoritative tile positions, crowd offsets, movement direction, age-based scale, culling, selection state, and pass-through movement/collision behaviour.
 
 ### 7.3 Houses and buildings
+
+- Each building sprite must be clipped to its own one-tile grid cell at every zoom level. Establish the clip inside a matching save/restore scope so roofs, eaves, chimneys, shadows and outlines cannot paint over neighbouring tiles or leave a stale clip for later layers.
 
 Replace the current flat wall-and-triangle shelter with detailed but simple top-down building sprites:
 

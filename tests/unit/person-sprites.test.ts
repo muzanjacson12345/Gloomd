@@ -14,17 +14,19 @@ function makeContext() {
     fillRect: 0,
     scales: [] as Array<[number, number]>,
     moves: [] as Array<[number, number]>,
-    curves: [] as number[][]
+    curves: [] as number[][],
+    ellipses: [] as Array<[number, number, number, number]>,
+    rotations: [] as number[]
   };
   const context = {
-    save() {}, restore() {}, translate() {}, rotate() {},
+    save() {}, restore() {}, translate() {}, rotate(angle: number) { calls.rotations.push(angle); },
     scale(x: number, y: number) { calls.scales.push([x, y]); },
     beginPath() {}, closePath() {},
     moveTo(x: number, y: number) { calls.moveTo += 1; calls.moves.push([x, y]); },
     lineTo() { calls.lineTo += 1; },
     bezierCurveTo(...points: number[]) { calls.bezierCurveTo += 1; calls.curves.push(points); },
     arc() { calls.arc += 1; },
-    ellipse() { calls.ellipse += 1; },
+    ellipse(x: number, y: number, radiusX: number, radiusY: number) { calls.ellipse += 1; calls.ellipses.push([x, y, radiusX, radiusY]); },
     fill() { calls.fill += 1; },
     stroke() { calls.stroke += 1; },
     fillRect() { calls.fillRect += 1; },
@@ -52,12 +54,31 @@ describe("minimal organic inhabitant tokens", () => {
     drawPersonSprite(context, { x: 4, y: 7 }, neutralState);
 
     expect(calls.bezierCurveTo).toBeGreaterThanOrEqual(4);
-    expect(calls.fill).toBe(1);
+    expect(calls.fill).toBe(3);
     expect(calls.stroke).toBe(1);
     expect(calls.lineTo).toBe(0);
     expect(calls.arc).toBe(0);
-    expect(calls.ellipse).toBe(0);
+    expect(calls.ellipse).toBe(4);
     expect(calls.fillRect).toBe(0);
+  });
+
+  it("places two small eyes on the forward side and rotates them with the facing direction", () => {
+    const facingUp = makeContext();
+    const facingRight = makeContext();
+
+    drawPersonSprite(facingUp.context, { x: 4, y: 7 }, neutralState);
+    drawPersonSprite(facingRight.context, { x: 4, y: 7 }, {
+      ...neutralState,
+      facing: { x: 1, y: 0 }
+    });
+
+    expect(facingUp.calls.ellipse).toBe(4);
+    expect(facingUp.calls.ellipses.slice(0, 2)).toEqual([
+      [-0.072, -0.13, 0.045, 0.052],
+      [0.072, -0.13, 0.045, 0.052]
+    ]);
+    expect(facingUp.calls.rotations[0]).toBeCloseTo(0);
+    expect(facingRight.calls.rotations[0]).toBeCloseTo(Math.PI / 2);
   });
 
   it("uses three visibly different stable organism outlines", () => {
@@ -76,7 +97,7 @@ describe("minimal organic inhabitant tokens", () => {
 
     expect(calls.lineTo).toBeGreaterThanOrEqual(8);
     expect(calls.arc).toBe(0);
-    expect(calls.ellipse).toBe(0);
+    expect(calls.ellipse).toBe(4);
   });
 
   it("shows carried material as one tiny trailing marker rather than a backpack", () => {
@@ -86,7 +107,7 @@ describe("minimal organic inhabitant tokens", () => {
       cargoColour: "#c98267"
     });
 
-    expect(calls.fill).toBe(2);
+    expect(calls.fill).toBe(4);
     expect(calls.moves[0]).toEqual([-0.04, 0.28]);
     expect(calls.fillRect).toBe(0);
     expect(calls.arc).toBe(0);

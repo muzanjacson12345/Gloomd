@@ -873,6 +873,9 @@ function drawBuildings(
 
     if (zoom < 4) {
       context.save();
+      context.beginPath();
+      context.rect(x, y, 1, 1);
+      context.clip();
       context.fillStyle = "#1d2a23";
       context.beginPath();
       context.ellipse(x + 0.5, y + 0.8, 0.38, 0.1, 0, 0, Math.PI * 2);
@@ -897,6 +900,9 @@ function drawBuildings(
     }
 
     context.save();
+    context.beginPath();
+    context.rect(x, y, 1, 1);
+    context.clip();
     context.fillStyle = "#1d2a23";
     context.beginPath();
     context.ellipse(x + 0.51, y + 0.86, 0.43, 0.12, -0.03, 0, Math.PI * 2);

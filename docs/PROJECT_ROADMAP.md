@@ -319,3 +319,6 @@ Still not implemented:
 
 
 - [x] **Settlement life-stage overview:** the Inhabitants dashboard summarizes infant, child, adolescent, adult and elder headcounts/percentages plus active pregnancies, excluding deceased inhabitants.
+
+
+- [x] **Readable organism gaze and sprite boundaries:** rounded inhabitants have tiny eyes that follow facing direction; each building is clipped to its own tile at close/far zoom to prevent visual spill into neighbours.
