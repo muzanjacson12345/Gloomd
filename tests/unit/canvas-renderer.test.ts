@@ -55,6 +55,8 @@ describe("Canvas world renderer", () => {
       },
       beginPath() {},
       closePath() {},
+      rect(x: number, y: number, width: number, height: number) { calls.clipRects.push([x, y, width, height]); },
+      clip() { calls.clips += 1; },
       moveTo() {},
       lineTo() {}, bezierCurveTo() {},
       arc() {},
@@ -106,7 +108,7 @@ describe("Canvas world renderer", () => {
       }
     );
     const before = structuredClone(world);
-    const calls = { fillRect: 0, fill: 0 };
+    const calls = { fillRect: 0, fill: 0, clips: 0, clipRects: [] as Array<[number, number, number, number]> };
     const context = {
       canvas: { width: 96, height: 96 },
       save() {},
@@ -140,6 +142,21 @@ describe("Canvas world renderer", () => {
       stockpile: false
     });
     expect(calls.fillRect + calls.fill).toBeGreaterThan(1);
+    expect(calls.clips).toBe(2);
+    expect(calls.clipRects).toEqual([[7, 8, 1, 1], [8, 8, 1, 1]]);
+
+    const distantCamera = createCamera(world.width, world.height, 3);
+    calls.clips = 0;
+    calls.clipRects.length = 0;
+    renderer.render(world, distantCamera, context, viewport, {
+      terrain: false,
+      resources: false,
+      agents: false,
+      buildings: true,
+      stockpile: false
+    });
+    expect(calls.clips).toBe(2);
+    expect(calls.clipRects).toEqual([[7, 8, 1, 1], [8, 8, 1, 1]]);
 
     calls.fillRect = 0;
     calls.fill = 0;
