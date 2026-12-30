@@ -100,8 +100,8 @@ export function createAppShell(root: HTMLElement): AppShell {
       </header>
       <nav class="world-rail" aria-label="World navigation">
         <div class="drawer-nav" aria-label="World views">
-          <button class="drawer-nav-button is-active" type="button" data-drawer-view="people" aria-pressed="true" title="People"><span aria-hidden="true">◉</span><small>PEOPLE</small></button>
-          <button class="drawer-nav-button" type="button" data-drawer-view="selection" aria-pressed="false" title="Selected person or object"><span aria-hidden="true">⌖</span><small>SELECT</small></button>
+          <button class="drawer-nav-button is-active" type="button" data-drawer-view="people" aria-pressed="true" title="Inhabitants"><span aria-hidden="true">◉</span><small>INHABITANTS</small></button>
+          <button class="drawer-nav-button" type="button" data-drawer-view="selection" aria-pressed="false" title="Selected inhabitant or object"><span aria-hidden="true">⌖</span><small>SELECT</small></button>
           <button class="drawer-nav-button" type="button" data-drawer-view="world" aria-pressed="false" title="World overview"><span aria-hidden="true">◎</span><small>WORLD</small></button>
           <button class="drawer-nav-button" type="button" data-drawer-view="layers" aria-pressed="false" title="Map layers"><span aria-hidden="true">▦</span><small>LAYERS</small></button>
           <button class="drawer-nav-button" type="button" data-drawer-view="settings" aria-pressed="false" title="Settings and saves"><span aria-hidden="true">⚙</span><small>SETTINGS</small></button>
@@ -114,7 +114,7 @@ export function createAppShell(root: HTMLElement): AppShell {
             <button class="icon-button home-button" id="reset-view" type="button" aria-label="Focus starting settlement" title="Focus settlement">⌂</button>
             <button class="icon-button fit-world-button" id="fit-world" type="button" aria-label="Fit whole world" title="Fit whole world">▣</button>
             <span class="tool-separator"></span>
-            <button id="select-people" class="map-mode-button" type="button" aria-pressed="false">SELECT PEOPLE</button>
+            <button id="select-people" class="map-mode-button" type="button" aria-pressed="false">SELECT INHABITANTS</button>
             <button id="overlay-toggle" class="map-mode-button" type="button" aria-expanded="false">OBSERVE</button>
             <button id="map-key-toggle" class="map-mode-button" type="button" aria-expanded="false">MAP KEY</button>
           </div>
@@ -122,13 +122,13 @@ export function createAppShell(root: HTMLElement): AppShell {
       </nav>
       <aside id="world-drawer" class="world-drawer" aria-label="World information drawer">
         <div class="drawer-heading">
-          <div><span>WORLD OBSERVER</span><strong id="drawer-title">People & activity</strong></div>
+          <div><span>WORLD OBSERVER</span><strong id="drawer-title">Inhabitants & activity</strong></div>
           <button id="drawer-close" class="close-button" type="button" aria-label="Close world drawer">×</button>
         </div>
-        <section class="drawer-view is-active" data-drawer-panel="people" aria-label="People and activity">
+        <section class="drawer-view is-active" data-drawer-panel="people" aria-label="Inhabitants and activity">
           <aside class="activity-panel" id="activity-panel" aria-label="Live inhabitant activities">
             <div class="activity-heading">
-              <div><span>PEOPLE</span><strong>Settlement activity</strong></div>
+              <div><span>INHABITANTS</span><strong>Settlement activity</strong></div>
               <span id="activity-count" class="activity-count">00 ALIVE</span>
             </div>
             <div class="activity-job-summary" aria-label="Current job distribution">
@@ -140,7 +140,7 @@ export function createAppShell(root: HTMLElement): AppShell {
 
         </section>
         <section class="drawer-view" data-drawer-panel="selection" aria-label="Selected person or world object" hidden>
-          <div id="selection-empty" class="drawer-empty-state">Select a villager, resource, building or tile to inspect it.</div>
+          <div id="selection-empty" class="drawer-empty-state">Select an inhabitant, resource, building or tile to inspect it.</div>
           <aside class="agent-inspector" id="agent-inspector" aria-label="Selected inhabitant" hidden>
             <div class="inspector-topline"><span>WORLD INSPECTOR</span><button id="close-inspector" class="close-button" type="button" aria-label="Close profile">×</button></div>
             <div id="inspector-agent-content" class="inspector-agent-content">
@@ -182,7 +182,7 @@ export function createAppShell(root: HTMLElement): AppShell {
             <label class="overlay-option"><input type="checkbox" data-overlay="trails"> <span>Recent travel trails</span></label>
             <label class="overlay-option"><input type="checkbox" data-overlay="vision"> <span>Line of sight</span></label>
             <label class="overlay-option"><input type="checkbox" data-overlay="targets"> <span>Destinations</span></label>
-            <p class="overlay-note">The task colour stays the same. The line pattern shows what the villager is doing relative to its destination.</p>
+            <p class="overlay-note">The task colour stays the same. The line pattern shows what the inhabitant is doing relative to its destination.</p>
             <div class="route-style-key" aria-label="Meaning of route line styles">
               <div class="route-style-item"><i class="line-style-swatch is-solid"></i><span><strong>SOLID ARROW</strong> Immediate next movement step</span></div>
               <div class="route-style-item"><i class="line-style-swatch is-dashed"></i><span><strong>DASHED</strong> Full planned walkable route around obstacles</span></div>
@@ -199,7 +199,7 @@ export function createAppShell(root: HTMLElement): AppShell {
               <div class="knowledge-key-row"><i class="knowledge-swatch is-unknown"></i><span><strong>NO TINT</strong> Unknown — the terrain stays visible</span></div>
               <div class="knowledge-key-row"><i class="knowledge-swatch is-personal"></i><span><strong>AMBER</strong> Private notes — at least one villager has seen it</span></div>
               <div class="knowledge-key-row"><i class="knowledge-swatch is-shared"></i><span><strong>GREEN</strong> Shared map — recorded for the settlement</span></div>
-              <p class="overlay-note">Amber and green are light tints, not solid tiles, so you can see the terrain underneath. Amber is private knowledge; it is not automatically known by everyone. Nearby villagers who can see one another may exchange notes, and discoveries are published to the settlement map when a villager returns within one tile of the stockpile.</p>
+              <p class="overlay-note">Amber and green are light tints, not solid tiles, so you can see the terrain underneath. Amber is private knowledge; it is not automatically known by everyone. Nearby inhabitants who can see one another may exchange notes, and discoveries are published to the settlement map when an inhabitant returns within one tile of the stockpile.</p>
             </div>
           </aside>
 
@@ -229,7 +229,7 @@ export function createAppShell(root: HTMLElement): AppShell {
                       .map(([, visual]) => `<span class="map-legend-role-item"><strong>${visual.label}</strong><span>${visual.toolLabel}</span></span>`)
                       .join("")}
               </div>
-              <p class="map-legend-note">Tool silhouettes appear beside people at close zoom. The People list shows each inhabitant's job and current task.</p>
+              <p class="map-legend-note">Inhabitants appear as compact rounded life-form tokens. The Inhabitants view shows each organism's occupation and current task.</p>
             </section>
             <section class="map-legend-section">
               <span class="map-legend-label">MAP KNOWLEDGE</span>
@@ -238,7 +238,7 @@ export function createAppShell(root: HTMLElement): AppShell {
                     <span class="map-legend-item"><i class="map-legend-swatch" style="background:#b08445"></i><span>PERSONAL NOTES</span></span>
                     <span class="map-legend-item"><i class="map-legend-swatch" style="background:#5b825d"></i><span>SHARED MAP</span></span>
               </div>
-              <p class="map-legend-note">Unmarked terrain is unknown. Amber is a subtle personal discovery tint; green is a subtle shared-map tint. Both leave the terrain visible underneath. Nearby villagers who can see one another may exchange notes; a villager publishes its notes to the settlement map when it returns within one tile of the stockpile.</p>
+              <p class="map-legend-note">Unmarked terrain is unknown. Amber is a subtle personal discovery tint; green is a subtle shared-map tint. Both leave the terrain visible underneath. Nearby inhabitants who can see one another may exchange notes; an inhabitant publishes its notes to the settlement map when it returns within one tile of the stockpile.</p>
             </section>
           </aside>
 
@@ -246,7 +246,7 @@ export function createAppShell(root: HTMLElement): AppShell {
             <button class="layer-button is-active" data-layer="terrain" type="button" aria-pressed="true">LAND</button>
             <button class="layer-button is-active" data-layer="knowledge" type="button" aria-pressed="true" title="No tint = unknown; amber = private notes; green = shared settlement map">KNOWLEDGE</button>
             <button class="layer-button is-active" data-layer="resources" type="button" aria-pressed="true">RESOURCES</button>
-            <button class="layer-button is-active" data-layer="agents" type="button" aria-pressed="true">PEOPLE</button>
+            <button class="layer-button is-active" data-layer="agents" type="button" aria-pressed="true">INHABITANTS</button>
             <button class="layer-button is-active" data-layer="buildings" type="button" aria-pressed="true">HOMES</button>
             <button class="layer-button is-active" data-layer="stockpile" type="button" aria-pressed="true">STOCKPILE</button>
             <button class="layer-button is-active" data-layer="farms" type="button" aria-pressed="true" title="Show or hide cultivated fields">FARMS</button>
@@ -285,9 +285,9 @@ export function createAppShell(root: HTMLElement): AppShell {
               <section>
                     <span class="layout-options-heading">WORLD PANELS</span>
                     <label class="layout-option"><input type="checkbox" data-ui-option="stats" checked><span>World statistics</span></label>
-                    <label class="layout-option"><input type="checkbox" data-ui-option="activity" checked><span>People & activity</span></label>
+                    <label class="layout-option"><input type="checkbox" data-ui-option="activity" checked><span>Inhabitants & activity</span></label>
                     <label class="layout-option"><input type="checkbox" data-ui-option="events" checked><span>Field notes</span></label>
-                    <label class="layout-option"><input type="checkbox" data-ui-option="inspector" checked><span>Villager inspector</span></label>
+                    <label class="layout-option"><input type="checkbox" data-ui-option="inspector" checked><span>Inhabitant inspector</span></label>
               </section>
             </div>
             <p class="layout-panel-note">These are display settings only. Hiding a panel never pauses the simulation.</p>
@@ -319,7 +319,7 @@ export function createAppShell(root: HTMLElement): AppShell {
       </section>
       <canvas id="minimap" class="minimap" width="180" height="120" aria-label="World minimap; click to move the camera"></canvas>
       <button id="restore-ui" class="restore-ui-button" type="button" hidden>SHOW INTERFACE</button>
-      <div class="map-hint">DRAG TO PAN <span>·</span> SCROLL TO ZOOM <span>·</span> CLICK A PERSON TO INSPECT <span>·</span> SELECT PEOPLE TO BOX-SELECT</div>
+      <div class="map-hint">DRAG TO PAN <span>·</span> SCROLL TO ZOOM <span>·</span> CLICK AN INHABITANT TO INSPECT <span>·</span> SELECT INHABITANTS TO BOX-SELECT</div>
     </section>
   `;
 

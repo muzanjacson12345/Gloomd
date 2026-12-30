@@ -173,3 +173,28 @@ The following shapes are part of this plan so the migration and runtime tasks sh
 - Building gains a persisted capacity field. Legacy shelters migrate to capacity 5. Occupancy is calculated from living inhabitants whose homeId points to the building; it is not a second independently maintained count.
 
 Save-version rule: root ecology is schema v10. This family/lifecycle stage starts from v10 and raises WORLD_SAVE_VERSION to 11. The migration tests must cover v9 -> v10 -> v11 and direct loading of old IndexedDB/JSON saves.
+
+
+### Task 6: Family and life-stage observation panel
+
+**Files:**
+- Create: src/ui/family-inspector.ts
+- Modify: src/ui/agent-inspector.ts
+- Modify: src/ui/app-shell.ts
+- Modify: src/app/app.ts
+- Modify: src/styles.css
+- Test: tests/unit/family-inspector.test.ts
+
+**Interfaces:**
+- Produces: buildFamilyInspectorModel(agent, worldContext) and renderFamilyInspector(target, model).
+- Consumes: existing Agent parent/child/partner/pregnancy fields, WorldState.households and Building.capacity.
+- Does not modify simulation, relationship creation, pregnancy, food or lifecycle clocks.
+
+- [x] **Step 1: Write failing tests** for real family-name resolution, deceased/missing relatives, life stages, living household occupancy, legacy shelter capacity and clamped pregnancy progress.
+- [x] **Step 2: Confirm RED** — the new family-inspector module was missing; all previous 418 tests passed.
+- [x] **Step 3: Build a read-only family model** that resolves IDs to display names and never invents relationships or displays internal IDs.
+- [x] **Step 4: Add the compact LIFE & FAMILY section** to the selected-inhabitant inspector: life stage/age, partner, parents, children, household occupancy/shelter state and pregnancy/co-parent/progress when present.
+- [x] **Step 5: Reuse the existing inspector refresh cadence** and current WorldState references; no new timer, simulation pass or background service.
+- [x] **Step 6: Rename user-facing People/Villager labels to Inhabitants** where they refer to the map species, while retaining internal IDs and model terminology.
+- [ ] **Step 7: Run full tests, type-check and production build**, then inspect the merged Pages deployment. Expected: all checks green.
+- [ ] **Step 8: Commit** — family panel, copy and documentation aligned on the release branch.

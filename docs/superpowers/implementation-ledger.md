@@ -43,3 +43,14 @@ Base: verified main checkpoint 6add3bdbc91e977304057ed29e8cc2843fe67345 (app 0.1
 - Tests: regression coverage for silhouette drawing, variant geometry, selected/unselected state, cargo, movement squash and immutable render inputs; Canvas renderer mocks cover the Bézier primitive.
 - Verification: GitHub Actions run 52777818389 passed all 54 test files / 418 tests, TypeScript type-check and Vite production build. The final release metadata/cache bump is in the current PR and is re-running the same checks.
 - Review limitation: no actual-device browser/visual review has been performed in this session. Verify map appearance and performance on the user's PC after the Pages update.
+
+
+## 2026-12-30 family observation UI
+
+- Branch: feature/family-observation-ui; PR: https://github.com/muzanjacson12345/Gloomd/pull/4.
+- Added a read-only family inspector model. It resolves partners, parents and children to names; labels deceased/missing relatives without leaking internal IDs; classifies life stage; counts living household members against actual shelter capacity (legacy fallback five); and clamps pregnancy progress.
+- Added a compact LIFE & FAMILY panel to the selected-inhabitant drawer, including life stage/age, partner, parents, children, household/shelter occupancy, pregnancy progress and co-parent.
+- The panel uses the selected-inspector's current refresh cadence and current WorldState arrays. No new timer, simulation work, saved field or package dependency.
+- User-facing map terminology now says Inhabitants rather than People/Villagers for the species; internal agent/data identifiers remain unchanged.
+- TDD RED checkpoint: PR #4 test commit failed because src/ui/family-inspector.ts did not exist; all prior 418 tests passed. A subsequent fixture assertion was corrected after the implementation returned the right life-stage value.
+- The implementation checkpoint passed 55 test files / 423 tests, type-check and Vite production build. Final copy/docs/release metadata still requires its own CI and deployment verification.

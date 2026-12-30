@@ -129,7 +129,7 @@ function startWorld(
   shell.lifeCycleRateSelect.value = String(world.lifeCycleRate ?? 1);
   let drawerNavigation: InterfaceNavigationState = createInterfaceNavigationState();
   const drawerTitles: Record<DrawerView, string> = {
-    people: "People & activity",
+    people: "Inhabitants & activity",
     selection: "Selected details",
     world: "World overview",
     layers: "Map layers",
@@ -314,7 +314,7 @@ function startWorld(
     shell.selectionCount.textContent = selectedAgentIds.size + " SELECTED";
     shell.selectionModeButton.classList.toggle("is-active", selectionMode);
     shell.selectionModeButton.setAttribute("aria-pressed", String(selectionMode));
-    shell.selectionModeButton.textContent = selectionMode ? "DONE SELECTING" : "SELECT PEOPLE";
+    shell.selectionModeButton.textContent = selectionMode ? "DONE SELECTING" : "SELECT INHABITANTS";
   };
 
   const updateReadouts = (): void => {
@@ -339,7 +339,7 @@ function startWorld(
     } else {
       renderAgentInspector(shell, null);
       shell.selectionEmptyState.hidden = selectedAgentIds.size > 0;
-      if (selectedAgentIds.size > 0) shell.selectionEmptyState.textContent = `${selectedAgentIds.size} villagers selected. Select one villager to inspect their details.`;
+      if (selectedAgentIds.size > 0) shell.selectionEmptyState.textContent = `${selectedAgentIds.size} inhabitants selected. Select one inhabitant to inspect their details.`;
     }
     updateReadouts();
     draw();

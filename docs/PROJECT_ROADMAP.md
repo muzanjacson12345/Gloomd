@@ -14,21 +14,21 @@ This file exists so future sessions do not forget the user's approved direction.
 The settlement demand snapshot is in place. The next simulation milestone is target-based work-order matching: each villager should receive at most one concrete, reachable task; each exclusive worksite should have at most one worker; priority should consider urgency, skill, diligence, travel cost, continuity, successful experience, curiosity, work variety and target yield. Existing survival, delivery, pathfinding and resource-execution code remains authoritative. Work orders are transient and rebuilt after loading a save. The plan is in `docs/superpowers/plans/2026-12-30-work-order-scheduler-plan.md`.
 
 
-- [x] **Map-first drawer foundation (0.1.23):** People, Selection, World, Layers and Settings now share one contextual drawer; old layout preferences migrate from v1; the map remains the full-window surface. Manual responsive visual verification remains outstanding.
+- [x] **Map-first drawer foundation (0.1.23):** Inhabitants, Selection, World, Layers and Settings now share one contextual drawer; old layout preferences migrate from v1; the map remains the full-window surface. Manual responsive visual verification remains outstanding.
 - [x] **First target-based resource work orders (0.1.24):** deterministic matching now assigns reachable food, fish, wood and stone targets, limits work by real demand, reserves exclusive targets and offers alternate patches when several workers compete for one nearest site. Farming work orders and construction scheduling remain to be integrated.
 
 
-- [x] **Map-first interface v0.1.25:** unified contextual drawer with People, Selection, World, Layers and Settings; settings entry points; people rows separately display current task, destination and carried goods. Responsive CSS is implemented; manual viewport verification remains outstanding.
+- [x] **Map-first interface v0.1.25:** unified contextual drawer with Inhabitants, Selection, World, Layers and Settings; settings entry points; people rows separately display current task, destination and carried goods. Responsive CSS is implemented; manual viewport verification remains outstanding.
 
 
 - [x] **Farm-plot work orders (0.1.26):** harvest, planting, tending and failed-field clearing now create target-specific claims; farmers honour their own claimed plot and competing workers can be offered alternate fields. Shelter project ownership remains on the existing construction path.
 
 
-- [x] **Work-order explanations (0.1.27):** resource and farm reservations now carry a short reason, priority and requested quantity. The People list and selected-villager inspector can display why a villager has a particular reserved task; destination and carrying remain separately visible.
+- [x] **Work-order explanations (0.1.27):** resource and farm reservations now carry a short reason, priority and requested quantity. The Inhabitants list and selected-inhabitant inspector can display why a villager has a particular reserved task; destination and carrying remain separately visible.
 
 
 - [x] **Long-run work-order safety (0.1.28):** added multi-tick regression coverage for unique worksite/worker claims, live targets and non-negative resource/inventory quantities, plus a reserve-satisfied scenario that must not create food/material gathering claims.
-- [x] **Experience-led work selection (0.1.29):** successful personal work memories now influence matching; recent repetition gently encourages task variety, curiosity helps villagers try unfamiliar work, and resource/field yield helps avoid low-value trips. Urgent settlement demand still dominates these preferences. This is a local deterministic learning layer, not a remote or generative AI service.
+- [x] **Experience-led work selection (0.1.29):** successful personal work memories now influence matching; recent repetition gently encourages task variety, curiosity helps inhabitants try unfamiliar work, and resource/field yield helps avoid low-value trips. Urgent settlement demand still dominates these preferences. This is a local deterministic learning layer, not a remote or generative AI service.
 
 ### Interface redesign — active direction
 
@@ -62,7 +62,7 @@ The visual style should take strong inspiration from the compact, map-first pres
 - Walking, carrying a load, working and resting should have recognisable but lightweight animation. Carrying weight, fatigue and difficult terrain may slow movement.
 - Smooth visuals must not allow an NPC to cross blocked tiles, collect resources before arrival or bypass world rules.
 - Default map interaction is OBSERVE: clicking selects/inspects one NPC; dragging pans the camera.
-- Group selection is a separate, explicit SELECT PEOPLE mode, activated by a visible button. In that mode, dragging a rectangle selects all living NPCs in the area. Escape or toggling the button exits selection mode. Normal clicks and camera panning must not be accidentally hijacked.
+- Group selection is a separate, explicit SELECT INHABITANTS mode, activated by a visible button. In that mode, dragging a rectangle selects all living NPCs in the area. Escape or toggling the button exits selection mode. Normal clicks and camera panning must not be accidentally hijacked.
 - Support individual, multiple-agent and selected-area observation. An area selection can be used to inspect the people and activities contained in that area.
 - Optional overlays, filterable by selected NPCs, group, area, settlement or all NPCs:
   - planned route to current destination;
@@ -146,7 +146,7 @@ Already implemented:
 - terrain/resource/people/buildings/stockpile layers, dismissible map field guide, terrain composition preview and nearby start-area resource/water context;
 - minimap markers for settlement buildings;
 - cached Canvas terrain: one static raster image per generated map plus lazily cached close-zoom detail chunks, with active redraws capped at 30 fps and no continuous map redraw while paused;
-- restrained individual/cluster sprites without permanent job letters, icons or role-coloured clothing; close-zoom specialists carry small muted tool silhouettes, while current occupation/task and a compact workforce count summary remain readable in the People panel;
+- restrained individual/cluster sprites without permanent job letters, icons or role-coloured clothing; close-zoom specialists carry small muted tool silhouettes, while current occupation/task and a compact workforce count summary remain readable in the Inhabitants panel;
 - line-of-sight exploration memory per inhabitant plus settlement-wide shared discovery, population-scaled frontier scouting with distinct claims and return trips based only on genuinely new-to-settlement discoveries, rather than a fixed home radius; mapped remote resources are reachable only along explored or locally visible routes;
 - farm plots are shared settlement assets available to any living farmer, rather than owned by the first farmer to create them.
 - individual NPC click/inspector, follow mode and live activity roster;
@@ -155,14 +155,14 @@ Already implemented:
 
 Implemented in source and verified by GitHub Actions on 2026-11-28 (manual browser review still pending):
 - smooth visual interpolation between authoritative grid steps and lightweight walking bob/leg motion;
-- button-activated SELECT PEOPLE mode, rectangle selection, group highlights and Escape-to-exit;
+- button-activated SELECT INHABITANTS mode, rectangle selection, group highlights and Escape-to-exit;
 - optional selected-agent planned-route, recent-trail, destination and obstacle-aware line-of-sight overlays;
 - separate sightRadius and resource-search perceptionRadius;
 - minimap with camera viewport, click-to-jump, fit-world and a wider opening zoom;
 - Hide UI / restore interface mode;
 - versioned world-save format v1, validated JSON export/import, IndexedDB rolling autosave, 15-second active-tab checkpoints, save on pause/hidden, and auto-resume on startup;
 - web-app manifest, SVG icon and service worker for offline app-shell caching;
-- adaptive workforce reviews that reassign available villagers in response to food and shelter shortages, with job-change events and initial experience growth for foraging, fishing, farming, hauling and building;
+- adaptive workforce reviews that reassign available inhabitants in response to food and shelter shortages, with job-change events and initial experience growth for foraging, fishing, farming, hauling and building;
 - a first autonomous crop-farming cycle: farmers prepare suitable grassland near the stockpile, use a finite starter seed reserve, plant, tend, wait for moisture-weighted growth and harvest four food units while recycling one seed.
 
 Still not implemented:
@@ -200,7 +200,7 @@ Still not implemented:
    - [x] Replace per-tile stop-start easing with constant-speed travel and gradual facing changes.
    - [x] Use weighted eight-direction routes (cardinal 1, diagonal √2), with terrain and carried-load modifiers shared between route planning and actual movement.
    - [x] Accumulate movement work before committing diagonal, forest, hill or loaded steps; persist partial progress through saves and display validated partial-step previews without changing grid coordinates.
-   - [x] Allow villagers to pass through one another instead of blocking work routes; terrain/buildings remain blockers, and shared-tile sprites are visually separated.
+   - [x] Allow inhabitants to pass through one another instead of blocking work routes; terrain/buildings remain blockers, and shared-tile sprites are visually separated.
    - [x] Colour planned routes and destination markers by current task, with a visible colour key in the overlay panel.
 2. [x] Button-activated rectangle selection, group highlight and Escape-to-exit.
 3. [x] Selective routes, trails, destination markers and obstacle-aware vision overlay for selected agents.
@@ -208,7 +208,7 @@ Still not implemented:
 5. [ ] Verify at 1x/2x/4x and ensure animation does not skip or desynchronise when multiple simulation ticks run in one display frame.
 6. [ ] Add distinct carrying posture and more expressive work/rest gait states; basic load/terrain speed effects are now implemented.
 
-**Acceptance:** villagers use weighted eight-direction routes without cutting blocked corners; travel time accounts for diagonal distance, terrain and carried load; visual position previews never change authoritative grid coordinates or enter blocked terrain/buildings; other villagers do not block steps; planned routes and destination markers are coloured by work category. Verify at 1x/2x/4x and confirm no crowd blocking or rendering regression on the user's actual PC. The user can select one or a group without interfering with normal panning; switch overlays on/off; inspect routes and vision; navigate between whole-world and local views; hide the UI. Do not mark complete until browser testing confirms it.
+**Acceptance:** inhabitants use weighted eight-direction routes without cutting blocked corners; travel time accounts for diagonal distance, terrain and carried load; visual position previews never change authoritative grid coordinates or enter blocked terrain/buildings; other inhabitants do not block steps; planned routes and destination markers are coloured by work category. Verify at 1x/2x/4x and confirm no crowd blocking or rendering regression on the user's actual PC. The user can select one or a group without interfering with normal panning; switch overlays on/off; inspect routes and vision; navigate between whole-world and local views; hide the UI. Do not mark complete until browser testing confirms it.
 
 ### Stage 2 — reliable world persistence
 
@@ -245,14 +245,14 @@ Still not implemented:
 
 ### Stage 4 — jobs, logistics and production chains
 
-**Progress:** fishing, adaptive worker/skill systems, autonomous farming, freshness-preserving food transport and perishable communal stores remain implemented. The 2026-12-05 maintenance pass adds real-task fallback for workers whose main job has no target, a bounded multi-scout party with distinct frontier claims, recipe-aware builder staffing, no material demand after housing is covered, farmer fallback during crop growth and adoption of abandoned shelter projects. The 2026-12-07 movement/observation follow-up caps routine scouts at one per five villagers (maximum eight), repairs stale work paths after new obstacles, distinguishes the immediate movement leg from the full route and uses matching low-opacity personal/shared map tints on first render and incremental updates. Live browser/PC behaviour still needs user-side observation.
+**Progress:** fishing, adaptive worker/skill systems, autonomous farming, freshness-preserving food transport and perishable communal stores remain implemented. The 2026-12-05 maintenance pass adds real-task fallback for workers whose main job has no target, a bounded multi-scout party with distinct frontier claims, recipe-aware builder staffing, no material demand after housing is covered, farmer fallback during crop growth and adoption of abandoned shelter projects. The 2026-12-07 movement/observation follow-up caps routine scouts at one per five inhabitants (maximum eight), repairs stale work paths after new obstacles, distinguishes the immediate movement leg from the full route and uses matching low-opacity personal/shared map tints on first render and incremental updates. Live browser/PC behaviour still needs user-side observation.
 
 1. [x] Freshwater-bank fish patches with limited quantities and local recovery.
 2. [x] Fisher role; agents can travel, catch fish, carry them and eat them.
-3. [x] Periodic workforce reviews reassign available villagers according to food reserves and shelter needs; tenure prevents constant job switching.
+3. [x] Periodic workforce reviews reassign available inhabitants according to food reserves and shelter needs; tenure prevents constant job switching.
    - [x] **Settlement demand snapshot (2026-12-30):** workforce review now consumes one `buildSettlementWorkPlan` for food, material, farming and housing demand. Living inventories count toward committed reserves; depleted/expired nodes do not count as worksites; fisher, farmer, hauler and builder slots are capped by their real inputs. This is the planning foundation only: roles still exist, and target-specific work orders and per-agent utility decisions remain to be built.
    - [x] If a role's primary task has no actionable target, the planner falls back to other existing food/material work or bounded scouting rather than waiting under an inactive job label.
-   - [x] A population-scaled scout party claims distinct reachable frontiers; claimed frontiers do not make another agent falsely mark the map complete. Routine outbound scouts are limited to about one per five living inhabitants (maximum eight), leaving more villagers available for nearby food and material work.
+   - [x] A population-scaled scout party claims distinct reachable frontiers; claimed frontiers do not make another agent falsely mark the map complete. Routine outbound scouts are limited to about one per five living inhabitants (maximum eight), leaving more inhabitants available for nearby food and material work.
    - [x] Workforce reviews leave outbound and returning scouts in their current role until the active expedition returns, preventing reassignment from discarding an in-progress frontier.
    - [x] Food workers reuse their claimed resource and remaining route while it stays valid, avoiding repeated whole-map route searches and target switching; a blocked next step or exhausted patch releases the claim and triggers a fresh search.
    - [x] Material haulers now reuse their reserved wood/stone route, but abandon it if the next tile blocks or the settlement's material reserve is already satisfied.
@@ -300,7 +300,7 @@ Still not implemented:
    - [x] Food-search workers now immediately release an old resource claim when the current patch has no valid known route, preventing a stale claim from blocking another worker for the rest of the tick.
    - [x] The minimap terrain raster is now cached per world/map size; routine minimap updates redraw only moving resource, inhabitant and camera markers rather than resampling every terrain pixel.
    - [x] Terrain-detail cache invalidation is now local to changed 16×16 forest chunks; personal/shared exploration overlays paint only newly discovered tiles rather than rebuilding a whole-world image on every discovery. Full-image and incremental map-knowledge paints share the same low-opacity palette, so initial reveals do not hide terrain.
-   - [x] NPC searches reuse generation-stamped pathfinding buffers; building and reservation checks are indexed; line-of-sight results are cached within a bounded LRU; valid shelter and stockpile journeys reuse their planned paths; mixed resource lists are indexed by kind. Work journeys now replan when a newly added building blocks their next step. Other villagers remain pass-through rather than hard collision obstacles.
+   - [x] NPC searches reuse generation-stamped pathfinding buffers; building and reservation checks are indexed; line-of-sight results are cached within a bounded LRU; valid shelter and stockpile journeys reuse their planned paths; mixed resource lists are indexed by kind. Work journeys now replan when a newly added building blocks their next step. Other inhabitants remain pass-through rather than hard collision obstacles.
 3. Benchmark on the user's modest PC.
 4. Tune resource rates, need rates, population and production cycles.
 5. Test saves, offline operation, browser resize, pause and high simulation speed.
@@ -312,3 +312,7 @@ Still not implemented:
 - Write tests before implementation for simulation logic, movement, selection, overlays and persistence.
 - Only describe features as implemented when code and tests demonstrate them.
 - When research is incomplete, label assumptions and recommendations instead of pretending they were verified.
+
+
+- [x] **Family observation panel:** selected inhabitants now show life stage, age, partner, parents, children, household occupancy/shelter status and pregnancy progress from saved relationships. The panel is read-only and reuses the existing inspector update cadence.
+- [x] **Non-human life-form terminology:** map-facing navigation and selection copy now calls the species Inhabitants rather than People/Villagers.
