@@ -1783,3 +1783,6 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .settings-overview > button:hover,
 .settings-overview > button:focus-visible { border-color: rgba(212,188,131,.3); background: rgba(212,188,131,.1); color: #ead9ad; }
 .settings-overview > button span { color: #a99b73; font-size: 13px; }
+
+.activity-reason { color: #9eaa98; font-size: 7px; line-height: 1.35; overflow-wrap: anywhere; }
+.inspector-status strong#inspector-reason { color: #b8ad89; font-size: 9px; line-height: 1.45; }

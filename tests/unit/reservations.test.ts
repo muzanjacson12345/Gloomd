@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createStarterAgents } from "../../src/core/agents";
 import { createWorld } from "../../src/core/world-generation";
-import { isWorksiteReserved, pruneWorksiteReservations, releaseAgentWorksites, reserveWorksite } from "../../src/core/reservations";
+import { getAgentWorkReservation, isWorksiteReserved, pruneWorksiteReservations, releaseAgentWorksites, reserveWorksite } from "../../src/core/reservations";
 
 describe("temporary worksite reservations", () => {
   it("prevents a second worker claiming a resource that is already reserved en route", () => {
@@ -40,6 +40,39 @@ describe("temporary worksite reservations", () => {
     expect(world.workReservations?.[0]?.targetId).toBe("wood-b");
     releaseAgentWorksites(world, first.id);
     expect(reserveWorksite(world, second.id, "resource", "wood-a", 4, 4)).toBe(true);
+  });
+
+  it("stores and updates the reason and priority for an active work claim", () => {
+    const world = createWorld(405, { width: 24, height: 24 });
+    world.agents = createStarterAgents(world, 1);
+    const agent = world.agents[0];
+    if (!agent) throw new Error("Test worker was not created");
+    world.resources.push({
+      id: "wood-for-shelter", kind: "wood", x: 7, y: 7,
+      quantity: 8, maxQuantity: 8, regrowEveryTicks: null
+    });
+
+    expect(reserveWorksite(world, agent.id, "resource", "wood-for-shelter", 7, 7, {
+      reason: "The settlement needs wood for shelter.",
+      priority: 65,
+      requestedUnits: 5
+    })).toBe(true);
+    expect(getAgentWorkReservation(world, agent.id)).toMatchObject({
+      targetId: "wood-for-shelter",
+      reason: "The settlement needs wood for shelter.",
+      priority: 65,
+      requestedUnits: 5
+    });
+
+    expect(reserveWorksite(world, agent.id, "resource", "wood-for-shelter", 7, 7, {
+      reason: "The settlement now needs more wood.",
+      priority: 70
+    })).toBe(true);
+    expect(getAgentWorkReservation(world, agent.id)).toMatchObject({
+      reason: "The settlement now needs more wood.",
+      priority: 70,
+      requestedUnits: 5
+    });
   });
 
   it("clears claims held by dead, reassigned, or depleted-node workers", () => {

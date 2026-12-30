@@ -138,6 +138,9 @@
 - [ ] **Step 5: Run** `npm test`, `npm run typecheck`, and `npm run build`.
 - [ ] **Step 6: Commit** `feat: show work orders and settlement needs`.
 
+
+**Progress update (2026-12-30):** Active resource/farm reservations now retain a concise reason, priority and requested quantity. The People drawer and selected-villager inspector display the reason alongside current action, destination and inventory. Construction project reasons remain to be connected.
+
 ### Task 5: Long-run coordination regression
 
 **Files:**
