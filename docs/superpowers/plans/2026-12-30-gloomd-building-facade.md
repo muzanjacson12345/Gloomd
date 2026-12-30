@@ -30,7 +30,7 @@
 
 **Files:**
 - Modify: `src/render/canvas-renderer.ts`
-- Modify: `src/render/building-appearance.ts` only if current appearance metadata needs a stable facade variant
+- Modify: `src/render/appearance.ts` only if current appearance metadata needs a stable facade variant
 - Test: `tests/unit/canvas-renderer.test.ts`
 - Test: `tests/unit/appearance.test.ts`
 
