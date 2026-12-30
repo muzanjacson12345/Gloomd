@@ -179,9 +179,6 @@ export function reconcileHouseholdHomes(world: WorldState): void {
 
   // Unpartnered residents can share spare physical beds without becoming one family.
   const knownHouseholdIds = new Set(households.map(household => household.id));
-  const assignedHomes = new Set(
-    world.agents.filter(agent => agent.alive && agent.homeId !== null).map(agent => agent.homeId as string)
-  );
   const singles = world.agents
     .filter(agent => agent.alive && agent.homeId === null &&
       (!agent.householdId || !knownHouseholdIds.has(agent.householdId)))
@@ -199,6 +196,5 @@ export function reconcileHouseholdHomes(world: WorldState): void {
     const home = candidates[0];
     if (!home) continue;
     agent.homeId = home.id;
-    assignedHomes.add(home.id);
   }
 }
