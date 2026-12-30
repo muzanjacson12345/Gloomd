@@ -143,6 +143,155 @@ describe("settlement work planning", () => {
     expect(plan.staffing.builderWorkers).toBe(2);
   });
 
+  it("does not request shelter materials for a fully housed settlement", () => {
+    const world = makeWorld();
+    const housed = Array.from({ length: 12 }, (_, index) => {
+      const agent = makeAgent("housed-" + index);
+      agent.homeId = "home";
+      return agent;
+    });
+    world.agents.push(...housed);
+    world.buildings.push({
+      id: "home",
+      kind: "shelter",
+      x: 10,
+      y: 10,
+      status: "complete",
+      workDone: 12,
+      workRequired: 12,
+      builderId: "builder",
+      capacity: 20
+    });
+    addResource(world, "wood", "wood", 30);
+    addResource(world, "stone", "stone", 20);
+
+    const plan = buildSettlementWorkPlan(world, noReachableFarmOrFish);
+
+    expect(plan.housing.unhoused).toBe(0);
+    expect(plan.housing.requiredShelterBundles).toBe(0);
+    expect(plan.materials.wood.targetUnits).toBe(0);
+    expect(plan.materials.stone.targetUnits).toBe(0);
+    expect(plan.staffing.haulerWorkers).toBe(0);
+  });
+
+  it("does not request another material bundle when spare completed shelter capacity fits the whole family", () => {
+    const world = makeWorld();
+    const family = Array.from({ length: 3 }, (_, index) => {
+      const agent = makeAgent("family-" + index);
+      agent.householdId = "family";
+      return agent;
+    });
+    const housemates = Array.from({ length: 2 }, (_, index) => {
+      const agent = makeAgent("housemate-" + index);
+      agent.homeId = "shared-home";
+      return agent;
+    });
+    world.agents.push(...family, ...housemates);
+    world.households = [{
+      id: "family",
+      memberIds: family.map(agent => agent.id),
+      guardianIds: family.slice(0, 2).map(agent => agent.id),
+      homeBuildingId: null
+    }];
+    world.buildings.push({
+      id: "shared-home",
+      kind: "shelter",
+      x: 10,
+      y: 10,
+      status: "complete",
+      workDone: 12,
+      workRequired: 12,
+      builderId: "builder",
+      capacity: 5
+    });
+
+    const plan = buildSettlementWorkPlan(world, noReachableFarmOrFish);
+
+    expect(plan.housing.unhoused).toBe(3);
+    expect(plan.housing.requiredShelterBundles).toBe(0);
+    expect(plan.materials.wood.targetUnits).toBe(0);
+    expect(plan.materials.stone.targetUnits).toBe(0);
+    expect(plan.staffing.builderWorkers).toBe(0);
+  });
+
+  it("plans a complete material bundle when no single existing shelter can fit the family", () => {
+    const world = makeWorld();
+    const family = Array.from({ length: 3 }, (_, index) => {
+      const agent = makeAgent("family-" + index);
+      agent.householdId = "family";
+      return agent;
+    });
+    const housemates = Array.from({ length: 2 }, (_, index) => {
+      const agent = makeAgent("housemate-" + index);
+      agent.homeId = "full-home";
+      return agent;
+    });
+    world.agents.push(...family, ...housemates);
+    world.households = [{
+      id: "family",
+      memberIds: family.map(agent => agent.id),
+      guardianIds: family.slice(0, 2).map(agent => agent.id),
+      homeBuildingId: null
+    }];
+    world.buildings.push({
+      id: "full-home",
+      kind: "shelter",
+      x: 10,
+      y: 10,
+      status: "complete",
+      workDone: 12,
+      workRequired: 12,
+      builderId: "builder",
+      capacity: 4
+    });
+    addResource(world, "wood", "wood", 10);
+    addResource(world, "stone", "stone", 4);
+
+    const plan = buildSettlementWorkPlan(world, noReachableFarmOrFish);
+
+    expect(plan.housing.unhoused).toBe(3);
+    expect(plan.housing.requiredShelterBundles).toBe(1);
+    expect(plan.materials.wood.targetUnits).toBe(5);
+    expect(plan.materials.stone.targetUnits).toBe(2);
+    expect(plan.staffing.builderWorkers).toBe(0);
+    expect(plan.staffing.haulerWorkers).toBeGreaterThan(0);
+  });
+
+  it("counts active construction capacity before asking for another shelter bundle", () => {
+    const world = makeWorld();
+    const family = Array.from({ length: 3 }, (_, index) => {
+      const agent = makeAgent("family-" + index);
+      agent.householdId = "family";
+      return agent;
+    });
+    world.agents.push(...family);
+    world.households = [{
+      id: "family",
+      memberIds: family.map(agent => agent.id),
+      guardianIds: family.slice(0, 2).map(agent => agent.id),
+      homeBuildingId: null
+    }];
+    world.buildings.push({
+      id: "active-project",
+      kind: "shelter",
+      x: 10,
+      y: 10,
+      status: "under_construction",
+      workDone: 4,
+      workRequired: 12,
+      builderId: "builder",
+      capacity: 5
+    });
+
+    const plan = buildSettlementWorkPlan(world, noReachableFarmOrFish);
+
+    expect(plan.housing.activeProjects).toBe(1);
+    expect(plan.housing.requiredShelterBundles).toBe(0);
+    expect(plan.materials.wood.targetUnits).toBe(0);
+    expect(plan.materials.stone.targetUnits).toBe(0);
+    expect(plan.staffing.builderWorkers).toBe(1);
+  });
+
   it("keeps material reserve targets within stockpile capacity", () => {
     const world = makeWorld();
     world.stockpile.capacityPerResource = 4;
@@ -156,6 +305,18 @@ describe("settlement work planning", () => {
     expect(plan.materials.stone.targetUnits).toBe(0);
     expect(plan.materials.preferredKind).toBeNull();
     expect(plan.staffing.haulerWorkers).toBe(0);
+  });
+
+  it("packs ten unpartnered unhoused residents into two planned shelter bundles", () => {
+    const world = makeWorld();
+    world.agents.push(...Array.from({ length: 10 }, (_, index) => makeAgent("single-" + index)));
+
+    const plan = buildSettlementWorkPlan(world, noReachableFarmOrFish);
+
+    expect(plan.housing.unhoused).toBe(10);
+    expect(plan.housing.requiredShelterBundles).toBe(2);
+    expect(plan.materials.wood.targetUnits).toBe(10);
+    expect(plan.materials.stone.targetUnits).toBe(4);
   });
 
   it("returns the same plan for the same world state", () => {

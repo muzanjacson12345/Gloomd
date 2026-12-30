@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Agent, Building, Household } from "../../src/core/types";
-import { GESTATION_YEARS } from "../../src/core/lifecycle";
+import { createWorld } from "../../src/core/world-generation";
+import { getConceptionReadinessForAgent, GESTATION_YEARS } from "../../src/core/lifecycle";
 import { buildFamilyInspectorModel } from "../../src/ui/family-inspector";
 
 function makeAgent(
@@ -138,6 +139,48 @@ describe("family inspector model", () => {
 
     selected.pregnancy = { partnerId: "partner-id", conceivedAtTick: 10, progressYears: -1 };
     expect(buildFamilyInspectorModel(selected, context).pregnancy?.progressPercent).toBe(0);
+  });
+
+  it("shows the same first conception blocker as the simulation without exposing internal reproductive data", () => {
+    const world = createWorld(1092, { width: 32, height: 24 });
+    const selected = makeAgent("parent-id", {
+      householdId: "family",
+      partnerId: "partner-id",
+      reproductiveProfile: "gestational"
+    });
+    const partner = makeAgent("partner-id", {
+      householdId: "family",
+      partnerId: "parent-id",
+      reproductiveProfile: "fertilising"
+    });
+    world.agents = [selected, partner];
+    world.relationships = [{
+      id: "family-partnership",
+      firstAgentId: selected.id,
+      secondAgentId: partner.id,
+      kind: "partner",
+      strength: 100,
+      formedAtTick: 60,
+      lastContactTick: 120
+    }];
+    world.households = [makeHousehold({
+      memberIds: [selected.id, partner.id],
+      guardianIds: [selected.id, partner.id],
+      homeBuildingId: null
+    })];
+    world.stockpile.inventory.food = 100;
+
+    const readiness = getConceptionReadinessForAgent(world, selected.id);
+    const model = buildFamilyInspectorModel(selected, world);
+
+    expect(readiness.blocker).toBe("no-shared-home");
+    expect(model.conception).toMatchObject({
+      eligible: readiness.eligible,
+      blocker: readiness.blocker,
+      message: readiness.message
+    });
+    expect(JSON.stringify(model)).not.toContain("gestational");
+    expect(JSON.stringify(model)).not.toContain("fertilising");
   });
 
   it("handles legacy inhabitants with no saved family data without inventing relationships", () => {

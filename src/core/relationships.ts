@@ -73,40 +73,92 @@ function ensureHouseholdForPartners(
   second: Agent
 ): Household {
   const households = world.households ?? (world.households = []);
-  const firstHousehold = households.find(household => household.id === first.householdId);
-  const secondHousehold = households.find(household => household.id === second.householdId);
-  let household = firstHousehold ?? secondHousehold;
+  const previousHouseholds = [...new Map(
+    [first.householdId, second.householdId]
+      .filter((id): id is string => Boolean(id))
+      .map(id => {
+        const household = households.find(candidate => candidate.id === id);
+        return household ? [household.id, household] as const : null;
+      })
+      .filter((entry): entry is readonly [string, Household] => entry !== null)
+  ).values()];
 
-  if (!household) {
-    household = {
-      id: `household-${pairKey(first.id, second.id)}`,
-      memberIds: [],
-      guardianIds: [],
-      homeBuildingId: first.homeId !== null && first.homeId === second.homeId ? first.homeId : null
-    };
-    households.push(household);
-  }
-
-  if (firstHousehold && secondHousehold && firstHousehold.id !== secondHousehold.id) {
-    for (const memberId of secondHousehold.memberIds) {
-      if (!household.memberIds.includes(memberId)) household.memberIds.push(memberId);
+  // A new partnership creates a new household boundary. Only living dependent
+  // children already belonging to either partner's former household move with
+  // the couple; parents, siblings and other adults stay where they are.
+  const dependentIds = new Set<string>();
+  for (const partner of [first, second]) {
+    const former = previousHouseholds.find(household => household.id === partner.householdId);
+    if (!former) continue;
+    for (const memberId of former.memberIds) {
+      if (memberId === first.id || memberId === second.id) continue;
       const member = world.agents.find(candidate => candidate.id === memberId);
-      if (member) member.householdId = household.id;
+      if (!member?.alive) continue;
+      const stage = getLifeStage(member.ageYears);
+      const isDependent = stage === "infant" || stage === "child" || stage === "adolescent";
+      const isLinkedChild = (partner.childIds ?? []).includes(member.id) ||
+        (member.parentIds ?? []).includes(partner.id);
+      if (isDependent && isLinkedChild) dependentIds.add(member.id);
     }
-    for (const guardianId of secondHousehold.guardianIds) {
-      if (!household.guardianIds.includes(guardianId)) household.guardianIds.push(guardianId);
-    }
-    households.splice(households.indexOf(secondHousehold), 1);
   }
 
-  for (const member of [first, second]) {
-    if (!household.memberIds.includes(member.id)) household.memberIds.push(member.id);
-    if (member.alive && !household.guardianIds.includes(member.id)) household.guardianIds.push(member.id);
-    member.householdId = household.id;
+  const memberIds = [...new Set([first.id, second.id, ...dependentIds])].sort((a, b) => a.localeCompare(b));
+  const guardianIds = new Set<string>([first.id, second.id]);
+  // A biological co-parent or recorded guardian may remain responsible for a
+  // child without being moved into the new couple's household.
+  for (const former of previousHouseholds) {
+    for (const guardianId of former.guardianIds) {
+      const guardian = world.agents.find(candidate => candidate.id === guardianId);
+      if (!guardian) continue;
+      const remainsGuardian = [...dependentIds].some(childId => {
+        const child = world.agents.find(candidate => candidate.id === childId);
+        return Boolean(child && (
+          (child.parentIds ?? []).includes(guardian.id) ||
+          (guardian.childIds ?? []).includes(child.id)
+        ));
+      });
+      if (remainsGuardian) guardianIds.add(guardianId);
+    }
   }
-  return household;
+
+  const id = `household-${pairKey(first.id, second.id)}`;
+  const sharedHome = first.homeId !== null && first.homeId === second.homeId
+    ? first.homeId
+    : null;
+  const household: Household = {
+    id,
+    memberIds,
+    guardianIds: [...guardianIds].sort((a, b) => a.localeCompare(b)),
+    homeBuildingId: sharedHome
+  };
+
+  const movedMembers = new Set(memberIds);
+  for (const former of previousHouseholds) {
+    former.memberIds = former.memberIds.filter(memberId => !movedMembers.has(memberId));
+    former.guardianIds = former.guardianIds.filter(guardianId =>
+      guardianId !== first.id && guardianId !== second.id
+    );
+  }
+  // Remove only empty former household records. Any remaining parents, siblings
+  // or other relatives keep their original household and home assignment.
+  world.households = households.filter(former =>
+    former.id === id || former.memberIds.length > 0
+  );
+  const existing = world.households.find(candidate => candidate.id === id);
+  if (existing) {
+    existing.memberIds = memberIds;
+    existing.guardianIds = household.guardianIds;
+    existing.homeBuildingId = sharedHome;
+  } else {
+    world.households.push(household);
+  }
+
+  for (const memberId of memberIds) {
+    const member = world.agents.find(candidate => candidate.id === memberId);
+    if (member) member.householdId = id;
+  }
+  return existing ?? household;
 }
-
 /**
  * Bonds grow only when two living adults can actually see one another nearby.
  * Evaluation is throttled to once per simulated hour; it is independent of

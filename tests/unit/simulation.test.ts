@@ -96,6 +96,34 @@ describe("autonomous agents and consequential actions", () => {
     expect(agent.needs.energy).toBe(60);
   });
 
+  it("sleeps at its assigned shelter and uses the sheltered recovery rate", () => {
+    const world = makeWorld();
+    world.buildings.push({
+      id: "assigned-home",
+      kind: "shelter",
+      x: 5,
+      y: 5,
+      status: "complete",
+      workDone: 12,
+      workRequired: 12,
+      builderId: "builder",
+      capacity: 5
+    });
+    const agent = makeAgent({
+      x: 5,
+      y: 4,
+      homeId: "assigned-home",
+      needs: { hunger: 0, thirst: 0, energy: 20, health: 100 },
+      currentGoal: "wait"
+    });
+    world.agents.push(agent);
+
+    stepWorld(world);
+
+    expect(agent.currentGoal).toBe("sleep");
+    expect(agent.needs.energy).toBe(24);
+  });
+
   it("keeps following its current freshwater bank when another bank appears closer", () => {
     const world = makeWorld();
     const firstWater = world.tiles[1]?.[6];
@@ -677,6 +705,43 @@ describe("autonomous agents and consequential actions", () => {
     expect(completedEvents.filter((event) => event.kind === "shelter_complete")).toHaveLength(1);
   });
 
+  it("assigns the completed shelter to the builder's whole family household", () => {
+    const world = makeWorld();
+    world.stockpile.inventory = { wood: 5, stone: 2, food: 0, fish: 0 };
+    const builder = makeBuilder({ currentGoal: "build_shelter" });
+    const partner = makeAgent({
+      id: "builder-partner",
+      name: "Mira",
+      x: 3,
+      y: 1,
+      householdId: "builder-family"
+    });
+    const child = makeAgent({
+      id: "builder-child",
+      name: "Nia",
+      x: 3,
+      y: 2,
+      ageYears: 8,
+      householdId: "builder-family"
+    });
+    builder.householdId = "builder-family";
+    world.agents.push(builder, partner, child);
+    world.households = [{
+      id: "builder-family",
+      memberIds: [builder.id, partner.id, child.id],
+      guardianIds: [builder.id, partner.id],
+      homeBuildingId: null
+    }];
+
+    stepWorld(world, 13);
+
+    const home = world.buildings[0];
+    expect(home?.status).toBe("complete");
+    expect(world.households?.[0]?.homeBuildingId).toBe(home?.id);
+    expect([builder.homeId, partner.homeId, child.homeId]).toEqual([home?.id, home?.id, home?.id]);
+    expect(world.agents.filter(agent => agent.alive && agent.homeId === home?.id)).toHaveLength(3);
+  });
+
   it("does not spend shelter materials when no valid adjacent building tile exists", () => {
     const world = makeWorld();
     for (const [x, y] of [[2, 1], [1, 2], [0, 1], [1, 0]] as const) {
@@ -863,9 +928,9 @@ describe("autonomous agents and consequential actions", () => {
 
     stepWorld(world, 180);
 
-    // The shelter consumed one recipe; the remaining stone stays in the
-    // population-scaled communal reserve even though no wood source remains.
-    expect(world.stockpile.inventory).toMatchObject({ wood: 0, stone: 2 });
+    // Exactly one real housing group required one shelter recipe. The
+    // simulation no longer gathers an additional population-based reserve.
+    expect(world.stockpile.inventory).toMatchObject({ wood: 0, stone: 0 });
     expect(world.buildings.some(building => building.kind === "shelter" && building.status === "complete")).toBe(true);
     expect(builder.homeId).not.toBeNull();
     expect(world.events.some(event => event.kind === "shelter_complete")).toBe(true);

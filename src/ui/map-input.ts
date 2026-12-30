@@ -44,6 +44,7 @@ export interface MapInputHandlers {
   isSelectionMode?: () => boolean;
   onSelectionPreview?: (rect: MapDragRect | null) => void;
   onAreaSelect?: (rect: MapDragRect) => void;
+  onHover?: (point: ScreenPoint | null) => void;
 }
 
 function makeRect(start: ScreenPoint, end: ScreenPoint): MapDragRect {
@@ -75,6 +76,7 @@ export function attachMapInput(
 
   const pointerDown = (event: PointerEvent): void => {
     if (event.button !== 0) return;
+    handlers.onHover?.(null);
     pointerId = event.pointerId;
     lastX = event.clientX;
     lastY = event.clientY;
@@ -87,6 +89,14 @@ export function attachMapInput(
   };
 
   const pointerMove = (event: PointerEvent): void => {
+    if (pointerId === null) {
+      if (handlers.isSelectionMode?.()) {
+        handlers.onHover?.(null);
+      } else {
+        handlers.onHover?.(toCanvasPoint(event));
+      }
+      return;
+    }
     if (pointerId !== event.pointerId) return;
     const deltaX = event.clientX - lastX;
     const deltaY = event.clientY - lastY;
@@ -126,11 +136,17 @@ export function attachMapInput(
   const pointerCancel = (): void => {
     pointerId = null;
     selecting = false;
+    handlers.onHover?.(null);
     handlers.onSelectionPreview?.(null);
     canvas.classList.remove("is-dragging", "is-selecting");
   };
 
+  const pointerLeave = (): void => {
+    handlers.onHover?.(null);
+  };
+
   const wheel = (event: WheelEvent): void => {
+    handlers.onHover?.(null);
     event.preventDefault();
     const rect = canvas.getBoundingClientRect();
     zoomAt(
@@ -148,6 +164,7 @@ export function attachMapInput(
   canvas.addEventListener("pointermove", pointerMove);
   canvas.addEventListener("pointerup", pointerUp);
   canvas.addEventListener("pointercancel", pointerCancel);
+  canvas.addEventListener("pointerleave", pointerLeave);
   canvas.addEventListener("wheel", wheel, { passive: false });
   canvas.addEventListener("contextmenu", contextMenu);
   return () => {
@@ -155,6 +172,8 @@ export function attachMapInput(
     canvas.removeEventListener("pointermove", pointerMove);
     canvas.removeEventListener("pointerup", pointerUp);
     canvas.removeEventListener("pointercancel", pointerCancel);
+    canvas.removeEventListener("pointerleave", pointerLeave);
+    handlers.onHover?.(null);
     canvas.removeEventListener("wheel", wheel);
     canvas.removeEventListener("contextmenu", contextMenu);
   };

@@ -23,6 +23,7 @@ function restingScenario(sheltered: boolean) {
       workRequired: 12,
       builderId: agent.id
     });
+    agent.homeId = "safe-shelter";
   }
   return { world, agent };
 }
@@ -38,7 +39,7 @@ describe("shelter and recovery", () => {
     expect(outdoors.agent.needs.energy).toBe(22);
     expect(sheltered.agent.needs.energy).toBe(24);
     expect(outdoors.world.events.some((event) => event.kind === "rest")).toBe(true);
-    expect(sheltered.world.events.some((event) => event.kind === "rest")).toBe(true);
+    expect(sheltered.world.events.some((event) => event.kind === "sleep")).toBe(true);
   });
 
   it("lets inhabitants recover health faster while resting beside a shelter", () => {

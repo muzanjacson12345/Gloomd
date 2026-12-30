@@ -1,5 +1,6 @@
 import { advanceAge, advancePregnancies, careForDependants, getLifeStage, getLifeStageFoodMultiplier, resolveNaturalDeaths, reviewConceptions } from "./lifecycle";
 import { updateRelationships } from "./relationships";
+import { assignHouseholdHome, reconcileHouseholdHomes } from "./households";
 import { createRandom } from "./random";
 import { getSeasonForTick, TICKS_PER_SEASON } from "./calendar";
 import { advanceFarmPlots, canPrepareFarmPlot, clearWitheredFarmPlot, FARM_LEGUME_SELECTION_THRESHOLD, FARM_SOIL_FERTILITY_PLANTING_THRESHOLD, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
@@ -420,9 +421,11 @@ function nearestFreshwaterBank(world: WorldState, agent: Agent): Target | null {
 }
 
 function isSheltered(world: WorldState, agent: Agent): boolean {
-  return world.buildings.some((building) =>
-    building.status === "complete" && distance(agent, building) <= 1
+  if (!agent.homeId) return false;
+  const home = world.buildings.find(building =>
+    building.id === agent.homeId && building.status === "complete"
   );
+  return Boolean(home && distance(agent, home) <= 1);
 }
 
 function getReusableAdjacentPath(
@@ -442,15 +445,19 @@ function getReusableAdjacentPath(
 }
 
 export function nearestShelterRestTarget(world: WorldState, agent: Agent): Target | null {
-  if (agent.currentGoal === "rest") {
-    const stored = getReusableAdjacentPath(world, agent, (point) =>
-      world.buildings.some((building) =>
-        building.status === "complete" &&
-        Math.abs(point.x - building.x) + Math.abs(point.y - building.y) === 1
-      )
+  if (!agent.homeId) return null;
+  const home = world.buildings.find(building =>
+    building.id === agent.homeId && building.status === "complete"
+  );
+  if (!home) return null;
+
+  if (agent.currentGoal === "sleep" || agent.currentGoal === "rest") {
+    const stored = getReusableAdjacentPath(world, agent, point =>
+      Math.abs(point.x - home.x) + Math.abs(point.y - home.y) === 1
     );
     if (stored) return stored;
   }
+
   const approaches = [
     { x: 0, y: -1 },
     { x: 1, y: 0 },
@@ -458,16 +465,13 @@ export function nearestShelterRestTarget(world: WorldState, agent: Agent): Targe
     { x: -1, y: 0 }
   ];
   let best: Target | null = null;
-  for (const shelter of world.buildings) {
-    if (shelter.status !== "complete") continue;
-    for (const offset of approaches) {
-      const point = { x: shelter.x + offset.x, y: shelter.y + offset.y };
-      if (!isWalkableTile(world, point)) continue;
-      const path = findPath(world, agent, point, undefined,
+  for (const offset of approaches) {
+    const point = { x: home.x + offset.x, y: home.y + offset.y };
+    if (!isWalkableTile(world, point)) continue;
+    const path = findPath(world, agent, point, undefined,
       (from, to) => getMovementStepCost(world, agent, from, to));
-      if (path === null || path.length === 0) continue;
-      if (!best || path.length < best.path.length) best = { point, path };
-    }
+    if (path === null || path.length === 0) continue;
+    if (!best || path.length < best.path.length) best = { point, path };
   }
   return best;
 }
@@ -527,13 +531,20 @@ function runSettlementScout(
   world: WorldState,
   agent: Agent,
   emitted: WorldEvent[],
-  urgent = false
+  urgent = false,
+  allowSurplus = false
 ): boolean {
   const alreadyOnTrip = agent.explorationPhase === "outbound" || agent.explorationPhase === "returning";
   const livingPopulation = world.agents.filter((candidate) => candidate.alive).length;
   // Keep exploration visible without sending the whole settlement wandering.
   // Returning scouts are heading home, so they do not occupy an outbound slot.
-  const scoutLimit = Math.min(8, Math.max(1, Math.ceil(livingPopulation / 5)));
+  const routineScoutLimit = Math.min(8, Math.max(1, Math.ceil(livingPopulation / 5)));
+  // A spare adult may use an additional scout slot only after flexible work has
+  // exhausted food, material and existing-farm tasks. Keep the combined cap
+  // bounded at 30% of the living population and at twelve scouts.
+  const scoutLimit = allowSurplus
+    ? Math.min(livingPopulation, 12, Math.max(routineScoutLimit, Math.ceil(livingPopulation * 0.3)))
+    : routineScoutLimit;
   const activeScouts = world.agents.filter((candidate) =>
     candidate.alive && candidate.explorationPhase === "outbound"
   ).length;
@@ -673,7 +684,7 @@ function runFlexibleWork(world: WorldState, agent: Agent, emitted: WorldEvent[])
   // If no existing production or settlement task is actionable, take a bounded
   // frontier trip instead of remaining parked under an inactive job label.
   agent.currentGoal = "wait";
-  runSettlementScout(world, agent, emitted);
+  runSettlementScout(world, agent, emitted, false, true);
 }
 
 function committedMaterialCount(world: WorldState, kind: "wood" | "stone"): number {
@@ -683,25 +694,36 @@ function committedMaterialCount(world: WorldState, kind: "wood" | "stone"): numb
   );
 }
 
-function shelterMaterialReserveTarget(world: WorldState): { wood: number; stone: number } {
-  const livingPopulation = world.agents.filter((agent) => agent.alive).length;
-  if (livingPopulation === 0) return { wood: 0, stone: 0 };
+const shelterMaterialTargetCache = new WeakMap<
+  WorldState,
+  { tick: number; target: { wood: number; stone: number } }
+>();
 
-  const capacity = world.stockpile.capacityPerResource;
-  const maxCompleteBundles = Math.max(0, Math.min(
-    Math.floor(capacity / SHELTER_MATERIALS.wood),
-    Math.floor(capacity / SHELTER_MATERIALS.stone)
-  ));
-  // Keep roughly one spare shelter recipe for every three residents, even
-  // once the first homes are built, so hauling remains useful between projects.
-  const desiredBundles = Math.min(maxCompleteBundles, Math.max(1, Math.ceil(livingPopulation / 3)));
-  return {
-    wood: desiredBundles * SHELTER_MATERIALS.wood,
-    stone: desiredBundles * SHELTER_MATERIALS.stone
-  };
+function invalidateShelterMaterialTarget(world: WorldState): void {
+  shelterMaterialTargetCache.delete(world);
 }
 
-/** Keep a small population-scaled shelter-material reserve, even after everyone is housed. */
+function shelterMaterialReserveTarget(world: WorldState): { wood: number; stone: number } {
+  const cached = shelterMaterialTargetCache.get(world);
+  if (cached?.tick === world.tick) return cached.target;
+
+  // The work planner is the single source of truth for housing demand.
+  // Cache the full plan-derived target once per world tick because flexible
+  // work can be considered for many inhabitants during the same simulation step.
+  // Inventory is still checked live by materialNeededBySettlement().
+  const plan = buildSettlementWorkPlan(world, {
+    actionableFarmWorksites: 0,
+    reachableFisherCount: 0
+  });
+  const target = {
+    wood: plan.materials.wood.targetUnits,
+    stone: plan.materials.stone.targetUnits
+  };
+  shelterMaterialTargetCache.set(world, { tick: world.tick, target });
+  return target;
+}
+
+/** Returns a material need only while an actual housing/project deficit exists. */
 function materialNeededBySettlement(world: WorldState): "wood" | "stone" | null {
   const target = shelterMaterialReserveTarget(world);
   if (target.wood === 0 || target.stone === 0) return null;
@@ -1851,6 +1873,7 @@ function startShelter(
   agent.buildingId = building.id;
   agent.currentGoal = "build_shelter";
   world.buildings.push(building);
+  invalidateShelterMaterialTarget(world);
 
   emit(
     world,
@@ -1915,8 +1938,15 @@ function workOnShelter(
 
   if (building.workDone >= building.workRequired) {
     building.status = "complete";
-    agent.homeId = building.id;
+    if (agent.householdId) {
+      // A completed family shelter belongs to the whole household, not just
+      // the builder. Leave it unresolved if the whole family cannot fit.
+      assignHouseholdHome(world, agent.householdId, building.id);
+    } else {
+      agent.homeId = building.id;
+    }
     agent.buildingId = null;
+    invalidateShelterMaterialTarget(world);
     emit(
       world,
       emitted,
@@ -2039,16 +2069,26 @@ function stepAgent(
   }
 
   if (agent.needs.energy <= 20 ||
-      (agent.currentGoal === "rest" && agent.needs.energy < REST_RECOVERY_TARGET)) {
+      ((agent.currentGoal === "rest" || agent.currentGoal === "sleep") &&
+        agent.needs.energy < REST_RECOVERY_TARGET)) {
     releaseAgentWorksites(world, agent.id);
-    agent.currentGoal = "rest";
-    if (!sheltered) {
-      const shelterTarget = nearestShelterRestTarget(world, agent);
-      if (shelterTarget) {
-        moveToward(world, agent, shelterTarget);
+    const hasAssignedHome = Boolean(agent.homeId && world.buildings.some(building =>
+      building.id === agent.homeId && building.status === "complete"
+    ));
+    if (hasAssignedHome && !sheltered) {
+      agent.currentGoal = "sleep";
+      const homeTarget = nearestShelterRestTarget(world, agent);
+      if (homeTarget) {
+        moveToward(world, agent, homeTarget);
         return;
       }
+      // A blocked or unreachable assigned home does not send the inhabitant to
+      // a different household's shelter. Recover outdoors until it is reachable.
+      agent.currentGoal = "rest";
+    } else {
+      agent.currentGoal = sheltered ? "sleep" : "rest";
     }
+
     agent.destination = null;
     agent.plannedPath = [];
     const before = agent.needs.energy;
@@ -2059,9 +2099,9 @@ function stepAgent(
         world,
         emitted,
         agent,
-        "rest",
+        sheltered ? "sleep" : "rest",
         sheltered
-          ? `${agent.name} rested under shelter and recovered energy.`
+          ? `${agent.name} slept at their assigned home and recovered energy.`
           : `${agent.name} rested outdoors and slowly recovered energy.`
       );
     }
@@ -2085,8 +2125,10 @@ function stepAgent(
       return;
     }
     if (currentProject?.status === "complete") {
-      agent.homeId = currentProject.id;
+      if (agent.householdId) assignHouseholdHome(world, agent.householdId, currentProject.id);
+      else agent.homeId = currentProject.id;
       agent.buildingId = null;
+      invalidateShelterMaterialTarget(world);
     } else if (agent.buildingId !== null) {
       agent.buildingId = null;
     }
@@ -2168,7 +2210,9 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
       }
     }
     reviewWorkforce(world, emitted);
-    for (const relationship of updateRelationships(world)) {
+    if (world.tick % JOB_REVIEW_INTERVAL_TICKS === 0) reconcileHouseholdHomes(world);
+    const formedRelationships = updateRelationships(world);
+    for (const relationship of formedRelationships) {
       const first = world.agents.find(agent => agent.id === relationship.firstAgentId);
       const second = world.agents.find(agent => agent.id === relationship.secondAgentId);
       if (first && second) {
@@ -2176,6 +2220,7 @@ export function stepWorld(world: WorldState, ticks = 1): WorldEvent[] {
           first.name + " and " + second.name + " have become partners after spending time together.");
       }
     }
+    if (formedRelationships.length > 0) reconcileHouseholdHomes(world);
     reviewConceptions(world, emitted);
     advancePregnancies(world, emitted, 1);
     resolveNaturalDeaths(world, emitted);

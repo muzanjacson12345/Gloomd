@@ -4,6 +4,7 @@ describe("task-based route colours", () => {
   it("uses one shared colour for a task route and destination marker", () => {
     expect(getGoalLineColour("seek_food")).toBe(getGoalLineColour("gather"));
     expect(getGoalLineColour("seek_water")).toBe(getGoalLineColour("drink"));
+    expect(getGoalLineColour("sleep")).toBe(getGoalLineColour("rest"));
     expect(getGoalLineColour("explore")).toBe(getGoalLineColour("search_resources"));
     expect(getGoalLineColour("build_shelter")).toBe(getGoalLineColour("find_build_site"));
   });

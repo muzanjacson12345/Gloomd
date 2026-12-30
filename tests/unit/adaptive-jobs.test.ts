@@ -294,15 +294,39 @@ describe("adaptive work allocation", () => {
     expect(worker.currentGoal).toBe("explore");
   });
 
-  it("limits routine scouting to roughly one in five villagers", () => {
+  it("opens one additional distinct scout slot when all higher-priority work is covered", () => {
     const world = makeWorld();
     world.stockpile.x = 3;
     world.stockpile.y = 2;
     world.stockpile.inventory.food = 40;
     world.stockpile.inventory.wood = 20;
     world.stockpile.inventory.stone = 20;
+    world.buildings.push(
+      {
+        id: "home-a",
+        kind: "shelter",
+        x: 4,
+        y: 4,
+        status: "complete",
+        workDone: 12,
+        workRequired: 12,
+        builderId: "builder-a",
+        capacity: 5
+      },
+      {
+        id: "home-b",
+        kind: "shelter",
+        x: 12,
+        y: 12,
+        status: "complete",
+        workDone: 12,
+        workRequired: 12,
+        builderId: "builder-b",
+        capacity: 5
+      }
+    );
     const workers = Array.from({ length: 10 }, (_, index) =>
-      makeWorker("worker-" + index, "generalist", "home-" + index)
+      makeWorker("worker-" + index, "generalist", index < 5 ? "home-a" : "home-b")
     );
     workers.forEach((worker, index) => {
       worker.x = 8 + (index % 4);
@@ -312,8 +336,12 @@ describe("adaptive work allocation", () => {
 
     stepWorld(world);
 
-    expect(workers.filter((worker) => worker.explorationPhase === "outbound")).toHaveLength(2);
-    expect(workers.filter((worker) => worker.currentGoal === "wait")).toHaveLength(8);
+    const scouts = workers.filter(worker => worker.explorationPhase === "outbound");
+    expect(scouts).toHaveLength(3);
+    expect(new Set(scouts.map(worker => worker.explorationTarget
+      ? worker.explorationTarget.y * world.width + worker.explorationTarget.x
+      : -1)).size).toBe(3);
+    expect(workers.filter(worker => worker.currentGoal === "wait")).toHaveLength(7);
   });
 
   it("rotates scouting opportunities toward villagers with fewer published discoveries", () => {
@@ -336,8 +364,8 @@ describe("adaptive work allocation", () => {
     stepWorld(world);
 
     expect(workers[0]?.explorationPhase).not.toBe("outbound");
-    expect(workers.slice(1, 3).every((worker) => worker.explorationPhase === "outbound")).toBe(true);
-    expect(workers.filter((worker) => worker.explorationPhase === "outbound")).toHaveLength(2);
+    expect(workers.slice(1, 4).every((worker) => worker.explorationPhase === "outbound")).toBe(true);
+    expect(workers.filter((worker) => worker.explorationPhase === "outbound")).toHaveLength(3);
   });
 
   it("does not let returning scouts occupy an outbound scouting slot", () => {
@@ -359,15 +387,26 @@ describe("adaptive work allocation", () => {
     expect(nextScout.currentGoal).toBe("explore");
   });
 
-  it("keeps a small wood-and-stone reserve stocked even after everyone is housed", () => {
+  it("does not gather a permanent wood-and-stone reserve after everyone is housed", () => {
     const world = makeWorld();
     world.stockpile.x = 3;
     world.stockpile.y = 2;
     world.stockpile.inventory.food = 2;
-    const first = makeWorker("worker-a", "generalist", "home-a");
-    const second = makeWorker("worker-b", "generalist", "home-b");
+    const first = makeWorker("worker-a", "generalist", "shared-home");
+    const second = makeWorker("worker-b", "generalist", "shared-home");
     second.x = 2;
     second.y = 3;
+    world.buildings.push({
+      id: "shared-home",
+      kind: "shelter",
+      x: 8,
+      y: 8,
+      status: "complete",
+      workDone: 12,
+      workRequired: 12,
+      builderId: "builder",
+      capacity: 5
+    });
     world.resources.push(
       {
         id: "reserve-wood",
@@ -392,25 +431,22 @@ describe("adaptive work allocation", () => {
 
     stepWorld(world, 80);
 
-    expect(world.stockpile.inventory.wood).toBe(5);
-    expect(world.stockpile.inventory.stone).toBe(2);
-    expect(world.resources.every((resource) => resource.quantity === 0)).toBe(true);
-    expect(world.events.some((event) => event.kind === "gather_wood")).toBe(true);
-    expect(world.events.some((event) => event.kind === "gather_stone")).toBe(true);
+    expect(world.stockpile.inventory.wood).toBe(0);
+    expect(world.stockpile.inventory.stone).toBe(0);
+    expect(world.resources.map(resource => resource.quantity)).toEqual([5, 2]);
+    expect(world.events.some((event) => event.kind === "gather_wood")).toBe(false);
+    expect(world.events.some((event) => event.kind === "gather_stone")).toBe(false);
   });
 
-  it("switches workers into and out of hauling as the communal material reserve changes", () => {
+  it("switches a worker from hauling to building once the shelter recipe is funded", () => {
     const world = makeWorld();
     world.stockpile.x = 2;
     world.stockpile.y = 2;
     world.stockpile.inventory.food = 8;
-    const first = makeWorker("worker-a", "generalist", "home-a");
-    const second = makeWorker("worker-b", "generalist", "home-b");
-    first.x = 2;
-    first.y = 3;
-    second.x = 2;
-    second.y = 4;
-    world.agents.push(first, second);
+    const worker = makeWorker("worker-a", "generalist", null);
+    worker.x = 2;
+    worker.y = 3;
+    world.agents.push(worker);
     world.resources.push({
       id: "reachable-wood-for-review",
       kind: "wood",
@@ -423,8 +459,8 @@ describe("adaptive work allocation", () => {
     world.tick = 119;
 
     stepWorld(world);
-    const hauler = world.agents.find((agent) => agent.role === "hauler");
-    expect(hauler).toBeDefined();
+    expect(worker.role).toBe("hauler");
+    expect(world.events.some((event) => event.kind === "job_changed" && event.message.includes("reserve"))).toBe(true);
 
     world.stockpile.inventory.wood = 5;
     world.stockpile.inventory.stone = 2;
@@ -432,8 +468,36 @@ describe("adaptive work allocation", () => {
     world.tick = 239;
     stepWorld(world);
 
-    expect(hauler?.role).toBe("generalist");
-    expect(world.events.some((event) => event.kind === "job_changed" && event.message.includes("reserve"))).toBe(true);
+    expect(worker.role).toBe("builder");
+    expect(worker.buildingId).not.toBeNull();
+    expect(world.events.some((event) => event.kind === "job_changed" && event.message.includes("building"))).toBe(true);
+  });
+
+  it("reports no useful work when every reachable frontier is already mapped", () => {
+    const world = makeWorld();
+    world.stockpile.inventory.food = 40;
+    const worker = makeWorker("fully-mapped", "generalist", "home");
+    world.buildings.push({
+      id: "home",
+      kind: "shelter",
+      x: 8,
+      y: 8,
+      status: "complete",
+      workDone: 12,
+      workRequired: 12,
+      builderId: "builder",
+      capacity: 5
+    });
+    worker.explorationComplete = true;
+    worker.exploredTiles = Array.from({ length: world.width * world.height }, (_, index) => index);
+    worker.explorationPublishedCount = worker.exploredTiles.length;
+    world.exploredTiles = [...worker.exploredTiles];
+    world.agents.push(worker);
+
+    stepWorld(world);
+
+    expect(worker.currentGoal).toBe("wait");
+    expect(worker.explorationPhase).not.toBe("outbound");
   });
 
   it("continues scouting beyond fourteen tiles from the stockpile when the local frontier is explored", () => {
@@ -457,11 +521,35 @@ describe("adaptive work allocation", () => {
   });
 
 
-  it("gathers a larger practical reserve for a ten-person settlement", () => {
+  it("does not maintain population-proportional material reserves after a ten-person settlement is housed", () => {
     const world = makeWorld();
     world.stockpile.x = 3;
     world.stockpile.y = 2;
     world.stockpile.inventory.food = 100;
+    world.buildings.push(
+      {
+        id: "ten-person-home-a",
+        kind: "shelter",
+        x: 8,
+        y: 8,
+        status: "complete",
+        workDone: 12,
+        workRequired: 12,
+        builderId: "builder-a",
+        capacity: 5
+      },
+      {
+        id: "ten-person-home-b",
+        kind: "shelter",
+        x: 10,
+        y: 8,
+        status: "complete",
+        workDone: 12,
+        workRequired: 12,
+        builderId: "builder-b",
+        capacity: 5
+      }
+    );
     world.resources.push(
       {
         id: "ten-person-wood",
@@ -483,16 +571,21 @@ describe("adaptive work allocation", () => {
       }
     );
     world.agents.push(...Array.from({ length: 10 }, (_, index) =>
-      makeWorker("reserve-worker-" + index, "generalist", "home-" + index)
+      makeWorker(
+        "reserve-worker-" + index,
+        "generalist",
+        index < 5 ? "ten-person-home-a" : "ten-person-home-b"
+      )
     ));
     world.tick = 29;
 
     stepWorld(world, 400);
 
-    expect(world.stockpile.inventory.wood).toBe(10);
-    expect(world.stockpile.inventory.stone).toBe(4);
-    expect(world.events.some((event) => event.kind === "gather_wood")).toBe(true);
-    expect(world.events.some((event) => event.kind === "gather_stone")).toBe(true);
+    expect(world.stockpile.inventory.wood).toBe(0);
+    expect(world.stockpile.inventory.stone).toBe(0);
+    expect(world.resources.map(resource => resource.quantity)).toEqual([10, 4]);
+    expect(world.events.some((event) => event.kind === "gather_wood")).toBe(false);
+    expect(world.events.some((event) => event.kind === "gather_stone")).toBe(false);
   });
 
 

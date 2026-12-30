@@ -10,6 +10,7 @@ describe("readable inhabitant activity", () => {
     ["seek_water", "Finding water"],
     ["drink", "Drinking"],
     ["rest", "Resting"],
+    ["sleep", "Sleeping at home"],
     ["explore", "Exploring"],
     ["gather_wood", "Gathering wood"],
     ["gather_stone", "Gathering stone"],
@@ -26,7 +27,7 @@ describe("readable inhabitant activity", () => {
     ["tend_crop", "Tending crops"],
     ["harvest_crop", "Harvesting crops"],
     ["wait_for_crops", "Waiting for crops to grow"],
-    ["wait", "Idle — no useful task available nearby"]
+    ["wait", "No useful work reachable"]
   ];
 
   it.each(cases)("translates %s into a clear current activity", (goal, label) => {

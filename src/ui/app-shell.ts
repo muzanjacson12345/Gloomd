@@ -7,6 +7,7 @@ export interface NeedDisplay { fill: HTMLElement; value: HTMLElement; }
 
 export interface AppShell {
   canvas: HTMLCanvasElement;
+  worldTooltip: HTMLElement;
   drawer: HTMLElement;
   drawerTitle: HTMLElement;
   drawerCloseButton: HTMLButtonElement;
@@ -84,6 +85,7 @@ export function createAppShell(root: HTMLElement): AppShell {
   root.innerHTML = `
     <section class="world-app" aria-label="GLOOMD living world">
       <canvas class="world-map" id="world-map" aria-label="Top-down living world map"></canvas>
+      <div id="world-hover-tooltip" class="world-hover-tooltip" role="status" aria-live="polite" hidden></div>
       <header class="top-hud">
         <div class="brand-lockup"><span class="brand-glyph">G</span><span class="brand-name">GLOOMD</span><span class="brand-subtitle">LIVING WORLD / 001</span></div>
         <div class="world-readouts">
@@ -331,6 +333,7 @@ export function createAppShell(root: HTMLElement): AppShell {
 
   return {
     canvas: required<HTMLCanvasElement>("#world-map"),
+    worldTooltip: required("#world-hover-tooltip"),
     drawer: required("#world-drawer"),
     drawerTitle: required("#drawer-title"),
     drawerCloseButton: required<HTMLButtonElement>("#drawer-close"),

@@ -1,10 +1,11 @@
-import type { Agent, Building, Household, LifeStage } from "../core/types";
-import { DEFAULT_SHELTER_CAPACITY, GESTATION_YEARS, getLifeStage } from "../core/lifecycle";
+import type { Agent, Building, Household, LifeStage, WorldState } from "../core/types";
+import { DEFAULT_SHELTER_CAPACITY, GESTATION_YEARS, getConceptionReadinessForAgent, getLifeStage, type ConceptionReadiness } from "../core/lifecycle";
 
 export interface FamilyInspectorContext {
   agents: readonly Agent[];
   households?: readonly Household[];
   buildings?: readonly Building[];
+  world?: WorldState;
 }
 
 export interface HouseholdInspectorSummary {
@@ -27,6 +28,7 @@ export interface FamilyInspectorModel {
   children: string[];
   household: HouseholdInspectorSummary;
   pregnancy: PregnancyInspectorSummary | null;
+  conception: ConceptionReadiness | null;
 }
 
 function personLabel(id: string, agentsById: ReadonlyMap<string, Agent>): string {
@@ -100,6 +102,11 @@ export function buildFamilyInspectorModel(
   const pregnancyProgress = pregnancy && Number.isFinite(pregnancy.progressYears)
     ? pregnancy.progressYears / GESTATION_YEARS
     : 0;
+  const world = context.world ??
+    ("tick" in context && "stockpile" in context ? context as WorldState : null);
+  const conception = world && !pregnancy && (getLifeStage(age) === "adult" || getLifeStage(age) === "elder")
+    ? getConceptionReadinessForAgent(world, agent.id)
+    : null;
 
   return {
     lifeStage: getLifeStage(age),
@@ -113,7 +120,8 @@ export function buildFamilyInspectorModel(
           progressPercent: Math.round(Math.max(0, Math.min(1, pregnancyProgress)) * 100),
           partner: personLabel(pregnancy.partnerId, agentsById)
         }
-      : null
+      : null,
+    conception
   };
 }
 
@@ -144,6 +152,9 @@ export function renderFamilyInspector(target: HTMLElement, model: FamilyInspecto
   appendRow(target, "PARENTS", model.parents.length > 0 ? model.parents.join(" · ") : "NONE RECORDED");
   appendRow(target, "CHILDREN", model.children.length > 0 ? model.children.join(" · ") : "NONE RECORDED");
   appendRow(target, "HOUSEHOLD", model.household.label);
+  if (model.conception) {
+    appendRow(target, "FAMILY GROWTH", model.conception.message);
+  }
 
   if (model.pregnancy) {
     const section = document.createElement("div");

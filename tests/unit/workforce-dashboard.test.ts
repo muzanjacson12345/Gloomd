@@ -70,7 +70,27 @@ describe("workforce dashboard model", () => {
 
     expect(model.farmers.travelling).toBe(1);
     expect(model.farmers.working).toBe(0);
-    expect(model.farmers.idle).toBe(2);
+    expect(model.farmers.waitingForCrops).toBe(1);
+    expect(model.farmers.idle).toBe(1);
+  });
+
+  it("reports sleeping, resting, waiting for crops and genuine no-task separately", () => {
+    const model = buildWorkforceDashboard([
+      makeAgent("sleeping", "farmer", healthyNeeds, { currentGoal: "sleep" }),
+      makeAgent("resting", "farmer", healthyNeeds, { currentGoal: "rest" }),
+      makeAgent("waiting-crops", "farmer", healthyNeeds, { currentGoal: "wait_for_crops" }),
+      makeAgent("no-task", "farmer", healthyNeeds, { currentGoal: "wait" }),
+      makeAgent("working", "farmer", healthyNeeds, { currentGoal: "tend_crop" })
+    ]);
+
+    expect(model.farmers).toMatchObject({
+      working: 1,
+      travelling: 0,
+      sleeping: 1,
+      resting: 1,
+      waitingForCrops: 1,
+      idle: 1
+    });
   });
 
   it("counts all farm stages and clamps invalid seed-bank values", () => {
@@ -115,7 +135,7 @@ describe("workforce dashboard model", () => {
   it("returns finite zero percentages and stable summaries for an empty settlement", () => {
     const model = buildWorkforceDashboard([], [], Number.NaN);
     expect(model.livingCount).toBe(0);
-    expect(model.farmers).toMatchObject({ count: 0, percentage: 0, working: 0, travelling: 0, idle: 0 });
+    expect(model.farmers).toMatchObject({ count: 0, percentage: 0, working: 0, travelling: 0, sleeping: 0, resting: 0, waitingForCrops: 0, idle: 0 });
     expect(model.occupations.every(item => item.percentage === 0)).toBe(true);
     expect(model.seedBank).toBe(0);
     expect(model.pregnantCount).toBe(0);

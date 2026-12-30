@@ -119,44 +119,176 @@ function getHomeForConception(world: WorldState, household: Household) {
   ) ?? null;
 }
 
-/** Starts one pregnancy only when the couple has real food, health and housing capacity. */
+export type ConceptionBlocker =
+  | "inhabitant-unavailable"
+  | "partner-unavailable"
+  | "no-partner"
+  | "eligible-age"
+  | "incompatible-pair"
+  | "not-partnered"
+  | "close-relatives"
+  | "health-too-low"
+  | "pregnancy-active"
+  | "birth-cooldown"
+  | "population-limit"
+  | "food-reserves"
+  | "no-household"
+  | "different-household"
+  | "household-membership"
+  | "no-shared-home"
+  | "shelter-full";
+
+export interface ConceptionReadiness {
+  eligible: boolean;
+  blocker: ConceptionBlocker | null;
+  message: string;
+}
+
+const CONCEPTION_BLOCKER_MESSAGES: Record<ConceptionBlocker, string> = {
+  "inhabitant-unavailable": "This inhabitant is not available for family planning.",
+  "partner-unavailable": "The recorded partner is not currently available.",
+  "no-partner": "No partner is recorded.",
+  "eligible-age": "The partners are outside the eligible age range.",
+  "incompatible-pair": "The couple does not currently meet the biological eligibility requirements.",
+  "not-partnered": "A mutual partnership is required before conception.",
+  "close-relatives": "Close relatives cannot conceive together.",
+  "health-too-low": "Both partners need health of at least 70.",
+  "pregnancy-active": "A pregnancy is already in progress.",
+  "birth-cooldown": "The household is still in the recovery period after a birth.",
+  "population-limit": "The settlement has reached its safe population limit.",
+  "food-reserves": "Food reserves are not stable enough yet.",
+  "no-household": "A shared household is required.",
+  "different-household": "Both partners must belong to the same household.",
+  "household-membership": "Both partners must be recorded as members of their household.",
+  "no-shared-home": "A completed shared household shelter is required.",
+  "shelter-full": "The shared shelter has no room for another child."
+};
+
+function conceptionBlocked(blocker: ConceptionBlocker): ConceptionReadiness {
+  return {
+    eligible: false,
+    blocker,
+    message: CONCEPTION_BLOCKER_MESSAGES[blocker]
+  };
+}
+
+function conceptionReady(): ConceptionReadiness {
+  return {
+    eligible: true,
+    blocker: null,
+    message: "Current health, food and household conditions allow conception."
+  };
+}
+
+/** One authoritative, side-effect-free evaluation shared by simulation and inspection. */
+export function getConceptionReadiness(
+  world: WorldState,
+  gestationalAgentId: string,
+  partnerId: string
+): ConceptionReadiness {
+  const gestational = world.agents.find(agent => agent.id === gestationalAgentId);
+  const partner = world.agents.find(agent => agent.id === partnerId);
+  if (!gestational || !gestational.alive) return conceptionBlocked("inhabitant-unavailable");
+  if (!partner || !partner.alive || gestational.id === partner.id) {
+    return conceptionBlocked("partner-unavailable");
+  }
+
+  if (getLifeStage(gestational.ageYears) !== "adult" ||
+      gestational.ageYears > 45 ||
+      partner.ageYears < 18 || partner.ageYears > 80 ||
+      getLifeStage(partner.ageYears) === "infant" ||
+      getLifeStage(partner.ageYears) === "child" ||
+      getLifeStage(partner.ageYears) === "adolescent") {
+    return conceptionBlocked("eligible-age");
+  }
+
+  if (gestational.reproductiveProfile !== "gestational" ||
+      partner.reproductiveProfile !== "fertilising") {
+    return conceptionBlocked("incompatible-pair");
+  }
+
+  if (gestational.partnerId !== partner.id || partner.partnerId !== gestational.id ||
+      !getPartnerRelationship(world, gestational.id, partner.id)) {
+    return conceptionBlocked("not-partnered");
+  }
+  if (isCloseRelative(gestational, partner)) return conceptionBlocked("close-relatives");
+
+  if (gestational.needs.health < 70 || partner.needs.health < 70) {
+    return conceptionBlocked("health-too-low");
+  }
+  if (gestational.pregnancy || partner.pregnancy) {
+    return conceptionBlocked("pregnancy-active");
+  }
+  if ((gestational.lastBirthTick ?? -MIN_BIRTH_INTERVAL_TICKS) + MIN_BIRTH_INTERVAL_TICKS > world.tick) {
+    return conceptionBlocked("birth-cooldown");
+  }
+  if (world.agents.filter(agent => agent.alive).length >= MAX_LIVING_POPULATION) {
+    return conceptionBlocked("population-limit");
+  }
+  if (getFoodDaysOfCover(world) < MIN_FOOD_COVER_FOR_CONCEPTION_DAYS) {
+    return conceptionBlocked("food-reserves");
+  }
+
+  const household = getHousehold(world, gestational);
+  if (!household) return conceptionBlocked("no-household");
+  if (household.id !== partner.householdId) return conceptionBlocked("different-household");
+  if (!household.memberIds.includes(gestational.id) ||
+      !household.memberIds.includes(partner.id)) {
+    return conceptionBlocked("household-membership");
+  }
+
+  const home = getHomeForConception(world, household);
+  if (!home) return conceptionBlocked("no-shared-home");
+  const capacity = Number.isInteger(home.capacity) && (home.capacity ?? 0) > 0
+    ? home.capacity!
+    : DEFAULT_SHELTER_CAPACITY;
+  const householdMembers = new Set(household.memberIds);
+  const occupants = world.agents.filter(agent =>
+    agent.alive && (agent.homeId === home.id || householdMembers.has(agent.id))
+  ).length;
+  if (occupants >= capacity) return conceptionBlocked("shelter-full");
+
+  return conceptionReady();
+}
+
+/** Resolves the eligible pair for a selected person without displaying private biological capabilities. */
+export function getConceptionReadinessForAgent(
+  world: WorldState,
+  agentId: string
+): ConceptionReadiness {
+  const agent = world.agents.find(candidate => candidate.id === agentId);
+  if (!agent || !agent.alive) return conceptionBlocked("inhabitant-unavailable");
+  if (!agent.partnerId) return conceptionBlocked("no-partner");
+  const recordedPartner = world.agents.find(candidate => candidate.id === agent.partnerId);
+  if (!recordedPartner || !recordedPartner.alive) return conceptionBlocked("partner-unavailable");
+
+  const gestational = agent.reproductiveProfile === "gestational"
+    ? agent
+    : recordedPartner.reproductiveProfile === "gestational"
+      ? recordedPartner
+      : null;
+  const fertilising = agent.reproductiveProfile === "fertilising"
+    ? agent
+    : recordedPartner.reproductiveProfile === "fertilising"
+      ? recordedPartner
+      : null;
+  if (!gestational || !fertilising || gestational.id === fertilising.id) {
+    return conceptionBlocked("incompatible-pair");
+  }
+  return getConceptionReadiness(world, gestational.id, fertilising.id);
+}
+
+/** Starts one pregnancy only when the shared eligibility evaluator says conditions are safe. */
 export function tryConceive(
   world: WorldState,
   gestationalAgentId: string,
   partnerId: string
 ): boolean {
+  const readiness = getConceptionReadiness(world, gestationalAgentId, partnerId);
+  if (!readiness.eligible) return false;
   const gestational = world.agents.find(agent => agent.id === gestationalAgentId);
   const partner = world.agents.find(agent => agent.id === partnerId);
-  if (!gestational || !partner || gestational.id === partner.id ||
-      !gestational.alive || !partner.alive) return false;
-  if (getLifeStage(gestational.ageYears) !== "adult" ||
-      gestational.ageYears > 45 ||
-      (partner.ageYears < 18 || partner.ageYears > 80) ||
-      getLifeStage(partner.ageYears) === "infant" ||
-      getLifeStage(partner.ageYears) === "child" ||
-      getLifeStage(partner.ageYears) === "adolescent") return false;
-  if (gestational.reproductiveProfile !== "gestational" ||
-      partner.reproductiveProfile !== "fertilising") return false;
-  if (gestational.partnerId !== partner.id || partner.partnerId !== gestational.id ||
-      !getPartnerRelationship(world, gestational.id, partner.id) ||
-      isCloseRelative(gestational, partner)) return false;
-  if (gestational.needs.health < 70 || partner.needs.health < 70 ||
-      gestational.pregnancy || partner.pregnancy) return false;
-  if ((gestational.lastBirthTick ?? -MIN_BIRTH_INTERVAL_TICKS) + MIN_BIRTH_INTERVAL_TICKS > world.tick) return false;
-  if (world.agents.filter(agent => agent.alive).length >= MAX_LIVING_POPULATION) return false;
-  if (getFoodDaysOfCover(world) < MIN_FOOD_COVER_FOR_CONCEPTION_DAYS) return false;
-
-  const household = getHousehold(world, gestational);
-  if (!household || household.id !== partner.householdId ||
-      !household.memberIds.includes(gestational.id) ||
-      !household.memberIds.includes(partner.id)) return false;
-  const home = getHomeForConception(world, household);
-  if (!home) return false;
-  const capacity = Number.isInteger(home.capacity) && (home.capacity ?? 0) > 0
-    ? home.capacity!
-    : DEFAULT_SHELTER_CAPACITY;
-  const occupants = world.agents.filter(agent => agent.alive && agent.homeId === home.id).length;
-  if (occupants >= capacity) return false;
+  if (!gestational || !partner) return false;
 
   gestational.pregnancy = {
     partnerId: partner.id,
@@ -165,7 +297,6 @@ export function tryConceive(
   };
   return true;
 }
-
 /** Consider conception once per simulated day; randomness is derived from the world seed and pair. */
 export function reviewConceptions(world: WorldState, emitted: WorldEvent[]): Agent[] {
   if (world.tick <= 0 || world.tick % 1_440 !== 0) return [];

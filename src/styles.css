@@ -25,6 +25,34 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 }
 .world-map.is-dragging { cursor: grabbing; }
 
+.world-hover-tooltip {
+  position: absolute;
+  z-index: 8;
+  width: max-content;
+  min-width: 190px;
+  max-width: min(270px, calc(100vw - 24px));
+  padding: 10px 11px;
+  border: 1px solid rgba(212, 188, 131, .32);
+  border-radius: 6px;
+  background: rgba(16, 24, 19, .96);
+  color: var(--ink);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .32);
+  pointer-events: none;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.world-hover-tooltip[hidden] { display: none; }
+.world-hover-heading { display: grid; gap: 3px; padding-bottom: 7px; border-bottom: 1px solid var(--line); }
+.world-hover-title { color: #e6dfc8; font-family: Georgia, serif; font-size: 13px; font-weight: 600; }
+.world-hover-meta { color: #869284; font-size: 7px; font-weight: 700; letter-spacing: .12em; }
+.world-hover-rows { display: grid; gap: 6px; padding-top: 8px; }
+.world-hover-row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.world-hover-row > span { color: #98a493; font-size: 8px; letter-spacing: .08em; }
+.world-hover-row > strong { color: #dbe0cf; font-size: 9px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.world-hover-progress { padding: 0 0 2px; }
+.world-hover-progress-track { height: 5px; overflow: hidden; border-radius: 5px; background: rgba(255,255,255,.1); }
+.world-hover-progress-fill { height: 100%; border-radius: inherit; background: #9eaf82; transition: width .18s ease; }
+
 .top-hud {
   position: absolute; z-index: 5; top: 18px; left: 20px; right: 20px;
   display: flex; align-items: center; justify-content: space-between; gap: 18px;

@@ -43,6 +43,9 @@ export interface WorkforceDashboardModel {
     energy: ConditionCounts;
     working: number;
     travelling: number;
+    sleeping: number;
+    resting: number;
+    waitingForCrops: number;
     idle: number;
   };
   activities: ActivityMetric[];
@@ -56,7 +59,6 @@ const ROLES: readonly AgentRole[] = [
 
 const NEEDS: readonly NeedKind[] = ["health", "hunger", "thirst", "energy"];
 const LIFE_STAGES: readonly LifeStage[] = ["infant", "child", "adolescent", "adult", "elder"];
-const IDLE_GOALS = new Set<AgentGoal>(["wait", "wait_for_crops", "rest"]);
 
 function emptyConditions(): ConditionCounts {
   return { healthy: 0, strained: 0, critical: 0 };
@@ -128,9 +130,15 @@ export function buildWorkforceDashboard(
 
   let working = 0;
   let travelling = 0;
+  let sleeping = 0;
+  let resting = 0;
+  let waitingForCrops = 0;
   let idle = 0;
   for (const farmer of farmers) {
-    if (IDLE_GOALS.has(farmer.currentGoal)) idle += 1;
+    if (farmer.currentGoal === "sleep") sleeping += 1;
+    else if (farmer.currentGoal === "rest") resting += 1;
+    else if (farmer.currentGoal === "wait_for_crops") waitingForCrops += 1;
+    else if (farmer.currentGoal === "wait") idle += 1;
     else if (farmer.destination) travelling += 1;
     else working += 1;
   }
@@ -150,6 +158,9 @@ export function buildWorkforceDashboard(
       energy: summariseCondition(farmers, "energy"),
       working,
       travelling,
+      sleeping,
+      resting,
+      waitingForCrops,
       idle
     },
     activities,

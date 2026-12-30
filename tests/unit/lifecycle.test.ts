@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createWorld } from "../../src/core/world-generation";
 import { stepWorld } from "../../src/core/simulation";
-import { advanceAge, getLifeStage, getLifeStageFoodMultiplier, setLifeCycleRate, tryConceive, advancePregnancies, TICKS_PER_SIMULATED_YEAR } from "../../src/core/lifecycle";
+import { advanceAge, getLifeStage, getLifeStageFoodMultiplier, getConceptionReadiness, getConceptionReadinessForAgent, setLifeCycleRate, tryConceive, advancePregnancies, TICKS_PER_SIMULATED_YEAR } from "../../src/core/lifecycle";
 import type { Agent } from "../../src/core/types";
 
 function makeAgent(id: string, ageYears: number, alive = true): Agent {
@@ -142,6 +142,58 @@ describe("pregnancy, birth and dependent life stages", () => {
     world.stockpile.inventory.food = 0;
     expect(tryConceive(world, mother.id, partner.id)).toBe(false);
     expect(mother.pregnancy).toBeNull();
+  });
+
+  it("uses the same conception readiness result for simulation and both partners", () => {
+    const { world, mother, partner } = makeFamilyWorld();
+    const readiness = getConceptionReadiness(world, mother.id, partner.id);
+
+    expect(readiness).toMatchObject({ eligible: true, blocker: null });
+    expect(getConceptionReadinessForAgent(world, mother.id)).toEqual(readiness);
+    expect(getConceptionReadinessForAgent(world, partner.id)).toEqual(readiness);
+    expect(tryConceive(world, mother.id, partner.id)).toBe(true);
+    expect(getConceptionReadiness(world, mother.id, partner.id).blocker).toBe("pregnancy-active");
+  });
+
+  it.each([
+    ["no-shared-home", (world: ReturnType<typeof makeFamilyWorld>["world"]) => {
+      world.households![0]!.homeBuildingId = null;
+    }],
+    ["shelter-full", (world: ReturnType<typeof makeFamilyWorld>["world"]) => {
+      world.buildings[0]!.capacity = 2;
+    }],
+    ["food-reserves", (world: ReturnType<typeof makeFamilyWorld>["world"]) => {
+      world.stockpile.inventory.food = 0;
+    }],
+    ["health-too-low", (world: ReturnType<typeof makeFamilyWorld>["world"]) => {
+      world.agents[0]!.needs.health = 69;
+    }],
+    ["birth-cooldown", (world: ReturnType<typeof makeFamilyWorld>["world"]) => {
+      world.agents[0]!.lastBirthTick = world.tick;
+    }],
+    ["population-limit", (world: ReturnType<typeof makeFamilyWorld>["world"]) => {
+      for (let index = 0; index < 98; index += 1) {
+        world.agents.push(makeAgent("extra-" + index, 30));
+      }
+    }]
+  ] as const)("reports %s as the first conception blocker and rejects conception", (blocker, change) => {
+    const { world, mother, partner } = makeFamilyWorld();
+    change(world);
+    const readiness = getConceptionReadiness(world, mother.id, partner.id);
+    expect(readiness).toMatchObject({ eligible: false, blocker });
+    expect(tryConceive(world, mother.id, partner.id)).toBe(false);
+  });
+
+  it("reports when a selected adult has no recorded partner without exposing reproductive profile", () => {
+    const world = createWorld(992, { width: 32, height: 24 });
+    const adult = makeAgent("single-adult", 28);
+    adult.reproductiveProfile = "gestational";
+    world.agents = [adult];
+
+    expect(getConceptionReadinessForAgent(world, adult.id)).toMatchObject({
+      eligible: false,
+      blocker: "no-partner"
+    });
   });
 
   it("advances pregnancy using only the life-cycle multiplier", () => {

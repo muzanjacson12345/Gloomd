@@ -14,6 +14,7 @@ const GOAL_LABELS: Record<AgentGoal, string> = {
   seek_water: "Finding water",
   drink: "Drinking",
   rest: "Resting",
+  sleep: "Sleeping at home",
   explore: "Exploring",
   gather_wood: "Gathering wood",
   gather_stone: "Gathering stone",
@@ -31,7 +32,7 @@ const GOAL_LABELS: Record<AgentGoal, string> = {
   harvest_crop: "Harvesting crops",
   clear_failed_field: "Clearing a failed field",
   wait_for_crops: "Waiting for crops to grow",
-  wait: "Idle — no useful task available nearby"
+  wait: "No useful work reachable"
 };
 
 export function formatAgentGoal(goal: AgentGoal): string {

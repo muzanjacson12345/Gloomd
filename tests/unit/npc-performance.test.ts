@@ -45,20 +45,40 @@ describe("NPC simulation performance safeguards", () => {
     expect(target?.path).toBe(savedPath);
   });
 
-  it("reuses a valid shelter approach during consecutive rest ticks", () => {
+  it("reuses a valid approach to the inhabitant's assigned home during sleep", () => {
     const world = makeWorld();
-    world.buildings.push({
-      id: "home", kind: "shelter", x: 5, y: 5, status: "complete",
-      workDone: 12, workRequired: 12, builderId: "builder"
-    });
+    world.buildings.push(
+      {
+        id: "home", kind: "shelter", x: 5, y: 5, status: "complete",
+        workDone: 12, workRequired: 12, builderId: "builder"
+      },
+      {
+        id: "stranger-home", kind: "shelter", x: 1, y: 3, status: "complete",
+        workDone: 12, workRequired: 12, builderId: "other-builder"
+      }
+    );
     const savedPath = [{ x: 2, y: 1 }, { x: 3, y: 2 }, { x: 4, y: 3 }, { x: 5, y: 4 }];
     const agent = makeAgent("tired", 1, 1, {
-      currentGoal: "rest", destination: { x: 5, y: 4 }, plannedPath: savedPath
+      currentGoal: "sleep",
+      homeId: "home",
+      destination: { x: 5, y: 4 },
+      plannedPath: savedPath
     });
     world.agents.push(agent);
     const target = nearestShelterRestTarget(world, agent);
     expect(target?.point).toEqual({ x: 5, y: 4 });
     expect(target?.path).toBe(savedPath);
+  });
+
+  it("does not send an unhoused inhabitant to a stranger's shelter to rest", () => {
+    const world = makeWorld();
+    world.buildings.push({
+      id: "stranger-home", kind: "shelter", x: 2, y: 1, status: "complete",
+      workDone: 12, workRequired: 12, builderId: "other-builder"
+    });
+    const agent = makeAgent("unhoused", 1, 1, { currentGoal: "rest", homeId: null });
+    world.agents.push(agent);
+    expect(nearestShelterRestTarget(world, agent)).toBeNull();
   });
 
   it("updates occupied-tile lookup as each inhabitant commits a move", () => {
