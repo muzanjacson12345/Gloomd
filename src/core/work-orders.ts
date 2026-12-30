@@ -7,6 +7,7 @@ export interface WorkOrderCandidate {
   targetId: string;
   targetX: number;
   targetY: number;
+  path?: { x: number; y: number }[];
   kind: WorkOrderKind;
   goal: AgentGoal;
   /** Settlement urgency on a 0–100 scale. Urgency intentionally dominates other preferences. */
@@ -72,8 +73,14 @@ export function scoreWorkOrderCandidate(candidate: WorkOrderCandidate): number {
  * Deterministic greedy matching. Each inhabitant receives at most one order,
  * and each exclusive target can be claimed by at most one inhabitant.
  */
+export interface WorkOrderLimits {
+  byKind?: Partial<Record<WorkOrderKind, number>>;
+  maxTotal?: number;
+}
+
 export function assignWorkOrders(
-  candidates: readonly WorkOrderCandidate[]
+  candidates: readonly WorkOrderCandidate[],
+  limits: WorkOrderLimits = {}
 ): AssignedWorkOrder[] {
   const ranked = candidates
     .map(normalise)
@@ -89,13 +96,24 @@ export function assignWorkOrders(
 
   const assignedAgents = new Set<string>();
   const assignedTargets = new Set<string>();
+  const assignedKinds = new Map<WorkOrderKind, number>();
   const assignments: AssignedWorkOrder[] = [];
+  const maxTotal = Number.isFinite(limits.maxTotal)
+    ? Math.max(0, Math.floor(limits.maxTotal as number))
+    : Number.POSITIVE_INFINITY;
 
   for (const candidate of ranked) {
-    const targetKey = candidate.kind + "\u0000" + candidate.targetId;
-    if (assignedAgents.has(candidate.agentId) || assignedTargets.has(targetKey)) continue;
+    if (assignments.length >= maxTotal) break;
+    const targetKey = candidate.kind + "\\u0000" + candidate.targetId;
+    const kindLimit = limits.byKind?.[candidate.kind];
+    if (assignedAgents.has(candidate.agentId) || assignedTargets.has(targetKey) ||
+        (kindLimit !== undefined &&
+          (assignedKinds.get(candidate.kind) ?? 0) >= Math.max(0, Math.floor(kindLimit)))) {
+      continue;
+    }
     assignedAgents.add(candidate.agentId);
     assignedTargets.add(targetKey);
+    assignedKinds.set(candidate.kind, (assignedKinds.get(candidate.kind) ?? 0) + 1);
     assignments.push(candidate);
   }
 

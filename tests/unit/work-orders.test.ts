@@ -116,4 +116,22 @@ describe("target-based work-order matching", () => {
       candidate({ requestedUnits: -3 })
     ])).toEqual([]);
   });
+
+  it("respects per-kind and total staffing limits", () => {
+    const assignments = assignWorkOrders([
+      candidate({ agentId: "food-a", targetId: "food-a", kind: "food", priority: 100 }),
+      candidate({ agentId: "food-b", targetId: "food-b", kind: "food", priority: 99 }),
+      candidate({ agentId: "fish-a", targetId: "fish-a", kind: "fish", goal: "seek_fish", priority: 98 }),
+      candidate({ agentId: "wood-a", targetId: "wood-a", kind: "wood", goal: "gather_wood", priority: 97 })
+    ], { byKind: { food: 1, fish: 1, wood: 2 }, maxTotal: 2 });
+    expect(assignments).toHaveLength(2);
+    expect(assignments.filter((order) => order.kind === "food")).toHaveLength(1);
+    expect(assignments.filter((order) => order.kind === "fish")).toHaveLength(1);
+  });
+
+  it("preserves the target path in the assigned order", () => {
+    const path = [{ x: 4, y: 5 }, { x: 5, y: 5 }];
+    const assignments = assignWorkOrders([candidate({ path })]);
+    expect(assignments[0]?.path).toEqual(path);
+  });
 });

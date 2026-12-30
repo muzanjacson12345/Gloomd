@@ -3,6 +3,8 @@ import { getSeasonForTick, TICKS_PER_SEASON } from "./calendar";
 import { advanceFarmPlots, canPrepareFarmPlot, clearWitheredFarmPlot, FARM_LEGUME_SELECTION_THRESHOLD, FARM_SOIL_FERTILITY_PLANTING_THRESHOLD, FARM_TEND_INTERVAL_TICKS, getFarmPlots, getFarmSeedBank, harvestFarmPlot, MAX_FARM_PLOTS, plantFarmPlot, prepareFarmPlot, tendFarmPlot } from "./farming";
 import { isResourceHarvestable, takeResource } from "./resources";
 import { buildSettlementWorkPlan, FOOD_BUFFER_PER_INHABITANT, SHELTER_MATERIALS } from "./work-planning";
+import { assignWorkOrders } from "./work-orders";
+import type { WorkOrderCandidate, WorkOrderKind } from "./work-orders";
 import { depositToStockpile, withdrawMaterialBundle } from "./stockpile";
 import {
   addFood,
@@ -632,6 +634,14 @@ function runSettlementScout(
 }
 
 function runFlexibleWork(world: WorldState, agent: Agent, emitted: WorldEvent[]): void {
+  // A concrete material order outranks opportunistic fallback gathering. Survival
+  // and delivery have already been handled by stepAgent before reaching here.
+  const reservedMaterial = getReservedMaterialTarget(world, agent);
+  if (reservedMaterial) {
+    gatherHaulerMaterial(world, agent, reservedMaterial.kind, emitted);
+    return;
+  }
+
   const foodNeeded = committedFoodUnits(world) < sharedFoodReserveTarget(world);
   if (foodNeeded && gatherMealUnit(world, agent, emitted)) return;
 
@@ -1451,8 +1461,6 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
     agent.buildingId === null &&
     agent.explorationPhase !== "outbound" &&
     agent.explorationPhase !== "returning" &&
-    // Keep useful claims stable, but do not let a stale claim block a worker
-    // after the settlement has already met the resource demand.
     !hasUsefulWorkReservation(world, agent) &&
     world.tick - (agent.roleChangedTick ?? 0) >= MINIMUM_JOB_TENURE_TICKS
   );
@@ -1464,58 +1472,136 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
     actionableFarmWorksites,
     reachableFisherCount: 0
   });
-  // Agent-specific perception/pathfinding stays in the simulation. The plan
-  // supplies the actual food deficit that determines whether fish scouting is useful.
   const reachableFisherCandidates = basePlan.food.desiredWorkers > 0
     ? living.filter((agent) => nearestFish(world, agent, true) !== null)
     : [];
-  const reachableFisherIds = new Set(reachableFisherCandidates.map((agent) => agent.id));
   const plan = buildSettlementWorkPlan(world, {
     actionableFarmWorksites,
     reachableFisherCount: reachableFisherCandidates.length
   });
 
-  const fisherWorkers = plan.staffing.fisherWorkers;
-  const farmerWorkers = plan.staffing.farmerWorkers;
-  const foragerWorkers = plan.staffing.foragerWorkers;
-  const builderWorkers = plan.staffing.builderWorkers;
-  const haulerWorkers = plan.staffing.haulerWorkers;
-  const preferredMaterial = plan.materials.preferredKind;
+  const lockedForagers = locked.filter((agent) => agent.role === "forager").length;
+  const lockedFishers = locked.filter((agent) => agent.role === "fisher").length;
+  const lockedHaulers = locked.filter((agent) => agent.role === "hauler").length;
+  const lockedFarmers = locked.filter((agent) => agent.role === "farmer").length;
+  const lockedBuilders = locked.filter((agent) => agent.role === "builder").length;
+  const foodSlots = Math.max(0, plan.staffing.foragerWorkers - lockedForagers);
+  const fishSlots = Math.max(0, plan.staffing.fisherWorkers - lockedFishers);
+  const materialSlots = Math.max(0, plan.staffing.haulerWorkers - lockedHaulers);
+  const limits = {
+    byKind: { food: foodSlots, fish: fishSlots, wood: materialSlots, stone: materialSlots },
+    maxTotal: foodSlots + fishSlots + materialSlots
+  };
 
-  const fillRole = (
+  const roleAffinity = (agent: Agent, role: AgentRole): number => {
+    if (agent.role === role) return 1;
+    if (agent.role === "generalist") return 0.45;
+    return 0.2;
+  };
+  const candidates: WorkOrderCandidate[] = [];
+  const addCandidate = (
+    agent: Agent,
+    kind: WorkOrderKind,
+    target: Target & { resource?: ResourceNode },
+    goal: Agent["currentGoal"],
     role: AgentRole,
-    targetCount: number,
+    priority: number,
+    requestedUnits: number,
     reason: string,
-    eligible: (agent: Agent) => boolean = () => true
+    skill: number
   ): void => {
-    const lockedCount = locked.filter((agent) => agent.role === role).length;
+    if (!target.resource) return;
+    candidates.push({
+      agentId: agent.id,
+      targetId: target.resource.id,
+      targetX: target.point.x,
+      targetY: target.point.y,
+      path: target.path.map((point) => ({ ...point })),
+      kind,
+      goal,
+      priority,
+      requestedUnits,
+      reason,
+      distance: target.path.length,
+      skill,
+      diligence: agent.traits.diligence,
+      roleAffinity: roleAffinity(agent, role),
+      continuity: agent.currentGoal === goal ? 1 : 0
+    });
+  };
+
+  for (const agent of available) {
+    if (foodSlots > 0 && plan.food.deficitUnits > 0) {
+      const target = nearestFood(world, agent, true);
+      if (target) addCandidate(agent, "food", target, "seek_food", "forager", 100,
+        plan.food.deficitUnits, "the settlement food reserve is below its target",
+        agent.skills?.foraging ?? 0);
+    }
+    if (fishSlots > 0 && plan.food.deficitUnits > 0) {
+      const target = nearestFish(world, agent, true);
+      if (target) addCandidate(agent, "fish", target, "seek_fish", "fisher", 96,
+        plan.food.deficitUnits, "reachable fishing grounds can help restore the food reserve",
+        agent.skills?.fishing ?? 0);
+    }
+    const preferredMaterial = plan.materials.preferredKind;
+    if (materialSlots > 0 && preferredMaterial) {
+      const preferredTarget = nearestResource(world, agent, preferredMaterial, true);
+      if (preferredTarget) {
+        addCandidate(agent, preferredMaterial, preferredTarget,
+          preferredMaterial === "wood" ? "gather_wood" : "gather_stone",
+          "hauler", 65, plan.materials[preferredMaterial].deficitUnits,
+          "the settlement needs " + preferredMaterial + " for its building reserve",
+          agent.skills?.hauling ?? 0);
+      } else {
+        const alternate = preferredMaterial === "wood" ? "stone" : "wood";
+        const alternateTarget = nearestResource(world, agent, alternate, true);
+        if (alternateTarget && plan.materials[alternate].deficitUnits > 0) {
+          addCandidate(agent, alternate, alternateTarget,
+            alternate === "wood" ? "gather_wood" : "gather_stone",
+            "hauler", 60, plan.materials[alternate].deficitUnits,
+            "the preferred material is not reachable; the settlement still needs " + alternate,
+            agent.skills?.hauling ?? 0);
+        }
+      }
+    }
+  }
+
+  const assignments = assignWorkOrders(candidates, limits);
+  for (const assignment of assignments) {
+    const agent = available.find((candidate) => candidate.id === assignment.agentId);
+    if (!agent) continue;
+    const role: AgentRole = assignment.kind === "food" ? "forager"
+      : assignment.kind === "fish" ? "fisher"
+        : "hauler";
+    assignRole(world, agent, role, assignment.reason, emitted);
+    if (!reserveWorksite(world, agent.id, "resource", assignment.targetId,
+      assignment.targetX, assignment.targetY)) continue;
+    agent.currentGoal = assignment.goal;
+    agent.destination = { x: assignment.targetX, y: assignment.targetY };
+    agent.plannedPath = (assignment.path ?? []).map((point) => ({ ...point }));
+    remaining.delete(agent);
+  }
+
+  const fillRole = (role: AgentRole, targetCount: number, reason: string): void => {
+    const lockedCount = role === "farmer" ? lockedFarmers : lockedBuilders;
     const slots = Math.max(0, targetCount - lockedCount);
     if (slots === 0) return;
-    const candidates = [...remaining]
-      .filter(eligible)
-      .sort((left, right) => workScore(right, role) - workScore(left, role) || left.id.localeCompare(right.id));
-    for (const agent of candidates.slice(0, slots)) {
+    const roleCandidates = [...remaining].sort((left, right) =>
+      workScore(right, role) - workScore(left, role) || left.id.localeCompare(right.id)
+    );
+    for (const agent of roleCandidates.slice(0, slots)) {
       assignRole(world, agent, role, reason, emitted);
       remaining.delete(agent);
     }
   };
 
-  fillRole("fisher", fisherWorkers, "the communal meal reserve is low and reachable fish are available",
-    (agent) => reachableFisherIds.has(agent.id));
-  fillRole("farmer", farmerWorkers, "the settlement has seeds and suitable land for growing food");
-  fillRole("forager", foragerWorkers, "the communal meal reserve is below its target");
-  // Finish or adopt an already funded shelter before staffing background hauling.
-  fillRole("builder", builderWorkers, "stored materials and unhoused residents make shelter building possible");
-  fillRole(
-    "hauler",
-    haulerWorkers,
-    "the communal wood and stone reserve needs replenishing",
-    (agent) => preferredMaterial !== null &&
-      findNeededMaterialTarget(world, agent, preferredMaterial) !== null
-  );
+  fillRole("farmer", plan.staffing.farmerWorkers,
+    "the settlement has actionable field work and growing food needs");
+  fillRole("builder", plan.staffing.builderWorkers,
+    "stored materials and unhoused residents make shelter building possible");
 
   for (const agent of remaining) {
-    assignRole(world, agent, "generalist", "the current food and construction needs are covered", emitted);
+    assignRole(world, agent, "generalist", "no higher-priority reachable work order is available", emitted);
   }
 }
 
