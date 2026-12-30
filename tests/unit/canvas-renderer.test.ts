@@ -34,7 +34,7 @@ describe("Canvas world renderer", () => {
     expect(getAgentActivityMapLabel("plant_crop")).toBe("PLANTING CROPS");
     expect(getAgentActivityMapLabel("build_shelter")).toBe("BUILDING SHELTER");
     expect(getAgentActivityMapLabel("deliver_resources")).toBe("HAULING MATERIALS");
-    expect(getAgentActivityMapLabel("wait")).toBe("IDLE");
+    expect(getAgentActivityMapLabel("wait")).toBe("NO REACHABLE WORK");
   });
 
   it("keeps a singleton inhabitant's facing eyes visible in the distant map view", () => {
