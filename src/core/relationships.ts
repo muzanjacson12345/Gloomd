@@ -36,6 +36,11 @@ export function getInitialReproductiveProfile(seed: number, agentId: string): Re
   return bucket % 2 === 0 ? "gestational" : "fertilising";
 }
 
+export function areReproductiveProfilesCompatible(first: Agent, second: Agent): boolean {
+  return (first.reproductiveProfile === "gestational" && second.reproductiveProfile === "fertilising") ||
+    (first.reproductiveProfile === "fertilising" && second.reproductiveProfile === "gestational");
+}
+
 function pairKey(firstId: string, secondId: string): string {
   const [first, second] = [firstId, secondId].sort((left, right) => left.localeCompare(right));
   return `${first}|${second}`;
@@ -168,6 +173,19 @@ export function updateRelationships(world: WorldState): SocialRelationship[] {
   if (world.tick <= 0 || world.tick % RELATIONSHIP_REVIEW_INTERVAL_TICKS !== 0) return [];
 
   const relationships = world.relationships ?? (world.relationships = []);
+  // Older saves could have promoted incompatible biological profiles. Preserve
+  // their bond history but release the mutual-partner lock so either can form
+  // a compatible partnership later.
+  for (const relationship of relationships) {
+    if (relationship.kind !== "partner") continue;
+    const first = world.agents.find(agent => agent.id === relationship.firstAgentId);
+    const second = world.agents.find(agent => agent.id === relationship.secondAgentId);
+    if (first && second && !areReproductiveProfilesCompatible(first, second)) {
+      relationship.kind = "bond";
+      if (first.partnerId === second.id) first.partnerId = null;
+      if (second.partnerId === first.id) second.partnerId = null;
+    }
+  }
   const eligible = world.agents.filter(isRelationshipAgeEligible);
   const visibleByAgent = new Map<string, Set<string>>();
   const visibleKeys = (agent: Agent): Set<string> => {
@@ -233,6 +251,7 @@ export function updateRelationships(world: WorldState): SocialRelationship[] {
       relationship.lastContactTick = world.tick;
 
       if (relationship.strength < PARTNERSHIP_THRESHOLD) continue;
+      if (!areReproductiveProfilesCompatible(first, second)) continue;
       if ((first.partnerId && first.partnerId !== second.id) ||
           (second.partnerId && second.partnerId !== first.id)) continue;
 
