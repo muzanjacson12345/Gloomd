@@ -120,6 +120,9 @@
 - [ ] **Step 7: Run** `npm test -- tests/unit/simulation.test.ts tests/unit/adaptive-jobs.test.ts tests/unit/farming.test.ts tests/unit/work-orders.test.ts`.
 - [ ] **Step 8: Commit** `refactor: execute target-based settlement work orders`.
 
+
+**Progress update (2026-12-30):** Farm plots now participate in target-based matching alongside food, fish and materials. Candidates are created for harvest-ready, prepared, growing and withered plots; the scheduler claims a specific plot and the farmer prioritises that exact claim instead of silently switching to another field stage. A regression verifies that the assigned prepared field remains claimed. Construction project assignment remains on its existing project-owner path.
+
 ### Task 4: Expose current work reason to the interface
 
 **Files:**
