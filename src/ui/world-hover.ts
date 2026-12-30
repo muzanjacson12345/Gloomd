@@ -103,7 +103,7 @@ export function getWorldHoverPosition(
 function tooltipRows(summary: WorldObjectSummary): Array<{ label: string; value: string }> {
   const priorities: Record<WorldObjectSummary["kind"], readonly string[]> = {
     farm_plot: ["CROP STAGE", "CROP TYPE", "GROWTH", "SOIL MOISTURE", "SOIL FERTILITY", "HARVEST", "WORKSITE"],
-    building: ["STATUS", "BUILD PROGRESS", "OCCUPANCY", "SLEEPING", "BUILDER"],
+    building: ["STATUS", "BUILD PROGRESS", "ADULTS", "DEPENDANTS", "SLEEPING", "BUILDER"],
     resource: ["REMAINING", "STATUS", "RECOVERY", "FOREST GROWTH", "PLANT STAGE", "WORKSITE"],
     stockpile: ["FOOD", "FISH", "WOOD", "STONE", "CAPACITY / RESOURCE"]
   };
