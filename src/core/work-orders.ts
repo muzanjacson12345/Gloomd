@@ -1,0 +1,103 @@
+import type { AgentGoal } from "./types";
+
+export type WorkOrderKind = "food" | "fish" | "wood" | "stone" | "farm";
+
+export interface WorkOrderCandidate {
+  agentId: string;
+  targetId: string;
+  targetX: number;
+  targetY: number;
+  kind: WorkOrderKind;
+  goal: AgentGoal;
+  /** Settlement urgency on a 0–100 scale. Urgency intentionally dominates other preferences. */
+  priority: number;
+  requestedUnits: number;
+  reason: string;
+  /** Estimated walkable path length in tiles. */
+  distance: number;
+  /** Relevant learned skill on a 0–100 scale. */
+  skill: number;
+  /** Agent diligence on a 0–1 scale. */
+  diligence: number;
+  /** Suitability of the agent's learned occupation for this order, 0–1. */
+  roleAffinity: number;
+  /** 1 when continuing a valid existing task, 0 when starting a new one. */
+  continuity: number;
+}
+
+export interface AssignedWorkOrder extends WorkOrderCandidate {
+  score: number;
+}
+
+function bounded(value: number, minimum: number, maximum: number): number {
+  if (!Number.isFinite(value)) return minimum;
+  return Math.max(minimum, Math.min(maximum, value));
+}
+
+function normalise(candidate: WorkOrderCandidate): WorkOrderCandidate | null {
+  if (!candidate.agentId.trim() || !candidate.targetId.trim() ||
+      !Number.isFinite(candidate.targetX) || !Number.isFinite(candidate.targetY)) {
+    return null;
+  }
+  return {
+    ...candidate,
+    targetX: Math.floor(candidate.targetX),
+    targetY: Math.floor(candidate.targetY),
+    priority: bounded(candidate.priority, 0, 100),
+    requestedUnits: Math.floor(bounded(candidate.requestedUnits, 0, 1_000_000)),
+    distance: bounded(candidate.distance, 0, 100_000),
+    skill: bounded(candidate.skill, 0, 100),
+    diligence: bounded(candidate.diligence, 0, 1),
+    roleAffinity: bounded(candidate.roleAffinity, 0, 1),
+    continuity: bounded(candidate.continuity, 0, 1)
+  };
+}
+
+/**
+ * Urgency dominates worker preference. Skill, diligence, role fit and
+ * continuity choose between similarly urgent jobs; distance discourages
+ * wasteful travel without allowing a minor route difference to defeat need.
+ */
+export function scoreWorkOrderCandidate(candidate: WorkOrderCandidate): number {
+  const orderUrgency = bounded(candidate.priority, 0, 100) * 10_000;
+  const skillFit = bounded(candidate.skill, 0, 100) * 4;
+  const diligenceFit = bounded(candidate.diligence, 0, 1) * 80;
+  const roleFit = bounded(candidate.roleAffinity, 0, 1) * 100;
+  const continuityBonus = bounded(candidate.continuity, 0, 1) * 120;
+  const travelPenalty = bounded(candidate.distance, 0, 100_000) * 8;
+  return orderUrgency + skillFit + diligenceFit + roleFit + continuityBonus - travelPenalty;
+}
+
+/**
+ * Deterministic greedy matching. Each inhabitant receives at most one order,
+ * and each exclusive target can be claimed by at most one inhabitant.
+ */
+export function assignWorkOrders(
+  candidates: readonly WorkOrderCandidate[]
+): AssignedWorkOrder[] {
+  const ranked = candidates
+    .map(normalise)
+    .filter((candidate): candidate is WorkOrderCandidate => candidate !== null)
+    .filter((candidate) => candidate.requestedUnits > 0)
+    .map((candidate) => ({ ...candidate, score: scoreWorkOrderCandidate(candidate) }))
+    .sort((left, right) =>
+      right.score - left.score ||
+      left.agentId.localeCompare(right.agentId) ||
+      left.targetId.localeCompare(right.targetId) ||
+      left.kind.localeCompare(right.kind)
+    );
+
+  const assignedAgents = new Set<string>();
+  const assignedTargets = new Set<string>();
+  const assignments: AssignedWorkOrder[] = [];
+
+  for (const candidate of ranked) {
+    const targetKey = candidate.kind + "\u0000" + candidate.targetId;
+    if (assignedAgents.has(candidate.agentId) || assignedTargets.has(targetKey)) continue;
+    assignedAgents.add(candidate.agentId);
+    assignedTargets.add(targetKey);
+    assignments.push(candidate);
+  }
+
+  return assignments;
+}
