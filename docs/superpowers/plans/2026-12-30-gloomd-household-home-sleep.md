@@ -78,6 +78,7 @@
 - Produce `assignHouseholdHome(world: WorldState, householdId: string, buildingId: string): boolean`.
 - Produce `reconcileHouseholdHomes(world: WorldState): void`; it must be deterministic and idempotent.
 - Produce `findShelterForHousehold(world: WorldState, householdId: string): Building | null`; prefer the shortest reachable/simple Manhattan approach, then stable building ID, and return only a completed shelter with room for the entire household.
+- Produce `getUnhousedHousingGroups(world: WorldState): HousingGroup[]`; each living household is one atomic group, while each unpartnered/unhoused resident without a household is a one-person group. A group includes stable ID, member IDs and required capacity.
 - Reuse `DEFAULT_SHELTER_CAPACITY` from `src/core/lifecycle.ts`; occupancy counts all living agents whose homeId is the candidate building, including housemates from other households.
 
 - [ ] **Step 1: Write failing tests**
