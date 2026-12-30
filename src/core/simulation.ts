@@ -252,13 +252,14 @@ function nearestResource(
   world: WorldState,
   agent: Agent,
   kind: ResourceKind,
-  includeKnownRemote = false
+  includeKnownRemote = false,
+  excludedResourceIds: ReadonlySet<string> = new Set()
 ): Target | null {
   const visibleTiles = getLocallyVisibleTileIndices(world, agent);
   const candidates = new Map<number, ResourceNode>();
 
   for (const resource of getResourcesOfKind(world, kind)) {
-    if (!isResourceHarvestable(resource) ||
+    if (!isResourceHarvestable(resource) || excludedResourceIds.has(resource.id) ||
         isWorksiteReserved(world, "resource", resource.id, agent.id)) continue;
 
     const point = { x: resource.x, y: resource.y };
@@ -296,12 +297,22 @@ function nearestResource(
   return resource ? { ...route, resource } : null;
 }
 
-function nearestFood(world: WorldState, agent: Agent, includeKnownRemote = false): Target | null {
-  return nearestResource(world, agent, "wild_food", includeKnownRemote);
+function nearestFood(
+  world: WorldState,
+  agent: Agent,
+  includeKnownRemote = false,
+  excludedResourceIds?: ReadonlySet<string>
+): Target | null {
+  return nearestResource(world, agent, "wild_food", includeKnownRemote, excludedResourceIds);
 }
 
-function nearestFish(world: WorldState, agent: Agent, includeKnownRemote = false): Target | null {
-  return nearestResource(world, agent, "fish", includeKnownRemote);
+function nearestFish(
+  world: WorldState,
+  agent: Agent,
+  includeKnownRemote = false,
+  excludedResourceIds?: ReadonlySet<string>
+): Target | null {
+  return nearestResource(world, agent, "fish", includeKnownRemote, excludedResourceIds);
 }
 
 /**
@@ -1561,6 +1572,67 @@ function reviewWorkforce(world: WorldState, emitted: WorldEvent[]): void {
             "hauler", 60, plan.materials[alternate].deficitUnits,
             "the preferred material is not reachable; the settlement still needs " + alternate,
             agent.skills?.hauling ?? 0);
+        }
+      }
+    }
+  }
+
+  // If several workers see the same nearest patch, give each competing
+  // worker a small number of alternate targets before matching. This prevents
+  // a single popular patch from leaving other reachable work unused.
+  const firstTargetGroups = new Map<WorkOrderKind, Map<string, WorkOrderCandidate[]>>();
+  for (const candidate of candidates) {
+    const groups = firstTargetGroups.get(candidate.kind) ?? new Map<string, WorkOrderCandidate[]>();
+    const matches = groups.get(candidate.targetId) ?? [];
+    matches.push(candidate);
+    groups.set(candidate.targetId, matches);
+    firstTargetGroups.set(candidate.kind, groups);
+  }
+  for (const [kind, groups] of firstTargetGroups) {
+    const resourceKind: ResourceKind = kind === "food" ? "wild_food"
+      : kind === "fish" ? "fish" : kind;
+    for (const [targetId, competing] of groups) {
+      if (competing.length < 2) continue;
+      const firstTargets = new Set([...groups.keys()]);
+      firstTargets.add(targetId);
+      for (const original of competing) {
+        const agent = available.find((candidate) => candidate.id === original.agentId);
+        if (!agent) continue;
+        const excluded = new Set(firstTargets);
+        for (let alternativeIndex = 0; alternativeIndex < 2; alternativeIndex += 1) {
+          const alternative = nearestResource(world, agent, resourceKind, true, excluded);
+          if (!alternative?.resource) break;
+          excluded.add(alternative.resource.id);
+          candidates.push({
+            ...original,
+            targetId: alternative.resource.id,
+            targetX: alternative.point.x,
+            targetY: alternative.point.y,
+            path: alternative.path.map((point) => ({ ...point })),
+            distance: alternative.path.length,
+            reason: original.reason + " (alternate reachable worksite)"
+          });
+        }
+        if ((kind === "wood" || kind === "stone") &&
+            !candidates.some((candidate) => candidate.agentId === original.agentId &&
+              candidate.kind === (kind === "wood" ? "stone" : "wood"))) {
+          const alternateKind: ResourceKind = kind === "wood" ? "stone" : "wood";
+          const alternate = nearestResource(world, agent, alternateKind, true);
+          if (alternate?.resource && plan.materials[alternateKind].deficitUnits > 0) {
+            candidates.push({
+              ...original,
+              kind: alternateKind,
+              targetId: alternate.resource.id,
+              targetX: alternate.point.x,
+              targetY: alternate.point.y,
+              path: alternate.path.map((point) => ({ ...point })),
+              goal: alternateKind === "wood" ? "gather_wood" : "gather_stone",
+              priority: Math.max(0, original.priority - 5),
+              requestedUnits: plan.materials[alternateKind].deficitUnits,
+              distance: alternate.path.length,
+              reason: "the preferred material worksite is contested; gather " + alternateKind + " instead"
+            });
+          }
         }
       }
     }

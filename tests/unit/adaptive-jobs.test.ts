@@ -550,4 +550,48 @@ describe("adaptive work allocation", () => {
   });
 
 
+
+  it("assigns competing workers to separate reachable food patches", () => {
+    const world = makeWorld();
+    world.stockpile.inventory.wood = 5;
+    world.stockpile.inventory.stone = 2;
+    const workers = Array.from({ length: 6 }, (_, index) =>
+      makeWorker("worker-" + index, "generalist", "home-" + index)
+    );
+    workers.forEach((worker) => {
+      worker.x = 2;
+      worker.y = 2;
+    });
+    world.agents.push(...workers);
+    world.resources.push(
+      {
+        id: "nearest-food-patch",
+        kind: "wild_food",
+        x: 4,
+        y: 2,
+        quantity: 8,
+        maxQuantity: 8,
+        regrowEveryTicks: 240
+      },
+      {
+        id: "alternate-food-patch",
+        kind: "wild_food",
+        x: 8,
+        y: 2,
+        quantity: 8,
+        maxQuantity: 8,
+        regrowEveryTicks: 240
+      }
+    );
+    world.tick = 89;
+
+    stepWorld(world);
+
+    const foodClaims = (world.workReservations ?? []).filter((claim) =>
+      world.resources.find((resource) => resource.id === claim.targetId)?.kind === "wild_food"
+    );
+    expect(foodClaims).toHaveLength(2);
+    expect(new Set(foodClaims.map((claim) => claim.targetId)).size).toBe(2);
+  });
+
 });
