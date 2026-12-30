@@ -5,6 +5,7 @@ import {
   getAdultShelterCapacity,
   getShelterOccupancy
 } from "./shelter-capacity";
+export { getShelterOccupancy } from "./shelter-capacity";
 
 export interface HousingGroup {
   id: string;
@@ -165,8 +166,8 @@ export function processAdultHouseholdTransitions(world: WorldState): void {
         return Boolean(child && ((child.parentIds ?? []).includes(adult.id) || (adult.childIds ?? []).includes(id)));
       });
       const moved = new Set([adult.id, ...dependants]);
-      household.memberIds = household.memberIds.filter(id => !moved.has(id));
-      household.guardianIds = household.guardianIds.filter(id => !moved.has(id));
+      household.memberIds = household.memberIds.filter(id => !moved.has(id)).sort((a, b) => a.localeCompare(b));
+      household.guardianIds = household.guardianIds.filter(id => !moved.has(id)).sort((a, b) => a.localeCompare(b));
       let newHousehold = households.find(item => item.id === newId);
       if (!newHousehold) {
         newHousehold = { id: newId, memberIds: [], guardianIds: [], homeBuildingId: null };
@@ -219,6 +220,7 @@ export function reconcileHouseholdHomes(world: WorldState): void {
         canFitShelterMembers(world, assigned, members)) continue;
 
     const legacyIds = [...new Set(members.map(member => member.homeId).filter((id): id is string => Boolean(id)))];
+    if (legacyIds.length > 1) continue;
     const legacy = legacyIds.length === 1 ? isCompletedShelter(world, legacyIds[0]) : null;
     if (legacy && members.every(member => member.homeId === legacy.id) && canFitShelterMembers(world, legacy, members)) {
       household.homeBuildingId = legacy.id;
